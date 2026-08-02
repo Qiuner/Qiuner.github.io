@@ -2,376 +2,250 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta
       name="description"
-      content="Qiuner 的个人作品集。AI 产品构建者、开源开发者，专注于把 AI 能力变成真实可用的工具。"
+      content="Qiuner 的 3D 个人作品集。AI 产品构建者、开源开发者，持续把新的技术变成真正可用的产品。"
     />
-    <meta name="theme-color" content="#f5f7f2" />
+    <meta name="theme-color" content="#05070a" />
     <meta property="og:title" content="Qiuner | AI Builder" />
     <meta
       property="og:description"
-      content="把 AI 从聊天框带进真实工作流。"
+      content="A real-time 3D portfolio for open-source AI products."
     />
     <meta property="og:image" content="assets/avatar.png" />
     <meta property="og:type" content="website" />
     <title>Qiuner | AI Builder</title>
-    <script>
-      document.documentElement.classList.add("js");
-    </script>
     <link rel="icon" href="assets/avatar.png" />
     <link rel="stylesheet" href="styles.css" />
-    <script src="script.js" defer></script>
+    <script type="module" src="script.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#main">跳到主要内容</a>
+    <a class="skip-link" href="#story">跳到主要内容</a>
 
-    <header class="site-header" data-header>
-      <a class="brand" href="#top" aria-label="Qiuner 首页">
+    <div class="experience" aria-hidden="true">
+      <canvas id="world"></canvas>
+    </div>
+
+    <div class="loader" data-loader aria-hidden="true">
+      <div class="loader-mark">Q</div>
+      <div class="loader-track"><span data-loader-bar></span></div>
+      <p>INITIALIZING WORLD</p>
+    </div>
+
+    <header class="site-header">
+      <a class="brand" href="#origin" aria-label="Qiuner 首页">
         <span class="brand-mark">Q</span>
-        <span>QIUNER</span>
+        <span class="brand-name">QIUNER</span>
       </a>
-
-      <button
-        class="menu-button"
-        type="button"
-        aria-expanded="false"
-        aria-controls="site-nav"
-        data-menu-button
-      >
-        <span class="menu-lines" aria-hidden="true"></span>
-        <span class="menu-label">菜单</span>
-      </button>
-
-      <nav class="site-nav" id="site-nav" data-nav aria-label="主要导航">
-        <a href="#work">项目</a>
-        <a href="#about">关于</a>
-        <a href="#contact">联系</a>
-        <a
-          class="nav-github"
-          href="https://github.com/Qiuner"
-          target="_blank"
-          rel="noreferrer"
-        >
-          GitHub <span aria-hidden="true">↗</span>
-        </a>
+      <nav aria-label="主要导航">
+        <a href="#nexus">WORK</a>
+        <a href="#about">ABOUT</a>
+        <a href="#contact">CONTACT</a>
       </nav>
+      <a
+        class="github-link"
+        href="https://github.com/Qiuner"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="打开 Qiuner 的 GitHub"
+      >
+        GH ↗
+      </a>
     </header>
 
-    <main id="main">
-      <section class="hero" id="top" aria-labelledby="hero-title">
-        <div class="hero-grid" aria-hidden="true"></div>
-        <div class="hero-copy">
-          <p class="eyebrow reveal">AI PRODUCT BUILDER / OPEN SOURCE DEVELOPER</p>
-          <h1 id="hero-title" class="reveal">
-            <span>你好，我是</span>
-            <strong>QIUNER.</strong>
-          </h1>
-          <p class="hero-intro reveal">
-            我把 AI 从聊天框带进真实工作流，持续构建更好用、更清晰、
-            也更有人情味的数字产品。
+    <aside class="route-rail" aria-label="页面章节">
+      <span class="route-line"></span>
+      <a href="#origin" class="is-active" data-route="0">
+        <span>01</span><b>ORIGIN</b>
+      </a>
+      <a href="#nexus" data-route="1">
+        <span>02</span><b>NEXUS</b>
+      </a>
+      <a href="#roadmap" data-route="2">
+        <span>03</span><b>MAP</b>
+      </a>
+      <a href="#experiments" data-route="3">
+        <span>04</span><b>LAB</b>
+      </a>
+      <a href="#about" data-route="4">
+        <span>05</span><b>ABOUT</b>
+      </a>
+    </aside>
+
+    <main class="story" id="story">
+      <section class="chapter chapter-hero" id="origin" data-scene="0">
+        <div class="chapter-copy align-left">
+          <p class="eyebrow"><span>01</span> AI PRODUCT BUILDER</p>
+          <h1>QIUNER<span>.</span></h1>
+          <p class="hero-line">
+            把 AI 从聊天框带进<br />
+            <strong>真实工作流。</strong>
           </p>
-          <div class="hero-actions reveal">
-            <a class="button button-primary" href="#work">
-              查看作品 <span aria-hidden="true">↓</span>
-            </a>
+          <div class="hero-meta">
+            <span>FUZHOU, CN</span>
+            <span>OPEN SOURCE SINCE 2023</span>
+          </div>
+        </div>
+        <div class="chapter-index" aria-hidden="true">01</div>
+        <div class="next-signal" aria-hidden="true">
+          <span>AI</span><span>CODE</span><span>PRODUCT</span><span>OPEN SOURCE</span>
+        </div>
+      </section>
+
+      <section class="chapter" id="nexus" data-scene="1">
+        <div class="chapter-copy align-right">
+          <p class="eyebrow"><span>02</span> FEATURED PRODUCT</p>
+          <h2>Claude<br />Nexus</h2>
+          <p class="lead">Claude.ai 的一体化增强套件。</p>
+          <p class="body-copy">
+            文件夹、对话时间轴、提示词库与聊天导出，
+            被重新组织成一个更顺手的浏览器工作空间。
+          </p>
+          <dl class="metrics">
+            <div><dt>STARS</dt><dd>511</dd></div>
+            <div><dt>FORKS</dt><dd>9</dd></div>
+            <div><dt>STATUS</dt><dd>LIVE</dd></div>
+          </dl>
+          <div class="chapter-links">
             <a
-              class="text-link"
-              href="https://blog.csdn.net/qq_61654952"
+              href="https://qiuner.github.io/claude-nexus/"
               target="_blank"
               rel="noreferrer"
-            >
-              阅读博客 <span aria-hidden="true">↗</span>
-            </a>
+            >VIEW PRODUCT ↗</a>
+            <a
+              href="https://github.com/Qiuner/claude-nexus"
+              target="_blank"
+              rel="noreferrer"
+            >SOURCE ↗</a>
           </div>
         </div>
-
-        <div class="hero-portrait reveal" data-parallax>
-          <div class="portrait-disc">
-            <img
-              src="assets/avatar.png"
-              alt="Qiuner 的卡通头像"
-              width="460"
-              height="460"
-            />
-          </div>
-          <p class="portrait-note">BASED IN FUZHOU · BUILDING FOR THE WEB</p>
-        </div>
-
-        <div class="hero-stats reveal" aria-label="GitHub 数据">
-          <div>
-            <strong data-count="829">829</strong>
-            <span>GitHub Stars</span>
-          </div>
-          <div>
-            <strong data-count="19">19</strong>
-            <span>Public Repos</span>
-          </div>
-          <div>
-            <strong>2023</strong>
-            <span>Open-source Since</span>
-          </div>
-        </div>
-
-        <p class="scroll-cue" aria-hidden="true">SCROLL TO EXPLORE</p>
+        <div class="chapter-index" aria-hidden="true">02</div>
       </section>
 
-      <section class="statement section-band" aria-label="个人主张">
-        <p class="section-index">01 / APPROACH</p>
-        <p class="statement-copy reveal">
-          不只追逐新的模型和概念。<br />
-          我更关心它们如何成为<span>真正可用的产品。</span>
-        </p>
+      <section class="chapter" id="roadmap" data-scene="2">
+        <div class="chapter-copy align-left">
+          <p class="eyebrow"><span>03</span> OPEN KNOWLEDGE</p>
+          <h2>AI Application<br />Roadmap</h2>
+          <p class="lead">一张双语的 AI 应用工程演进地图。</p>
+          <p class="body-copy">
+            从 Function Calling、MCP 到 Skills 与 Multi-agent，
+            记录真正改变工程实践的关键节点。
+          </p>
+          <dl class="metrics">
+            <div><dt>STARS</dt><dd>277</dd></div>
+            <div><dt>LANGUAGES</dt><dd>02</dd></div>
+            <div><dt>MODEL</dt><dd>OPEN</dd></div>
+          </dl>
+          <div class="chapter-links">
+            <a
+              href="https://qiuner.github.io/ai-application-roadmap/zh/"
+              target="_blank"
+              rel="noreferrer"
+            >ENTER MAP ↗</a>
+            <a
+              href="https://github.com/Qiuner/ai-application-roadmap"
+              target="_blank"
+              rel="noreferrer"
+            >SOURCE ↗</a>
+          </div>
+        </div>
+        <div class="chapter-index" aria-hidden="true">03</div>
       </section>
 
-      <section class="work section-band" id="work" aria-labelledby="work-title">
-        <div class="section-heading reveal">
-          <div>
-            <p class="section-index">02 / SELECTED WORK</p>
-            <h2 id="work-title">代表项目</h2>
-          </div>
-          <p>从浏览器增强工具，到帮助开发者理解 AI 工程演进的开放地图。</p>
-        </div>
-
-        <article class="project project-featured reveal">
-          <div class="project-media project-media-dark">
-            <img
-              class="project-demo"
-              src="assets/claude-nexus.gif"
-              alt="Claude Nexus 文件夹管理功能演示"
-            />
-            <img
-              class="project-icon"
-              src="assets/claude-nexus-icon.png"
-              alt=""
-              width="128"
-              height="128"
-            />
-            <span class="media-caption">CLAUDE.AI / PRODUCTIVITY</span>
-          </div>
-          <div class="project-copy">
-            <div class="project-meta">
-              <span>01</span>
-              <span>React · TypeScript · Chrome MV3</span>
-            </div>
-            <h3>Claude Nexus</h3>
-            <p class="project-lead">
-              Claude.ai 的一体化增强套件。
-            </p>
-            <p>
-              将文件夹管理、对话时间轴、提示词库和聊天导出整合进一个浏览器扩展，
-              让长对话和高频工作流更容易管理。
-            </p>
-            <div class="project-impact" aria-label="Claude Nexus 项目数据">
-              <span><strong>511</strong> Stars</span>
-              <span><strong>9</strong> Forks</span>
-              <span><strong>Live</strong> Chrome Store</span>
-            </div>
-            <div class="project-links">
-              <a
-                class="button button-dark"
-                href="https://github.com/Qiuner/claude-nexus"
-                target="_blank"
-                rel="noreferrer"
-              >
-                查看源码 <span aria-hidden="true">↗</span>
-              </a>
-              <a
-                class="text-link"
-                href="https://qiuner.github.io/claude-nexus/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                项目网站 <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </div>
-        </article>
-
-        <article class="project project-roadmap reveal">
-          <div class="project-media">
-            <img
-              src="assets/roadmap-cover.jpg"
-              alt="AI Application Roadmap 项目封面"
-            />
-            <span class="media-caption">AI ENGINEERING / KNOWLEDGE MAP</span>
-          </div>
-          <div class="project-copy">
-            <div class="project-meta">
-              <span>02</span>
-              <span>VitePress · Bilingual · Open Knowledge</span>
-            </div>
-            <h3>AI Application Roadmap</h3>
-            <p class="project-lead">
-              一张双语的 AI 应用工程演进地图。
-            </p>
-            <p>
-              系统记录 Function Calling、MCP、Skills、Multi-agent
-              等能力如何进入真实工程，帮助开发者看清所处位置与下一步方向。
-            </p>
-            <div class="project-impact" aria-label="AI Application Roadmap 项目数据">
-              <span><strong>277</strong> Stars</span>
-              <span><strong>2</strong> Languages</span>
-              <span><strong>Open</strong> Collaboration</span>
-            </div>
-            <div class="project-links">
-              <a
-                class="button button-dark"
-                href="https://qiuner.github.io/ai-application-roadmap/zh/"
-                target="_blank"
-                rel="noreferrer"
-              >
-                浏览地图 <span aria-hidden="true">↗</span>
-              </a>
-              <a
-                class="text-link"
-                href="https://github.com/Qiuner/ai-application-roadmap"
-                target="_blank"
-                rel="noreferrer"
-              >
-                GitHub <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </div>
-        </article>
-
-        <div class="project-grid">
-          <article class="small-project small-project-coral reveal">
-            <div class="small-project-top">
-              <span class="project-number">03</span>
-              <span class="project-status">IN DEVELOPMENT</span>
-            </div>
-            <div>
-              <p class="small-project-kicker">BROWSER EXTENSION</p>
-              <h3>ChatGPT Voyager</h3>
-              <p>
-                为 ChatGPT 长对话加入时间轴定位、内容预览，以及 Markdown、
-                JSON 和图片 ZIP 导出。
-              </p>
-            </div>
+      <section class="chapter" id="experiments" data-scene="3">
+        <div class="chapter-copy align-right">
+          <p class="eyebrow"><span>04</span> EXPERIMENTAL LAB</p>
+          <h2>Ideas in<br />motion.</h2>
+          <p class="body-copy">
+            我喜欢把一个具体的不顺手，做成可安装、可验证、可继续生长的工具。
+          </p>
+          <div class="work-list">
             <a
               href="https://github.com/Qiuner/chatgpt-voyager"
               target="_blank"
               rel="noreferrer"
-              aria-label="打开 ChatGPT Voyager GitHub 仓库"
             >
-              GitHub <span aria-hidden="true">↗</span>
+              <span><b>01</b> ChatGPT Voyager</span>
+              <em>Conversation navigation ↗</em>
             </a>
-          </article>
-
-          <article class="small-project small-project-blue reveal">
-            <div class="small-project-top">
-              <span class="project-number">04</span>
-              <span class="project-status">VISUALIZATION</span>
-            </div>
-            <img
-              src="assets/isometric-preview.png"
-              alt="三维 GitHub 贡献图界面"
-            />
-            <div>
-              <p class="small-project-kicker">GITHUB / GITCODE</p>
-              <h3>Isometric Contributions+</h3>
-              <p>把普通贡献图转化为可定制的 3D 等距像素视图。</p>
-            </div>
             <a
               href="https://github.com/Qiuner/isometric-contributions-plus"
               target="_blank"
               rel="noreferrer"
-              aria-label="打开 Isometric Contributions Plus GitHub 仓库"
             >
-              GitHub <span aria-hidden="true">↗</span>
+              <span><b>02</b> Isometric Contributions+</span>
+              <em>3D contribution graph ↗</em>
             </a>
-          </article>
+            <a
+              href="https://github.com/Qiuner/web-security-skills"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span><b>03</b> Web Security Skills</span>
+              <em>AI-facing review skills ↗</em>
+            </a>
+          </div>
+          <a
+            class="all-work"
+            href="https://github.com/Qiuner?tab=repositories"
+            target="_blank"
+            rel="noreferrer"
+          >ALL OPEN-SOURCE WORK ↗</a>
         </div>
-
-        <a
-          class="all-projects-link reveal"
-          href="https://github.com/Qiuner?tab=repositories"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span>查看全部开源项目</span>
-          <span aria-hidden="true">↗</span>
-        </a>
+        <div class="chapter-index" aria-hidden="true">04</div>
       </section>
 
-      <section class="about section-band" id="about" aria-labelledby="about-title">
-        <div class="section-heading reveal">
-          <div>
-            <p class="section-index">03 / ABOUT</p>
-            <h2 id="about-title">关于我</h2>
-          </div>
-        </div>
-
-        <div class="about-layout">
-          <div class="about-intro reveal">
-            <p>
-              我是 Qiu，一名来自福州的开发者。喜欢 AI、编程、游戏，
-              也喜欢探索那些刚刚开始改变工作方式的新事物。
-            </p>
-            <p>
-              我的工作横跨产品思考、前端交互和工程实现。
-              相比展示技术本身，我更享受把复杂能力整理成简单体验的过程。
-            </p>
-          </div>
-
-          <div class="capabilities reveal">
-            <div>
-              <span>01</span>
-              <h3>AI Product</h3>
-              <p>应用工程、工作流设计、Agent 与浏览器工具</p>
-            </div>
-            <div>
-              <span>02</span>
-              <h3>Web Engineering</h3>
-              <p>TypeScript、React、Vue、JavaScript</p>
-            </div>
-            <div>
-              <span>03</span>
-              <h3>Open Source</h3>
-              <p>开放协作、双语文档、面向真实用户持续迭代</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="recognition reveal">
-          <p class="recognition-label">OPEN-SOURCE RECOGNITION</p>
-          <div class="recognition-number">829<span>+</span></div>
-          <p>
-            GitHub Stars across tools, learning resources and experiments.
+      <section class="chapter chapter-about" id="about" data-scene="4">
+        <div class="chapter-copy align-left">
+          <p class="eyebrow"><span>05</span> HUMAN BEHIND THE SCREEN</p>
+          <h2>Curious by<br />default.</h2>
+          <p class="lead">
+            我是 Qiu，一名来自福州的开发者。
           </p>
+          <p class="body-copy">
+            喜欢 AI、编程、游戏，也喜欢那些刚刚开始改变工作方式的新事物。
+            我的工作横跨产品思考、前端交互和工程实现。
+          </p>
+          <div class="capability-line">
+            <span>AI PRODUCT</span>
+            <span>WEB ENGINEERING</span>
+            <span>OPEN SOURCE</span>
+          </div>
         </div>
+        <div class="chapter-index" aria-hidden="true">05</div>
       </section>
 
-      <section class="contact" id="contact" aria-labelledby="contact-title">
-        <p class="section-index">04 / CONTACT</p>
-        <div class="contact-main reveal">
-          <p>有值得一起做的事情？</p>
-          <h2 id="contact-title">LET'S BUILD<br />SOMETHING USEFUL.</h2>
-        </div>
-        <div class="contact-links reveal">
+      <section class="contact" id="contact">
+        <p class="eyebrow"><span>06</span> CONTACT</p>
+        <h2>LET'S BUILD<br /><i>SOMETHING USEFUL.</i></h2>
+        <div class="contact-links">
           <a
             href="https://github.com/Qiuner"
             target="_blank"
             rel="noreferrer"
-          >
-            GitHub <span aria-hidden="true">↗</span>
-          </a>
+          >GITHUB <span>↗</span></a>
           <a
             href="https://blog.csdn.net/qq_61654952"
             target="_blank"
             rel="noreferrer"
-          >
-            CSDN Blog <span aria-hidden="true">↗</span>
-          </a>
+          >CSDN BLOG <span>↗</span></a>
         </div>
+        <footer>
+          <span>© <b data-year></b> QIUNER</span>
+          <span>REAL-TIME WEBGL / BUILT ON GITHUB</span>
+          <a href="#origin">BACK TO ORIGIN ↑</a>
+        </footer>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <p>© <span data-year></span> QIUNER</p>
-      <p>DESIGNED &amp; BUILT WITH CURIOSITY</p>
-      <a href="#top">回到顶部 ↑</a>
-    </footer>
+    <noscript>
+      <div class="noscript">
+        此页面需要 JavaScript 才能显示 3D 场景，但所有项目链接仍可通过页面文字访问。
+      </div>
+    </noscript>
   </body>
 </html>

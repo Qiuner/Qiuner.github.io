@@ -16,7 +16,9 @@ Then visit `http://localhost:4173`.
 
 - `index.html`: page structure and portfolio content
 - `styles.css`: responsive visual system
-- `script.js`: navigation, reveal animation and subtle pointer interaction
+- `script.js`: real-time Three.js world, camera path and scroll interaction
 - `assets/`: locally hosted profile and project media
+- `vendor/`: locally hosted Three.js runtime
 
-All production assets are stored in this repository. No build step is required.
+All production assets and the Three.js runtime are stored in this repository. No build
+step is required.
