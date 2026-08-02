@@ -49,6 +49,32 @@ export interface LoaderPort {
   hide(): void;
 }
 
+export type PortalJourneyState =
+  | "dormant"
+  | "hinted"
+  | "armed"
+  | "preparing"
+  | "crossing"
+  | "unavailable"
+  | "rollback";
+
+export interface PortalDescriptor {
+  id: string;
+  targetWorldId: string;
+  eyebrow: string;
+  label: string;
+  targetLabel: string;
+  onStateChange?(state: PortalJourneyState): void;
+}
+
+export interface PortalRegistration extends Registration {
+  setProximity(value: number): void;
+}
+
+export interface PortalPort {
+  register(descriptor: PortalDescriptor): PortalRegistration;
+}
+
 export interface RendererHost {
   readonly renderer: THREE.WebGLRenderer;
   readonly isMobile: boolean;
@@ -73,6 +99,7 @@ export interface WorldScope {
   readonly story: StoryProgressPort;
   readonly input: InputPort;
   readonly loader: LoaderPort;
+  readonly portals: PortalPort;
   readonly rendering: RendererHost;
   readonly render: RenderPort;
   readonly reducedMotion: MediaQueryList;

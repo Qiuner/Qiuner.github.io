@@ -354,6 +354,49 @@ export const cosmicWorld: WorldModule = {
   finalWorld.add(portalInner);
   animatedObjects.push(portalInner);
 
+  const tidalUniforms = {
+    uTime: { value: 0 },
+    uProximity: { value: 0 },
+  };
+  const portalSurface = new THREE.Mesh(
+    new THREE.CircleGeometry(1.48, 96),
+    new THREE.ShaderMaterial({
+      uniforms: tidalUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uProximity;
+        varying vec2 vUv;
+
+        void main() {
+          vec2 centered = vUv - 0.5;
+          float radius = length(centered);
+          float ripple = sin(vUv.y * 46.0 + uTime * 1.7);
+          ripple += sin(vUv.x * 24.0 - uTime * 1.1) * 0.5;
+          float horizon = smoothstep(0.56, 0.38, abs(vUv.y - 0.48));
+          vec3 deep = vec3(0.01, 0.035, 0.08);
+          vec3 water = vec3(0.035, 0.36, 0.52);
+          vec3 foam = vec3(0.35, 0.9, 1.0);
+          vec3 color = mix(deep, water, vUv.y + ripple * 0.025);
+          color = mix(color, foam, max(0.0, ripple) * 0.12 * horizon);
+          float edge = smoothstep(0.5, 0.43, radius);
+          float pulse = 0.68 + sin(uTime * 1.4) * 0.08;
+          gl_FragColor = vec4(color, edge * pulse * (0.24 + uProximity * 0.72));
+        }
+      `,
+    }),
+  );
+  portalSurface.position.z = -0.12;
+  finalWorld.add(portalSurface);
+
   const qCore = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.85, 1),
     material(0xffffff, {
@@ -474,6 +517,19 @@ export const cosmicWorld: WorldModule = {
   const desiredTarget = new THREE.Vector3();
   let sceneProgress = 0;
   let activeScene = -1;
+  let portalJourneyState = "dormant";
+
+  const portalRegistration = scope.portals.register({
+    id: "cosmic-tidal-gate",
+    targetWorldId: "archipelago",
+    eyebrow: "WORLD GATE / TIDAL SIGNAL",
+    label: "ENTER THE TIDAL GATE",
+    targetLabel: "ARCHIPELAGO",
+    onStateChange: (state) => {
+      portalJourneyState = state;
+    },
+  });
+  scope.resources.defer(() => portalRegistration.dispose());
 
   const smoothstep = (value) => value * value * (3 - 2 * value);
 
@@ -516,6 +572,22 @@ export const cosmicWorld: WorldModule = {
     camera.position.x += pointer.x * pointerStrength;
     camera.position.y -= pointer.y * pointerStrength;
     camera.lookAt(currentTarget);
+
+    const portalProximity = THREE.MathUtils.smoothstep(
+      sceneProgress,
+      3.38,
+      3.98,
+    );
+    portalRegistration.setProximity(portalProximity);
+    tidalUniforms.uTime.value = elapsed;
+    tidalUniforms.uProximity.value = portalProximity;
+    const crossing =
+      portalJourneyState === "preparing" || portalJourneyState === "crossing";
+    portalOuter.scale.setScalar(crossing ? 1.08 : 1);
+    qCore.scale.setScalar(
+      THREE.MathUtils.lerp(1, crossing ? 0.08 : 0.42, portalProximity),
+    );
+    qCore.material.opacity = 1 - portalProximity * 0.68;
 
     if (!reducedMotion.matches) {
       animatedObjects.forEach((object, index) => {

@@ -7,6 +7,7 @@ import type {
   WorldModule,
 } from "./contracts";
 import { FrameScheduler } from "./frame-scheduler";
+import { PortalDirector } from "./portal-director";
 import { ThreeRendererHost } from "./renderer-host";
 import { RuntimeResourceScope } from "./resource-scope";
 import { DomStoryProgress } from "./story-progress";
@@ -54,6 +55,18 @@ export async function startExperience(
   }
 
   document.documentElement.dataset.webglBoot = "running";
+
+  const portals = new PortalDirector(
+    () =>
+      new Promise((resolve) => {
+        const view = render.current();
+        if (view?.render) view.render();
+        else if (view) rendering.renderer.render(view.scene, view.camera);
+        canvas.toBlob(resolve, "image/webp", 0.88);
+      }),
+    reducedMotion,
+  );
+  resources.defer(() => portals.dispose());
 
   const manager = new THREE.LoadingManager();
   const loader: LoaderPort = {
@@ -111,6 +124,7 @@ export async function startExperience(
       story,
       input,
       loader,
+      portals,
       rendering,
       render,
       reducedMotion,

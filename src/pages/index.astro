@@ -68,6 +68,23 @@ const { metadata, person, navigation, routes, hero, chapters, contact } =
       ))}
     </aside>
 
+    <div class="portal-layer" data-portal-layer data-state="dormant" hidden>
+      <button class="portal-trigger" type="button" data-portal-trigger disabled>
+        <span data-portal-eyebrow>WORLD GATE</span>
+        <strong data-portal-label>ENTER THE TIDAL GATE</strong>
+        <small data-portal-target>ARCHIPELAGO</small>
+      </button>
+      <div
+        class="portal-transition"
+        data-portal-transition
+        aria-hidden="true"
+      >
+        <img data-portal-snapshot alt="" />
+        <div class="portal-tide" aria-hidden="true"></div>
+        <p data-portal-status role="status" aria-live="polite"></p>
+      </div>
+    </div>
+
     <main class="story" id="story">
       <section class="chapter chapter-hero" id={hero.id} data-scene="0">
         <div class="chapter-copy align-left">

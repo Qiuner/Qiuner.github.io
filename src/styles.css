@@ -261,6 +261,187 @@ a {
   box-shadow: 0 0 18px rgba(200, 255, 54, 0.9);
 }
 
+.portal-layer {
+  --portal-proximity: 0;
+  position: fixed;
+  z-index: 96;
+  inset: 0;
+  pointer-events: none;
+}
+
+.portal-trigger {
+  position: absolute;
+  top: 50%;
+  left: 72%;
+  display: grid;
+  width: 210px;
+  min-height: 92px;
+  padding: 15px 18px;
+  transform:
+    translate(-50%, -50%)
+    scale(calc(0.92 + var(--portal-proximity) * 0.08));
+  border: 1px solid rgba(89, 230, 255, 0.72);
+  background: rgba(5, 7, 10, 0.82);
+  box-shadow:
+    0 0 calc(14px + var(--portal-proximity) * 26px)
+      rgba(89, 230, 255, calc(var(--portal-proximity) * 0.32)),
+    inset 0 0 0 1px rgba(200, 255, 54, 0.12);
+  color: var(--ink);
+  cursor: pointer;
+  opacity: clamp(0, calc((var(--portal-proximity) - 0.2) * 1.8), 1);
+  pointer-events: none;
+  text-align: left;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 220ms ease,
+    transform 220ms ease;
+}
+
+.portal-trigger::before,
+.portal-trigger::after {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  content: "";
+  border-color: var(--acid);
+}
+
+.portal-trigger::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+
+.portal-trigger::after {
+  right: -1px;
+  bottom: -1px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+}
+
+.portal-trigger span,
+.portal-trigger small {
+  color: var(--cyan);
+  font-size: 8px;
+  font-weight: 900;
+}
+
+.portal-trigger strong {
+  align-self: center;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.portal-trigger small::after {
+  margin-left: 8px;
+  content: "→";
+  color: var(--acid);
+}
+
+.portal-layer[data-state="armed"] .portal-trigger {
+  border-color: var(--acid);
+  background: rgba(5, 7, 10, 0.92);
+  box-shadow:
+    0 0 32px rgba(89, 230, 255, 0.28),
+    inset 0 0 28px rgba(57, 118, 255, 0.12);
+  pointer-events: auto;
+}
+
+.portal-layer[data-state="armed"] .portal-trigger:hover,
+.portal-layer[data-state="armed"] .portal-trigger:focus-visible {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.portal-transition {
+  position: fixed;
+  z-index: 260;
+  inset: 0;
+  overflow: hidden;
+  background: #05070a;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.portal-transition img {
+  width: 100%;
+  height: 100%;
+  transform: scale(1);
+  object-fit: cover;
+  opacity: 0.92;
+  transition:
+    filter 900ms ease,
+    opacity 900ms ease,
+    transform 1400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.portal-tide {
+  position: absolute;
+  inset: -20%;
+  transform: translateY(72%) scaleY(0.25);
+  background:
+    repeating-linear-gradient(
+      176deg,
+      rgba(89, 230, 255, 0.8) 0 2px,
+      rgba(57, 118, 255, 0.36) 2px 8px,
+      rgba(5, 7, 10, 0.96) 8px 17px
+    );
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition:
+    opacity 440ms ease,
+    transform 1300ms cubic-bezier(0.16, 0.8, 0.2, 1);
+}
+
+.portal-transition p {
+  position: absolute;
+  right: var(--pad);
+  bottom: 34px;
+  left: var(--pad);
+  margin: 0;
+  color: var(--acid);
+  font-size: 9px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.portal-layer[data-state="preparing"] .portal-transition,
+.portal-layer[data-state="crossing"] .portal-transition,
+.portal-layer[data-state="unavailable"] .portal-transition,
+.portal-layer[data-state="rollback"] .portal-transition {
+  opacity: 1;
+  visibility: visible;
+}
+
+.portal-layer[data-state="crossing"] .portal-transition img,
+.portal-layer[data-state="unavailable"] .portal-transition img {
+  filter: saturate(0.6) contrast(1.4) hue-rotate(18deg);
+  transform: scale(1.18);
+}
+
+.portal-layer[data-state="crossing"] .portal-tide,
+.portal-layer[data-state="unavailable"] .portal-tide {
+  transform: translateY(0) scaleY(1);
+  opacity: 0.94;
+}
+
+.portal-layer[data-state="unavailable"] .portal-transition img {
+  opacity: 0.18;
+}
+
+.portal-layer[data-state="rollback"] .portal-transition {
+  opacity: 0;
+  transition: opacity 720ms ease;
+}
+
+.portal-journey-active {
+  overflow: hidden;
+}
+
 .story {
   position: relative;
   z-index: 2;
@@ -693,6 +874,13 @@ h1 span {
     font-weight: 900;
   }
 
+  .portal-trigger {
+    top: 32%;
+    left: 50%;
+    width: min(210px, calc(100vw - 54px));
+    min-height: 82px;
+  }
+
   .chapter,
   .chapter-hero {
     min-height: 150svh;
@@ -844,4 +1032,7 @@ h1 span {
     transition-duration: 0.01ms !important;
   }
 
+  .portal-transition img {
+    transform: none !important;
+  }
 }
