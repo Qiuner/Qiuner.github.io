@@ -1,5 +1,7 @@
 # Qiuner.github.io
 
+[中文版](README.zh-CN.md)
+
 Qiuner's personal portfolio, published with GitHub Pages.
 
 Live site: https://qiuner.github.io/
@@ -7,18 +9,29 @@ Live site: https://qiuner.github.io/
 ## Local preview
 
 ```powershell
-python -m http.server 4173
+npm install
+npm run dev
 ```
 
-Then visit `http://localhost:4173`.
+Then visit the local URL printed by Astro, usually `http://localhost:4321`.
 
 ## Content
 
-- `index.html`: page structure and portfolio content
-- `styles.css`: responsive visual system
-- `script.js`: real-time Three.js world, camera path and scroll interaction
-- `assets/`: locally hosted profile and project media
-- `vendor/`: locally hosted Three.js runtime
+- `src/content/portfolio.ts`: shared portfolio content kernel
+- `src/pages/index.astro`: static page shell
+- `src/runtime/`: renderer, frame scheduling and world lifecycle
+- `src/worlds/`: visual world adapters
+- `public/assets/`: locally hosted profile and project media
+- `CONTEXT.md`: shared domain language for the multi-world portfolio
+- `docs/ARCHITECTURE.md`: implemented architecture and migration plan
+- `docs/adr/`: accepted architectural decisions, including atomic Portal Journeys
 
-All production assets and the Three.js runtime are stored in this repository. No build
-step is required.
+All production assets and the Three.js runtime are stored in this repository.
+GitHub Actions builds and deploys the Astro site to GitHub Pages.
+
+For a production build and local preview:
+
+```powershell
+npm run build
+npm run preview
+```

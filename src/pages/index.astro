@@ -1,0 +1,202 @@
+---
+import "../styles.css";
+import { portfolio } from "../content/portfolio";
+
+const { metadata, person, navigation, routes, hero, chapters, contact } =
+  portfolio;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="description" content={metadata.description} />
+    <meta name="theme-color" content="#05070a" />
+    <meta property="og:title" content={metadata.title} />
+    <meta property="og:description" content={metadata.ogDescription} />
+    <meta property="og:image" content="/assets/avatar.png" />
+    <meta property="og:type" content="website" />
+    <title>{metadata.title}</title>
+    <link rel="icon" href="/assets/avatar.png" />
+  </head>
+  <body>
+    <a class="skip-link" href="#story">跳到主要内容</a>
+
+    <div class="experience" aria-hidden="true">
+      <canvas id="world"></canvas>
+    </div>
+
+    <div class="loader" data-loader aria-hidden="true">
+      <div class="loader-mark">{person.shortName}</div>
+      <div class="loader-track"><span data-loader-bar></span></div>
+      <p>INITIALIZING WORLD</p>
+    </div>
+
+    <header class="site-header">
+      <a class="brand" href="#origin" aria-label="Qiuner 首页">
+        <span class="brand-mark">{person.shortName}</span>
+        <span class="brand-name">{person.name}</span>
+      </a>
+      <nav aria-label="主要导航">
+        {navigation.map((item) => <a href={`#${item.id}`}>{item.label}</a>)}
+      </nav>
+      <a
+        class="github-link"
+        href="https://github.com/Qiuner"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="打开 Qiuner 的 GitHub"
+      >
+        GH ↗
+      </a>
+    </header>
+
+    <aside class="route-rail" aria-label="页面章节">
+      <span class="route-line"></span>
+      {routes.map((route, index) => (
+        <a
+          href={`#${route.id}`}
+          class={index === 0 ? "is-active" : undefined}
+          data-route={index}
+        >
+          <span>{route.number}</span><b>{route.label}</b>
+        </a>
+      ))}
+    </aside>
+
+    <main class="story" id="story">
+      <section class="chapter chapter-hero" id={hero.id} data-scene="0">
+        <div class="chapter-copy align-left">
+          <p class="eyebrow"><span>{hero.number}</span> {hero.eyebrow}</p>
+          <h1>{person.name}<span>.</span></h1>
+          <p class="hero-line">
+            {hero.line}<br />
+            <strong>{hero.emphasis}</strong>
+          </p>
+          <div class="hero-meta">
+            <span>{person.location}</span>
+            <span>{hero.since}</span>
+          </div>
+        </div>
+        <div class="chapter-index" aria-hidden="true">{hero.number}</div>
+        <div class="next-signal" aria-hidden="true">
+          {hero.signals.map((signal) => <span>{signal}</span>)}
+        </div>
+      </section>
+
+      {chapters.map((chapter, index) => {
+        if (chapter.kind === "featured") {
+          return (
+            <section class="chapter" id={chapter.id} data-scene={index + 1}>
+              <div class={`chapter-copy align-${chapter.align}`}>
+                <p class="eyebrow">
+                  <span>{chapter.number}</span> {chapter.eyebrow}
+                </p>
+                <h2 set:html={chapter.titleLines.join("<br />")} />
+                <p class="lead">{chapter.lead}</p>
+                <p class="body-copy">{chapter.description}</p>
+                <dl class="metrics">
+                  {chapter.metrics.map((metric) => (
+                    <div>
+                      <dt>{metric.label}</dt>
+                      <dd>{metric.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div class="chapter-links">
+                  {chapter.links.map((link) => (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noreferrer"
+                    >{link.label}</a>
+                  ))}
+                </div>
+              </div>
+              <div class="chapter-index" aria-hidden="true">
+                {chapter.number}
+              </div>
+            </section>
+          );
+        }
+
+        if (chapter.kind === "work") {
+          return (
+            <section class="chapter" id={chapter.id} data-scene={index + 1}>
+              <div class={`chapter-copy align-${chapter.align}`}>
+                <p class="eyebrow">
+                  <span>{chapter.number}</span> {chapter.eyebrow}
+                </p>
+                <h2 set:html={chapter.titleLines.join("<br />")} />
+                <p class="body-copy">{chapter.description}</p>
+                <div class="work-list">
+                  {chapter.works.map((work) => (
+                    <a href={work.href} target="_blank" rel="noreferrer">
+                      <span><b>{work.id}</b> {work.name}</span>
+                      <em>{work.detail}</em>
+                    </a>
+                  ))}
+                </div>
+                <a
+                  class="all-work"
+                  href={chapter.allWorkHref}
+                  target="_blank"
+                  rel="noreferrer"
+                >ALL OPEN-SOURCE WORK ↗</a>
+              </div>
+              <div class="chapter-index" aria-hidden="true">
+                {chapter.number}
+              </div>
+            </section>
+          );
+        }
+
+        return (
+          <section class="chapter chapter-about" id={chapter.id} data-scene={index + 1}>
+            <div class={`chapter-copy align-${chapter.align}`}>
+              <p class="eyebrow">
+                <span>{chapter.number}</span> {chapter.eyebrow}
+              </p>
+              <h2 set:html={chapter.titleLines.join("<br />")} />
+              <p class="lead">{chapter.lead}</p>
+              <p class="body-copy">{chapter.description}</p>
+              <div class="capability-line">
+                {chapter.capabilities.map((capability) => <span>{capability}</span>)}
+              </div>
+            </div>
+            <div class="chapter-index" aria-hidden="true">{chapter.number}</div>
+          </section>
+        );
+      })}
+
+      <section class="contact" id="contact">
+        <p class="eyebrow"><span>{contact.number}</span> {contact.eyebrow}</p>
+        <h2>{contact.title}<br /><i>{contact.emphasis}</i></h2>
+        <div class="contact-links">
+          {contact.links.map((link) => (
+            <a href={link.href} target="_blank" rel="noreferrer">
+              {link.label} <span>↗</span>
+            </a>
+          ))}
+        </div>
+        <footer>
+          <span>© <b data-year></b> {person.name}</span>
+          <span>REAL-TIME WEBGL / BUILT ON GITHUB</span>
+          <a href="#origin">BACK TO ORIGIN ↑</a>
+        </footer>
+      </section>
+    </main>
+
+    <noscript>
+      <div class="noscript">
+        此页面需要 JavaScript 才能显示 3D 场景，但所有项目链接仍可通过页面文字访问。
+      </div>
+    </noscript>
+
+    <script src="../entry.ts"></script>
+  </body>
+</html>

@@ -1,33 +1,18 @@
-import * as THREE from "./vendor/three.module.min.js";
+// The first migration keeps the existing Cosmic World implementation intact.
+// Runtime ownership changes around it before its visual rules are optimized.
+// @ts-nocheck
+import * as THREE from "three";
+import type { WorldModule } from "../../runtime/contracts";
 
-const canvas = document.querySelector("#world");
-const loader = document.querySelector("[data-loader]");
-const loaderBar = document.querySelector("[data-loader-bar]");
-const routeLinks = [...document.querySelectorAll("[data-route]")];
-const chapters = [...document.querySelectorAll("[data-scene]")];
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const isMobile = window.matchMedia("(max-width: 720px)").matches;
+export const cosmicWorld: WorldModule = {
+  async install(scope) {
+  const routeLinks = [...document.querySelectorAll("[data-route]")];
+  const chapters = [...document.querySelectorAll("[data-scene]")];
+  const reducedMotion = scope.reducedMotion;
+  const isMobile = scope.rendering.isMobile;
+  const renderer = scope.rendering.renderer;
+  const pointer = scope.input.pointer;
 
-document.querySelector("[data-year]").textContent = new Date().getFullYear();
-document.documentElement.dataset.webglBoot = "starting";
-
-let renderer;
-
-try {
-  renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: !isMobile,
-    alpha: false,
-    powerPreference: "high-performance",
-  });
-} catch (error) {
-  document.body.classList.add("webgl-failed");
-  loader?.classList.add("is-hidden");
-  console.error("WebGL initialization failed:", error);
-}
-
-if (renderer) {
-  document.documentElement.dataset.webglBoot = "running";
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05070a);
   scene.fog = new THREE.FogExp2(0x05070a, isMobile ? 0.022 : 0.017);
@@ -39,12 +24,6 @@ if (renderer) {
     130,
   );
   camera.position.set(0, 0, 11);
-
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.6));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
 
   const world = new THREE.Group();
   scene.add(world);
@@ -63,24 +42,10 @@ if (renderer) {
   acidLight.position.set(5, -1, -43);
   scene.add(acidLight);
 
-  const manager = new THREE.LoadingManager();
+  const manager = scope.loader.manager;
   const textureLoader = new THREE.TextureLoader(manager);
   const animatedObjects = [];
   const floatingObjects = [];
-
-  manager.onProgress = (_url, loaded, total) => {
-    if (loaderBar) {
-      loaderBar.style.width = `${Math.max(8, (loaded / total) * 100)}%`;
-    }
-  };
-
-  manager.onLoad = () => {
-    window.setTimeout(() => loader?.classList.add("is-hidden"), 350);
-  };
-
-  manager.onError = (url) => {
-    console.warn(`Texture failed to load: ${url}`);
-  };
 
   const material = (color, options = {}) =>
     new THREE.MeshStandardMaterial({
@@ -507,37 +472,12 @@ if (renderer) {
   const currentTarget = pathTargets[0].clone();
   const desiredPosition = new THREE.Vector3();
   const desiredTarget = new THREE.Vector3();
-  const pointer = new THREE.Vector2();
   let sceneProgress = 0;
   let activeScene = -1;
-  let chapterOffsets = [];
 
   const smoothstep = (value) => value * value * (3 - 2 * value);
 
-  const updateChapterOffsets = () => {
-    chapterOffsets = chapters.map((chapter) => chapter.offsetTop);
-  };
-
-  const readSceneProgress = () => {
-    const marker = window.scrollY + window.innerHeight * 0.16;
-    let index = chapterOffsets.length - 1;
-
-    for (let cursor = 0; cursor < chapterOffsets.length - 1; cursor += 1) {
-      if (marker < chapterOffsets[cursor + 1]) {
-        index = cursor;
-        break;
-      }
-    }
-
-    if (index >= chapterOffsets.length - 1) {
-      return chapterOffsets.length - 1;
-    }
-
-    const start = chapterOffsets[index];
-    const end = chapterOffsets[index + 1];
-    const local = THREE.MathUtils.clamp((marker - start) / (end - start), 0, 1);
-    return index + smoothstep(local);
-  };
+  const readSceneProgress = () => scope.story.read().progress;
 
   const updateRoute = (index) => {
     if (index === activeScene) return;
@@ -563,31 +503,7 @@ if (renderer) {
     );
   };
 
-  const handlePointer = (event) => {
-    pointer.x = (event.clientX / window.innerWidth - 0.5) * 2;
-    pointer.y = (event.clientY / window.innerHeight - 0.5) * 2;
-  };
-
-  const handleResize = () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.fov = window.innerWidth <= 720 ? 54 : 46;
-    camera.updateProjectionMatrix();
-    renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, window.innerWidth <= 720 ? 1.25 : 1.6),
-    );
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    updateChapterOffsets();
-  };
-
-  window.addEventListener("pointermove", handlePointer, { passive: true });
-  window.addEventListener("resize", handleResize, { passive: true });
-  window.addEventListener("load", updateChapterOffsets, { once: true });
-  updateChapterOffsets();
-
-  const clock = new THREE.Clock();
-
-  const render = () => {
-    const elapsed = clock.getElapsedTime();
+  const render = ({ elapsed }) => {
     sceneProgress = readSceneProgress();
     setPathPoint(sceneProgress);
 
@@ -638,15 +554,23 @@ if (renderer) {
     });
 
     updateRoute(Math.min(Math.round(sceneProgress), chapters.length - 1));
-    renderer.render(scene, camera);
-    requestAnimationFrame(render);
   };
 
-  render();
+  scope.render.publish({ scene, camera });
+  scope.frame.add("animation", render);
 
-  window.setTimeout(() => {
-    if (!loader?.classList.contains("is-hidden")) {
-      loader?.classList.add("is-hidden");
-    }
-  }, 5000);
-}
+  scope.resources.defer(() => {
+    scene.traverse((object) => {
+      if (!object.geometry) return;
+      object.geometry.dispose();
+      const materials = Array.isArray(object.material)
+        ? object.material
+        : object.material
+          ? [object.material]
+          : [];
+      materials.forEach((material) => material.dispose());
+    });
+    scene.clear();
+  });
+  },
+};
