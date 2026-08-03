@@ -5,17 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build:archipelago": "vite build vendor/island-sea --outDir ../../public/archipelago-original --emptyOutDir",
+    "build": "npm run build:archipelago && astro check && astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "vitest run"
   },
   "dependencies": {
     "astro": "^7.1.6",
-    "three": "0.185.1"
+    "three": "0.185.1",
+    "vue": "^3.5.13"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@types/three": "^0.185.0",
-    "typescript": "^6.0.3"
+    "@vitejs/plugin-vue": "^5.2.1",
+    "jsdom": "^30.0.1",
+    "typescript": "^6.0.3",
+    "vite": "^6.4.3",
+    "vitest": "^3.2.6"
   }
 }

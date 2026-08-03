@@ -2,51 +2,55 @@ import * as THREE from "three";
 import type {
   InputPort,
   LoaderPort,
-  RenderPort,
-  RenderView,
   WorldModule,
+  WorldRegistry,
 } from "./contracts";
+import { CollectionDirector } from "./collection-director";
 import { FrameScheduler } from "./frame-scheduler";
 import { PortalDirector } from "./portal-director";
+import {
+  readBrowserQualitySignals,
+  selectInitialQualityBudget,
+} from "./quality-budget";
 import { ThreeRendererHost } from "./renderer-host";
 import { RuntimeResourceScope } from "./resource-scope";
 import { DomStoryProgress } from "./story-progress";
-
-class RuntimeRenderPort implements RenderPort {
-  private view: RenderView | null = null;
-
-  publish(view: RenderView): void {
-    if (this.view) {
-      throw new Error("A World may publish only one Render View.");
-    }
-    this.view = view;
-  }
-
-  current(): RenderView | null {
-    return this.view;
-  }
-}
+import {
+  installWorldSession,
+  type WorldSession,
+} from "./world-session";
 
 export async function startExperience(
   canvas: HTMLCanvasElement,
-  world: WorldModule,
+  initialWorld: WorldModule,
+  registry: WorldRegistry = {},
 ): Promise<() => void> {
+  // Runtime services are shared across Worlds so a future world switch does not
+  // create a second RAF loop, renderer, or set of global input listeners.
   const loaderElement = document.querySelector<HTMLElement>("[data-loader]");
   const loaderBar = document.querySelector<HTMLElement>("[data-loader-bar]");
   const resources = new RuntimeResourceScope();
   const frame = new FrameScheduler();
   const story = new DomStoryProgress();
-  const render = new RuntimeRenderPort();
+  const collections = new CollectionDirector();
+  resources.defer(() => collections.dispose());
+  let activeSession: WorldSession | null = null;
+  let activeWorldId = initialWorld.manifest.id;
   const pointer = new THREE.Vector2();
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   );
+  const isMobile = window.matchMedia("(max-width: 720px)").matches;
+  const quality = selectInitialQualityBudget(
+    readBrowserQualitySignals(reducedMotion, isMobile),
+  );
 
   document.documentElement.dataset.webglBoot = "starting";
+  document.documentElement.dataset.quality = quality.tier;
 
   let rendering: ThreeRendererHost;
   try {
-    rendering = new ThreeRendererHost(canvas);
+    rendering = new ThreeRendererHost(canvas, quality);
   } catch (error) {
     document.body.classList.add("webgl-failed");
     loaderElement?.classList.add("is-hidden");
@@ -59,12 +63,26 @@ export async function startExperience(
   const portals = new PortalDirector(
     () =>
       new Promise((resolve) => {
-        const view = render.current();
+        // Capture the current frame before a portal transition covers the canvas.
+        const view = activeSession?.render.current();
         if (view?.render) view.render();
         else if (view) rendering.renderer.render(view.scene, view.camera);
         canvas.toBlob(resolve, "image/webp", 0.88);
       }),
     reducedMotion,
+    async (targetWorldId, signal) => {
+      const entry = registry[targetWorldId];
+      if (!entry || targetWorldId === activeWorldId) return false;
+      const target = await entry.load();
+      if (target.manifest !== entry.manifest) {
+        throw new Error(
+          `Registry Manifest mismatch for World "${targetWorldId}".`,
+        );
+      }
+      await installWorld(targetWorldId, target, "near", signal);
+      return true;
+    },
+    () => quality.portalMode,
   );
   resources.defer(() => portals.dispose());
 
@@ -94,16 +112,29 @@ export async function startExperience(
   const handleResize = () => {
     rendering.resize();
     story.refresh();
-    const view = render.current();
+    const view = activeSession?.render.current();
     if (view?.camera instanceof THREE.PerspectiveCamera) {
       view.camera.aspect = window.innerWidth / window.innerHeight;
       view.camera.fov = window.innerWidth <= 720 ? 54 : 46;
       view.camera.updateProjectionMatrix();
+    } else if (view?.camera instanceof THREE.OrthographicCamera) {
+      const frustum = Number(view.camera.userData.frustum ?? 78);
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+      view.camera.left = -frustum * aspect;
+      view.camera.right = frustum * aspect;
+      view.camera.top = frustum;
+      view.camera.bottom = -frustum;
+      view.camera.updateProjectionMatrix();
     }
   };
   const handleVisibility = () => {
-    if (document.hidden) frame.stop();
-    else frame.start();
+    if (document.hidden) {
+      activeSession?.lifecycle.setActivity("distant");
+      frame.stop();
+    } else {
+      activeSession?.lifecycle.setActivity("active");
+      frame.start();
+    }
   };
 
   window.addEventListener("pointermove", handlePointer, { passive: true });
@@ -117,28 +148,46 @@ export async function startExperience(
     document.removeEventListener("visibilitychange", handleVisibility),
   );
 
-  try {
-    await world.install({
+  const installWorld = async (
+    worldId: string,
+    world: WorldModule,
+    activity: "active" | "near",
+    signal?: AbortSignal,
+  ): Promise<void> => {
+    const nextSession = await installWorldSession(worldId, world, {
       frame,
-      resources,
       story,
+      collections,
       input,
       loader,
       portals,
       rendering,
-      render,
       reducedMotion,
+      quality,
+      activity,
+      signal,
     });
+
+    const previousSession = activeSession;
+    activeSession = nextSession;
+    activeWorldId = worldId;
+    document.documentElement.dataset.world = worldId;
+    nextSession.lifecycle.setActivity(document.hidden ? "distant" : "active");
+    handleResize();
+    previousSession?.dispose();
+  };
+
+  try {
+    await installWorld(initialWorld.manifest.id, initialWorld, "active");
   } catch (error) {
     resources.dispose();
     rendering.dispose();
     throw error;
   }
 
-  const view = render.current();
-  if (!view) throw new Error("World installation did not publish a Render View.");
-
   frame.add("render", () => {
+    const view = activeSession?.render.current();
+    if (!view) return;
     if (view.render) view.render();
     else rendering.renderer.render(view.scene, view.camera);
   });
@@ -146,12 +195,27 @@ export async function startExperience(
   handleResize();
   frame.start();
 
+  if (quality.preloadDepth === "next-world") {
+    const preload = () => {
+      const candidate = Object.values(registry).find(
+        (entry) => entry.manifest.id !== activeWorldId,
+      );
+      if (candidate) void candidate.load().catch(() => undefined);
+    };
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(preload, { timeout: 2500 });
+    } else {
+      globalThis.setTimeout(preload, 1200);
+    }
+  }
+
   window.setTimeout(() => {
     if (!loaderElement?.classList.contains("is-hidden")) loader.hide();
   }, 5000);
 
   return () => {
     frame.stop();
+    activeSession?.dispose();
     resources.dispose();
     rendering.dispose();
   };

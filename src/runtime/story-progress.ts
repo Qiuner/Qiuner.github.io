@@ -19,6 +19,8 @@ export class DomStoryProgress implements StoryProgressPort {
   }
 
   read(): StoryProgressSnapshot {
+    // The marker sits near the reading edge of the viewport. Its position
+    // becomes a continuous scene coordinate: 0 is Origin, 1 is Open Source...
     const marker = window.scrollY + window.innerHeight * 0.16;
     let index = this.offsets.length - 1;
 
@@ -39,6 +41,7 @@ export class DomStoryProgress implements StoryProgressPort {
     const start = this.offsets[index];
     const end = this.offsets[index + 1];
     const local = Math.min(Math.max((marker - start) / (end - start), 0), 1);
+    // Smoothstep removes abrupt camera velocity changes at chapter boundaries.
     const smooth = local * local * (3 - 2 * local);
 
     return {

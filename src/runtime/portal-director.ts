@@ -3,6 +3,7 @@ import type {
   PortalJourneyState,
   PortalPort,
   PortalRegistration,
+  QualityBudget,
 } from "./contracts";
 
 interface PortalElements {
@@ -17,13 +18,22 @@ interface PortalElements {
 }
 
 type SnapshotCapture = () => Promise<Blob | null>;
+type WorldNavigator = (
+  targetWorldId: string,
+  signal: AbortSignal,
+) => Promise<boolean>;
+type TransitionMode = QualityBudget["portalMode"];
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
+// PortalDirector owns snapshot-backed world transitions while Runtime performs
+// the actual World Session swap at the commit point.
 export class PortalDirector implements PortalPort {
   private readonly elements: PortalElements | null;
   private readonly captureSnapshot: SnapshotCapture;
   private readonly reducedMotion: MediaQueryList;
+  private readonly navigate: WorldNavigator;
+  private readonly transitionMode: () => TransitionMode;
   private descriptor: PortalDescriptor | null = null;
   private state: PortalJourneyState = "dormant";
   private proximity = 0;
@@ -34,16 +44,20 @@ export class PortalDirector implements PortalPort {
   constructor(
     captureSnapshot: SnapshotCapture,
     reducedMotion: MediaQueryList,
+    navigate: WorldNavigator,
+    transitionMode: () => TransitionMode = () => "snapshot",
   ) {
     this.captureSnapshot = captureSnapshot;
     this.reducedMotion = reducedMotion;
+    this.navigate = navigate;
+    this.transitionMode = transitionMode;
     this.elements = this.readElements();
     this.elements?.trigger.addEventListener("click", this.handleRequest);
     document.addEventListener("keydown", this.handleKeydown);
   }
 
   register(descriptor: PortalDescriptor): PortalRegistration {
-    if (this.descriptor) {
+    if (this.descriptor && !this.isJourneyActive()) {
       throw new Error("Only one active Portal may be registered per World.");
     }
 
@@ -62,9 +76,9 @@ export class PortalDirector implements PortalPort {
 
     return {
       setProximity: (value) => this.setProximity(value),
+      request: () => this.requestJourney(descriptor),
       dispose: () => {
         if (this.descriptor !== descriptor) return;
-        this.cancelJourney();
         this.descriptor = null;
         this.proximity = 0;
         this.setState("dormant");
@@ -80,6 +94,7 @@ export class PortalDirector implements PortalPort {
     this.releaseSnapshot();
     document.body.classList.remove("portal-journey-active");
     delete document.documentElement.dataset.portalJourney;
+    delete document.documentElement.dataset.portalMode;
   }
 
   private readElements(): PortalElements | null {
@@ -160,8 +175,14 @@ export class PortalDirector implements PortalPort {
 
   private handleRequest = (): void => {
     if (!this.descriptor || this.state !== "armed") return;
-    void this.runUnavailableJourney();
+    void this.runJourney();
   };
+
+  private requestJourney(descriptor: PortalDescriptor): void {
+    if (this.descriptor !== descriptor) return;
+    if (this.state !== "armed") return;
+    void this.runJourney();
+  }
 
   private handleKeydown = (event: KeyboardEvent): void => {
     if (event.key === "Escape" && this.isJourneyActive()) {
@@ -170,7 +191,9 @@ export class PortalDirector implements PortalPort {
     }
   };
 
-  private async runUnavailableJourney(): Promise<void> {
+  private async runJourney(): Promise<void> {
+    // Both a generation token and AbortController are used because snapshot
+    // capture cannot itself be aborted; stale async continuations must be ignored.
     const generation = ++this.generation;
     this.cancelJourney();
     const journey = new AbortController();
@@ -178,27 +201,61 @@ export class PortalDirector implements PortalPort {
 
     document.body.classList.add("portal-journey-active");
     document.documentElement.dataset.portalJourney = "preparing";
+    const transitionMode = this.transitionMode();
+    document.documentElement.dataset.portalMode = transitionMode;
     this.updateStatus("ACQUIRING TIDAL SIGNAL");
     this.setState("preparing");
 
-    const snapshot = await this.captureSnapshot().catch(() => null);
+    const snapshot =
+      transitionMode === "static"
+        ? null
+        : await this.captureSnapshot().catch(() => null);
     if (!this.isCurrent(generation, journey.signal)) return;
     this.installSnapshot(snapshot);
 
-    await this.wait(this.reducedMotion.matches ? 20 : 260, journey.signal);
+    await this.wait(
+      this.reducedMotion.matches || transitionMode === "static" ? 20 : 260,
+      journey.signal,
+    );
     if (!this.isCurrent(generation, journey.signal)) return;
     document.documentElement.dataset.portalJourney = "crossing";
     this.updateStatus("CROSSING THE THRESHOLD");
     this.setState("crossing");
 
-    await this.wait(this.reducedMotion.matches ? 40 : 1050, journey.signal);
+    await this.wait(
+      this.reducedMotion.matches
+        ? 40
+        : transitionMode === "static"
+          ? 180
+          : 620,
+      journey.signal,
+    );
     if (!this.isCurrent(generation, journey.signal)) return;
-    this.updateStatus("ARCHIPELAGO WORLD IS STILL BEING PREPARED");
-    this.setState("unavailable");
+    const targetWorldId = this.descriptor?.targetWorldId;
+    if (!targetWorldId) return;
+    const committed = await this.navigate(
+      targetWorldId,
+      journey.signal,
+    ).catch((error) => {
+      if (journey.signal.aborted) return false;
+      console.error(`[runtime] Portal target failed: ${targetWorldId}`, error);
+      return false;
+    });
+    if (!this.isCurrent(generation, journey.signal)) return;
 
-    await this.wait(this.reducedMotion.matches ? 120 : 1050, journey.signal);
+    if (!committed) {
+      this.updateStatus("TARGET WORLD IS STILL BEING PREPARED");
+      this.setState("unavailable");
+      await this.wait(this.reducedMotion.matches ? 120 : 1050, journey.signal);
+      if (!this.isCurrent(generation, journey.signal)) return;
+      await this.rollback("RETURNING TO SOURCE WORLD");
+      return;
+    }
+
+    this.updateStatus("WORLD READY");
+    await this.wait(this.reducedMotion.matches ? 20 : 320, journey.signal);
     if (!this.isCurrent(generation, journey.signal)) return;
-    await this.rollback("RETURNING TO COSMIC");
+    this.completeJourney();
   }
 
   private async rollback(status: string): Promise<void> {
@@ -213,9 +270,19 @@ export class PortalDirector implements PortalPort {
     this.journey = null;
     document.body.classList.remove("portal-journey-active");
     delete document.documentElement.dataset.portalJourney;
+    delete document.documentElement.dataset.portalMode;
     this.releaseSnapshot();
     this.setState(this.proximity >= 0.82 ? "armed" : "hinted");
     this.elements?.trigger.focus({ preventScroll: true });
+  }
+
+  private completeJourney(): void {
+    this.journey = null;
+    document.body.classList.remove("portal-journey-active");
+    delete document.documentElement.dataset.portalJourney;
+    delete document.documentElement.dataset.portalMode;
+    this.releaseSnapshot();
+    this.setState("dormant");
   }
 
   private cancelJourney(): void {

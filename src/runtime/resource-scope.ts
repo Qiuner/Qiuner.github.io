@@ -6,6 +6,7 @@ export class RuntimeResourceScope implements ResourceScope {
 
   defer(cleanup: () => void): Registration {
     if (this.disposed) {
+      // Late registrations cannot outlive an already-disposed World.
       cleanup();
       return { dispose: () => undefined };
     }
@@ -28,6 +29,7 @@ export class RuntimeResourceScope implements ResourceScope {
     if (this.disposed) return;
     this.disposed = true;
 
+    // Unwind in reverse registration order, mirroring nested resource setup.
     for (const cleanup of this.cleanups.splice(0).reverse()) {
       try {
         cleanup();

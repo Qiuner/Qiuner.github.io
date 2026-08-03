@@ -2,8 +2,8 @@
 
 [中文版](ARCHITECTURE.zh-CN.md)
 
-Status: Phase 1 implemented; Archipelago migration pending  
-Date: 2026-08-02
+Status: Content Kernel and two World Bindings implemented; native Archipelago rendering migration pending
+Date: 2026-08-03
 
 ## 1. Objective
 
@@ -678,6 +678,9 @@ Every exception is recorded next to the relevant World Manifest.
 
 ### Phase 4: Archipelago adapter
 
+- Preserve the original application behind a temporary iframe adapter.
+- Feed Portfolio Projects into the copied application through the
+  Archipelago World Binding.
 - Align the Three.js version.
 - Move renderer, browser frame loop, input ownership, and global store access out
   of the imported Archipelago implementation.

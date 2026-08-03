@@ -2,8 +2,8 @@
 
 [English](ARCHITECTURE.md)
 
-状态：第一阶段已实现；等待迁移 Archipelago  
-日期：2026-08-02
+状态：Content Kernel 与两个 World Binding 已实现；等待迁移 Archipelago 原生渲染
+日期：2026-08-03
 
 ## 1. 目标
 
@@ -635,6 +635,8 @@ Astro 输出包含完整 Portfolio：
 
 ### Phase 4：Archipelago Adapter
 
+- 先通过临时 iframe Adapter 保留原版应用。
+- 通过 Archipelago World Binding，把 Portfolio Project 注入复制后的应用。
 - 对齐 Three.js 版本。
 - 从导入的 Archipelago 实现中移出 renderer、浏览器帧循环、输入所有权和全局 store 访问。
 - 初期保留 Vue HUD 作为内部 UI Adapter。

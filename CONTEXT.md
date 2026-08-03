@@ -103,3 +103,6 @@ owned by it.
 7. Only the current World and a likely Portal target may hold expensive live
    resources at the same time.
 8. Static Portfolio content remains readable when WebGL or JavaScript fails.
+9. Code changes include necessary comments where intent, ownership, lifecycle,
+   performance trade-offs, or non-obvious invariants would otherwise be lost;
+   comments must explain why, not restate what the code already says.

@@ -1,0 +1,18 @@
+{
+  "name": "Qiuner · Multi-World Portfolio",
+  "short_name": "Qiuner",
+  "description": "Qiuner 的多世界个人作品集。",
+  "start_url": "./?source=installed-app",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#05070a",
+  "theme_color": "#05070a",
+  "icons": [
+    {
+      "src": "./assets/avatar.png",
+      "type": "image/png"
+    }
+  ]
+}

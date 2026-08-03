@@ -1,9 +1,27 @@
 ---
 import "../styles.css";
-import { portfolio } from "../content/portfolio";
+import {
+  portfolio,
+  portfolioCollectionById,
+  portfolioProjectById,
+} from "../content/portfolio";
+import { cosmicBinding } from "../worlds/cosmic/binding";
 
-const { metadata, person, navigation, routes, hero, chapters, contact } =
-  portfolio;
+const { metadata, person } = portfolio;
+const { navigation, hero, contact } = cosmicBinding;
+const collections = cosmicBinding.collections.map((binding) => ({
+  ...portfolioCollectionById(binding.portfolioId),
+  ...binding,
+}));
+const openSourceProjects = cosmicBinding.projects.map((binding) => ({
+  ...portfolioProjectById(binding.portfolioId),
+  ...binding,
+}));
+
+const routes = [
+  { id: hero.id, number: hero.number, route: hero.route },
+  ...collections.map(({ id, number, route }) => ({ id, number, route })),
+];
 ---
 
 <!doctype html>
@@ -16,16 +34,21 @@ const { metadata, person, navigation, routes, hero, chapters, contact } =
     />
     <meta name="description" content={metadata.description} />
     <meta name="theme-color" content="#05070a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta property="og:title" content={metadata.title} />
     <meta property="og:description" content={metadata.ogDescription} />
     <meta property="og:image" content="/assets/avatar.png" />
     <meta property="og:type" content="website" />
     <title>{metadata.title}</title>
     <link rel="icon" href="/assets/avatar.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
   </head>
   <body>
     <a class="skip-link" href="#story">跳到主要内容</a>
 
+    <!-- Runtime-owned WebGL surface and loading state. -->
     <div class="experience" aria-hidden="true">
       <canvas id="world"></canvas>
     </div>
@@ -36,6 +59,7 @@ const { metadata, person, navigation, routes, hero, chapters, contact } =
       <p>INITIALIZING WORLD</p>
     </div>
 
+    <!-- Persistent navigation remains usable independently of the 3D World. -->
     <header class="site-header">
       <a class="brand" href="#origin" aria-label="Qiuner 首页">
         <span class="brand-mark">{person.shortName}</span>
@@ -55,7 +79,7 @@ const { metadata, person, navigation, routes, hero, chapters, contact } =
       </a>
     </header>
 
-    <aside class="route-rail" aria-label="页面章节">
+    <aside class="route-rail" aria-label="五个总览章节">
       <span class="route-line"></span>
       {routes.map((route, index) => (
         <a
@@ -63,28 +87,26 @@ const { metadata, person, navigation, routes, hero, chapters, contact } =
           class={index === 0 ? "is-active" : undefined}
           data-route={index}
         >
-          <span>{route.number}</span><b>{route.label}</b>
+          <span>{route.number}</span><b>{route.route}</b>
         </a>
       ))}
     </aside>
 
+    <!-- Shared portal shell; each World supplies its destination and proximity. -->
     <div class="portal-layer" data-portal-layer data-state="dormant" hidden>
       <button class="portal-trigger" type="button" data-portal-trigger disabled>
         <span data-portal-eyebrow>WORLD GATE</span>
         <strong data-portal-label>ENTER THE TIDAL GATE</strong>
         <small data-portal-target>ARCHIPELAGO</small>
       </button>
-      <div
-        class="portal-transition"
-        data-portal-transition
-        aria-hidden="true"
-      >
+      <div class="portal-transition" data-portal-transition aria-hidden="true">
         <img data-portal-snapshot alt="" />
         <div class="portal-tide" aria-hidden="true"></div>
         <p data-portal-status role="status" aria-live="polite"></p>
       </div>
     </div>
 
+    <!-- Vertical overview story. DOM scroll progress drives the main camera path. -->
     <main class="story" id="story">
       <section class="chapter chapter-hero" id={hero.id} data-scene="0">
         <div class="chapter-copy align-left">
@@ -105,96 +127,48 @@ const { metadata, person, navigation, routes, hero, chapters, contact } =
         </div>
       </section>
 
-      {chapters.map((chapter, index) => {
-        if (chapter.kind === "featured") {
-          return (
-            <section class="chapter" id={chapter.id} data-scene={index + 1}>
-              <div class={`chapter-copy align-${chapter.align}`}>
-                <p class="eyebrow">
-                  <span>{chapter.number}</span> {chapter.eyebrow}
-                </p>
-                <h2 set:html={chapter.titleLines.join("<br />")} />
-                <p class="lead">{chapter.lead}</p>
-                <p class="body-copy">{chapter.description}</p>
-                <dl class="metrics">
-                  {chapter.metrics.map((metric) => (
-                    <div>
-                      <dt>{metric.label}</dt>
-                      <dd>{metric.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div class="chapter-links">
-                  {chapter.links.map((link) => (
-                    <a
-                      href={link.href}
-                      target="_blank"
-                      rel="noreferrer"
-                    >{link.label}</a>
-                  ))}
-                </div>
-              </div>
-              <div class="chapter-index" aria-hidden="true">
-                {chapter.number}
-              </div>
-            </section>
-          );
-        }
+      {collections.map((collection, index) => (
+        <section
+          class="chapter collection-overview"
+          id={collection.id}
+          data-scene={index + 1}
+        >
+          <div class={`chapter-copy align-${collection.align}`}>
+            <p class="eyebrow">
+              <span>{collection.number}</span> {collection.eyebrow}
+            </p>
+            <h1
+              class="collection-title"
+              set:html={collection.titleLines.join("<br />")}
+            />
+            <p class="lead">{collection.summary}</p>
+            <p class="body-copy">{collection.description}</p>
 
-        if (chapter.kind === "work") {
-          return (
-            <section class="chapter" id={chapter.id} data-scene={index + 1}>
-              <div class={`chapter-copy align-${chapter.align}`}>
-                <p class="eyebrow">
-                  <span>{chapter.number}</span> {chapter.eyebrow}
-                </p>
-                <h2 set:html={chapter.titleLines.join("<br />")} />
-                <p class="body-copy">{chapter.description}</p>
-                <div class="work-list">
-                  {chapter.works.map((work) => (
-                    <a href={work.href} target="_blank" rel="noreferrer">
-                      <span><b>{work.id}</b> {work.name}</span>
-                      <em>{work.detail}</em>
-                    </a>
-                  ))}
-                </div>
-                <a
-                  class="all-work"
-                  href={chapter.allWorkHref}
-                  target="_blank"
-                  rel="noreferrer"
-                >ALL OPEN-SOURCE WORK ↗</a>
-              </div>
-              <div class="chapter-index" aria-hidden="true">
-                {chapter.number}
-              </div>
-            </section>
-          );
-        }
-
-        return (
-          <section class="chapter chapter-about" id={chapter.id} data-scene={index + 1}>
-            <div class={`chapter-copy align-${chapter.align}`}>
-              <p class="eyebrow">
-                <span>{chapter.number}</span> {chapter.eyebrow}
-              </p>
-              <h2 set:html={chapter.titleLines.join("<br />")} />
-              <p class="lead">{chapter.lead}</p>
-              <p class="body-copy">{chapter.description}</p>
-              <div class="capability-line">
-                {chapter.capabilities.map((capability) => <span>{capability}</span>)}
-              </div>
-            </div>
-            <div class="chapter-index" aria-hidden="true">{chapter.number}</div>
-          </section>
-        );
-      })}
+            {collection.enterLabel && (
+              <button
+                class="enter-collection"
+                type="button"
+                data-collection-enter={collection.id}
+              >
+                <span>{collection.enterLabel}</span>
+                <b aria-hidden="true">→</b>
+              </button>
+            )}
+          </div>
+          <div class="chapter-index" aria-hidden="true">
+            {collection.number}
+          </div>
+          <div class="next-signal" aria-hidden="true">
+            {collection.signals.map((signal) => <span>{signal}</span>)}
+          </div>
+        </section>
+      ))}
 
       <section class="contact" id="contact">
         <p class="eyebrow"><span>{contact.number}</span> {contact.eyebrow}</p>
         <h2>{contact.title}<br /><i>{contact.emphasis}</i></h2>
         <div class="contact-links">
-          {contact.links.map((link) => (
+          {person.links.map((link) => (
             <a href={link.href} target="_blank" rel="noreferrer">
               {link.label} <span>↗</span>
             </a>
@@ -207,6 +181,84 @@ const { metadata, person, navigation, routes, hero, chapters, contact } =
         </footer>
       </section>
     </main>
+
+    <!-- Lateral project branch layered above the overview without changing URL. -->
+    <section
+      class="collection-detail"
+      data-collection-detail
+      aria-hidden="true"
+      inert
+      aria-label="开源项目群详情"
+    >
+      <div class="detail-toolbar">
+        <div class="detail-counter" aria-hidden="true">
+          <b data-collection-current>01</b>
+          <span>/</span>
+          <span data-collection-total>{String(openSourceProjects.length).padStart(2, "0")}</span>
+        </div>
+      </div>
+
+      <div class="detail-panels">
+        {openSourceProjects.map((project, index) => (
+          <article
+            class:list={[
+              "project-detail",
+              `detail-align-${project.align}`,
+              index === 0 && "is-active",
+            ]}
+            data-collection-item="open-source"
+            data-collection-label={project.titleLines.join(" ")}
+            aria-hidden={index === 0 ? "false" : "true"}
+          >
+            <div class="project-detail-copy">
+              <p class="eyebrow">
+                <span>{project.number}</span> {project.eyebrow}
+              </p>
+              <h2 set:html={project.titleLines.join("<br />")} />
+              <p class="lead">{project.summary}</p>
+              <p class="body-copy">{project.description}</p>
+              <dl class="metrics">
+                {project.metrics.map((metric) => (
+                  <div>
+                    <dt>{metric.label}</dt>
+                    <dd>{metric.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div class="chapter-links">
+                {project.links.map((link) => (
+                  <a href={link.href} target="_blank" rel="noreferrer">
+                    {link.label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div class="detail-navigation">
+        <button
+          type="button"
+          data-collection-previous
+          title="上一个项目"
+          aria-label="上一个项目"
+        >
+          ←
+        </button>
+        <p data-collection-status role="status" aria-live="polite">
+          {openSourceProjects[0].titleLines.join(" ")}
+        </p>
+        <button
+          type="button"
+          data-collection-next
+          title="下一个项目"
+          aria-label="下一个项目"
+        >
+          →
+        </button>
+      </div>
+    </section>
 
     <noscript>
       <div class="noscript">

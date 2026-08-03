@@ -5,6 +5,8 @@ import type {
   Registration,
 } from "./contracts";
 
+// Stable phases make cross-World frame behavior deterministic. Rendering stays
+// last so every animation, camera, effect, and route update is visible at once.
 const PHASE_ORDER: Record<FramePhase, number> = {
   animation: 10,
   camera: 20,
@@ -73,6 +75,7 @@ export class FrameScheduler implements FramePort {
     const frame: FrameContext = {
       frame: this.frame,
       elapsed: (now - this.startTime) / 1000,
+      // Clamp long background-tab gaps so resumed animations do not jump.
       delta: Math.min(rawDelta, 1 / 30),
     };
 

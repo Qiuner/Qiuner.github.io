@@ -5,5 +5,10 @@
     "paths": {
       "@/*": ["src/*"]
     }
-  }
+  },
+  "exclude": [
+    "vendor/island-sea",
+    "public/archipelago-original",
+    "dist"
+  ]
 }

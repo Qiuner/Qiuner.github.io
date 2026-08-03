@@ -1,377 +1,711 @@
-// The first migration keeps the existing Cosmic World implementation intact.
-// Runtime ownership changes around it before its visual rules are optimized.
-// @ts-nocheck
+// Cosmic installs scene behavior into the shared Runtime. It does not create a
+// renderer, RAF loop, resize listener, or global lifecycle of its own.
 import * as THREE from "three";
-import type { WorldModule } from "../../runtime/contracts";
+import type {
+  ActivityLevel,
+  FrameContext,
+  PortalJourneyState,
+  QualityBudget,
+  WorldModule,
+} from "../../runtime/contracts";
+import { cosmicManifest } from "./manifest";
+
+type Vector3Tuple = readonly [number, number, number];
+
+interface MaterialOptions {
+  roughness?: number;
+  metalness?: number;
+  transparent?: boolean;
+  opacity?: number;
+  side?: THREE.Side;
+  emissive?: THREE.ColorRepresentation;
+  emissiveIntensity?: number;
+}
+
+interface FloatingObject {
+  object: THREE.Object3D;
+  baseY: number;
+  phase: number;
+  amplitude: number;
+}
+
+interface MediaPanelOptions {
+  path: string;
+  width: number;
+  height: number;
+  accent: THREE.ColorRepresentation;
+  position: Vector3Tuple;
+  rotation?: Vector3Tuple;
+}
+
+interface OpacityUserData {
+  baseOpacity: number;
+}
+
+type OpacityMaterial = THREE.Material & {
+  userData: THREE.Material["userData"] & Partial<OpacityUserData>;
+};
+
+type MaterialObject = THREE.Object3D & {
+  material?: THREE.Material | readonly THREE.Material[];
+};
+
+type GeometryObject = THREE.Object3D & {
+  geometry?: THREE.BufferGeometry;
+};
+
+interface SatelliteSpec {
+  geometry: THREE.BufferGeometry;
+  color: THREE.ColorRepresentation;
+  position: Vector3Tuple;
+}
+
+interface CameraPath {
+  positions: readonly THREE.Vector3[];
+  targets: readonly THREE.Vector3[];
+}
+
+const materialsOf = (object: THREE.Object3D): OpacityMaterial[] => {
+  const material = (object as MaterialObject).material;
+  if (!material) return [];
+  return (Array.isArray(material) ? material : [material]) as OpacityMaterial[];
+};
 
 export const cosmicWorld: WorldModule = {
+  manifest: cosmicManifest,
   async install(scope) {
-  const routeLinks = [...document.querySelectorAll("[data-route]")];
-  const chapters = [...document.querySelectorAll("[data-scene]")];
-  const reducedMotion = scope.reducedMotion;
-  const isMobile = scope.rendering.isMobile;
-  const renderer = scope.rendering.renderer;
-  const pointer = scope.input.pointer;
+    const routeLinks = [
+      ...document.querySelectorAll<HTMLElement>("[data-route]"),
+    ];
+    const chapters = [
+      ...document.querySelectorAll<HTMLElement>("[data-scene]"),
+    ];
+    const reducedMotion = scope.reducedMotion;
+    const isMobile = scope.rendering.isMobile;
+    const renderer = scope.rendering.renderer;
+    const pointer = scope.input.pointer;
+    let activity: ActivityLevel = scope.lifecycle.activity;
+    let quality: QualityBudget = scope.lifecycle.quality;
 
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05070a);
-  scene.fog = new THREE.FogExp2(0x05070a, isMobile ? 0.022 : 0.017);
+    const scaledEffectCount = (count: number): number =>
+      Math.max(0, Math.round(count * quality.effectDensity));
 
-  const camera = new THREE.PerspectiveCamera(
-    isMobile ? 54 : 46,
-    window.innerWidth / window.innerHeight,
-    0.1,
-    130,
-  );
-  camera.position.set(0, 0, 11);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x05070a);
+    scene.fog = new THREE.FogExp2(0x05070a, isMobile ? 0.022 : 0.017);
 
-  const world = new THREE.Group();
-  scene.add(world);
-
-  scene.add(new THREE.HemisphereLight(0xbdd5ff, 0x090b12, 2.1));
-
-  const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
-  keyLight.position.set(4, 6, 8);
-  scene.add(keyLight);
-
-  const blueLight = new THREE.PointLight(0x3976ff, 45, 26, 1.7);
-  blueLight.position.set(-5, 1, -20);
-  scene.add(blueLight);
-
-  const acidLight = new THREE.PointLight(0xc8ff36, 38, 22, 1.7);
-  acidLight.position.set(5, -1, -43);
-  scene.add(acidLight);
-
-  const manager = scope.loader.manager;
-  const textureLoader = new THREE.TextureLoader(manager);
-  const animatedObjects = [];
-  const floatingObjects = [];
-
-  const material = (color, options = {}) =>
-    new THREE.MeshStandardMaterial({
-      color,
-      roughness: options.roughness ?? 0.38,
-      metalness: options.metalness ?? 0.68,
-      transparent: options.transparent ?? false,
-      opacity: options.opacity ?? 1,
-      side: options.side ?? THREE.FrontSide,
-      emissive: options.emissive ?? 0x000000,
-      emissiveIntensity: options.emissiveIntensity ?? 0,
-    });
-
-  const addEdges = (mesh, color = 0xffffff, opacity = 0.35) => {
-    const edges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(mesh.geometry),
-      new THREE.LineBasicMaterial({
-        color,
-        transparent: true,
-        opacity,
-      }),
+    const camera = new THREE.PerspectiveCamera(
+      isMobile ? 54 : 46,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      180,
     );
-    mesh.add(edges);
-    return edges;
-  };
+    camera.position.set(0, 0, 11);
 
-  const addOrbitalNodes = (group, color, radius = 3.2, count = 9) => {
-    for (let index = 0; index < count; index += 1) {
-      const angle = (index / count) * Math.PI * 2;
-      const size = index % 3 === 0 ? 0.12 : 0.07;
-      const node = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(size, 1),
-        new THREE.MeshBasicMaterial({ color }),
-      );
-      node.position.set(
-        Math.cos(angle) * radius,
-        Math.sin(angle) * radius * 0.42,
-        Math.sin(angle * 2) * 0.4,
-      );
-      group.add(node);
-      floatingObjects.push({
-        object: node,
-        baseY: node.position.y,
-        phase: index * 0.7,
-        amplitude: 0.08,
+    const world = new THREE.Group();
+    scene.add(world);
+
+    scene.add(new THREE.HemisphereLight(0xbdd5ff, 0x090b12, 2.1));
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 3.2);
+    keyLight.position.set(4, 6, 8);
+    scene.add(keyLight);
+
+    const blueLight = new THREE.PointLight(0x3976ff, 45, 26, 1.7);
+    blueLight.position.set(-5, 1, -20);
+    scene.add(blueLight);
+
+    const acidLight = new THREE.PointLight(0xc8ff36, 38, 22, 1.7);
+    acidLight.position.set(5, -1, -43);
+    scene.add(acidLight);
+
+    const coralLight = new THREE.PointLight(0xff654b, 52, 34, 1.6);
+    coralLight.position.set(24, 2, 4);
+    scene.add(coralLight);
+
+    const manager = scope.loader.manager;
+    const textureLoader = new THREE.TextureLoader(manager);
+    const animatedObjects: THREE.Object3D[] = [];
+    const floatingObjects: FloatingObject[] = [];
+
+    // Reusable visual primitives keep the station construction below declarative.
+    const material = (
+      color: THREE.ColorRepresentation,
+      options: MaterialOptions = {},
+    ): THREE.MeshStandardMaterial =>
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness: options.roughness ?? 0.38,
+        metalness: options.metalness ?? 0.68,
+        transparent: options.transparent ?? false,
+        opacity: options.opacity ?? 1,
+        side: options.side ?? THREE.FrontSide,
+        emissive: options.emissive ?? 0x000000,
+        emissiveIntensity: options.emissiveIntensity ?? 0,
       });
-    }
-  };
 
-  const createTextSprite = (text, color = "#c8ff36", scale = 1) => {
-    const textCanvas = document.createElement("canvas");
-    textCanvas.width = 1024;
-    textCanvas.height = 256;
-    const context = textCanvas.getContext("2d");
-    context.clearRect(0, 0, textCanvas.width, textCanvas.height);
-    context.font = "900 128px Segoe UI, Arial";
-    context.textAlign = "center";
-    context.textBaseline = "middle";
-    context.fillStyle = color;
-    context.fillText(text, 512, 130);
+    const addEdges = (
+      mesh: THREE.Mesh,
+      color: THREE.ColorRepresentation = 0xffffff,
+      opacity = 0.35,
+    ): THREE.LineSegments => {
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(mesh.geometry),
+        new THREE.LineBasicMaterial({
+          color,
+          transparent: true,
+          opacity,
+        }),
+      );
+      mesh.add(edges);
+      return edges;
+    };
 
-    const texture = new THREE.CanvasTexture(textCanvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: texture,
-        transparent: true,
-        depthWrite: false,
-      }),
-    );
-    sprite.scale.set(4 * scale, 1 * scale, 1);
-    return sprite;
-  };
+    const addOrbitalNodes = (
+      group: THREE.Group,
+      color: THREE.ColorRepresentation,
+      radius = 3.2,
+      count = 9,
+    ): void => {
+      const nodeCount = scaledEffectCount(count);
+      for (let index = 0; index < nodeCount; index += 1) {
+        const angle = (index / nodeCount) * Math.PI * 2;
+        const size = index % 3 === 0 ? 0.12 : 0.07;
+        const node = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(size, 1),
+          new THREE.MeshBasicMaterial({ color }),
+        );
+        node.position.set(
+          Math.cos(angle) * radius,
+          Math.sin(angle) * radius * 0.42,
+          Math.sin(angle * 2) * 0.4,
+        );
+        group.add(node);
+        floatingObjects.push({
+          object: node,
+          baseY: node.position.y,
+          phase: index * 0.7,
+          amplitude: 0.08,
+        });
+      }
+    };
 
-  const createMediaPanel = ({
-    path,
-    width,
-    height,
-    accent,
-    position,
-    rotation = [0, 0, 0],
-  }) => {
-    const group = new THREE.Group();
-    group.position.set(...position);
-    group.rotation.set(...rotation);
+    const createTextSprite = (
+      text: string,
+      color: string = "#c8ff36",
+      scale = 1,
+    ): THREE.Sprite => {
+      const textCanvas = document.createElement("canvas");
+      textCanvas.width = 1024;
+      textCanvas.height = 256;
+      const context = textCanvas.getContext("2d");
+      if (!context) throw new Error("Cosmic text canvas is unavailable.");
+      context.clearRect(0, 0, textCanvas.width, textCanvas.height);
+      context.font = "900 128px Segoe UI, Arial";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillStyle = color;
+      context.fillText(text, 512, 130);
 
-    const shell = new THREE.Mesh(
-      new THREE.BoxGeometry(width + 0.34, height + 0.34, 0.18),
-      material(0x10151c, { roughness: 0.28, metalness: 0.82 }),
-    );
-    addEdges(shell, accent, 0.82);
-    group.add(shell);
+      const texture = new THREE.CanvasTexture(textCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: texture,
+          transparent: true,
+          depthWrite: false,
+        }),
+      );
+      sprite.scale.set(4 * scale, 1 * scale, 1);
+      return sprite;
+    };
 
-    const texture = textureLoader.load(path);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const createMediaPanel = ({
+      path,
+      width,
+      height,
+      accent,
+      position,
+      rotation = [0, 0, 0],
+    }: MediaPanelOptions): THREE.Group => {
+      const group = new THREE.Group();
+      group.position.set(...position);
+      group.rotation.set(...rotation);
 
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, height),
-      new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
-    );
-    screen.position.z = 0.102;
-    group.add(screen);
+      const shell = new THREE.Mesh(
+        new THREE.BoxGeometry(width + 0.34, height + 0.34, 0.18),
+        material(0x10151c, { roughness: 0.28, metalness: 0.82 }),
+      );
+      addEdges(shell, accent, 0.82);
+      group.add(shell);
 
-    const accentBar = new THREE.Mesh(
-      new THREE.BoxGeometry(width * 0.34, 0.045, 0.05),
-      new THREE.MeshBasicMaterial({ color: accent }),
-    );
-    accentBar.position.set(-width * 0.31, -height * 0.5 - 0.22, 0.12);
-    group.add(accentBar);
+      const texture = textureLoader.load(path);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = Math.min(
+        8,
+        renderer.capabilities.getMaxAnisotropy(),
+      );
 
-    addOrbitalNodes(group, accent, Math.max(width, height) * 0.75, 7);
-    floatingObjects.push({
-      object: group,
-      baseY: group.position.y,
-      phase: Math.abs(position[2]) * 0.2,
-      amplitude: 0.12,
-    });
-    return group;
-  };
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, height),
+        new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
+      );
+      screen.position.z = 0.102;
+      group.add(screen);
 
-  const createOrbit = (radius, color, opacity = 0.55, tube = 0.012) => {
-    const orbit = new THREE.Mesh(
-      new THREE.TorusGeometry(radius, tube, 8, 160),
+      const accentBar = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.34, 0.045, 0.05),
+        new THREE.MeshBasicMaterial({ color: accent }),
+      );
+      accentBar.position.set(-width * 0.31, -height * 0.5 - 0.22, 0.12);
+      group.add(accentBar);
+
+      addOrbitalNodes(group, accent, Math.max(width, height) * 0.75, 7);
+      floatingObjects.push({
+        object: group,
+        baseY: group.position.y,
+        phase: Math.abs(position[2]) * 0.2,
+        amplitude: 0.12,
+      });
+      return group;
+    };
+
+    const createOrbit = (
+      radius: number,
+      color: THREE.ColorRepresentation,
+      opacity = 0.55,
+      tube = 0.012,
+    ): THREE.Mesh => {
+      const orbit = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, tube, 8, 160),
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity,
+        }),
+      );
+      animatedObjects.push(orbit);
+      return orbit;
+    };
+
+    // Mainline station 01: personal origin.
+    const origin = new THREE.Group();
+    origin.position.set(isMobile ? 1.15 : 3.05, 0.25, 0);
+    world.add(origin);
+
+    const avatarTexture = textureLoader.load("assets/avatar.png");
+    avatarTexture.colorSpace = THREE.SRGBColorSpace;
+    const portrait = new THREE.Mesh(
+      new THREE.CircleGeometry(1.48, 96),
       new THREE.MeshBasicMaterial({
-        color,
+        map: avatarTexture,
         transparent: true,
-        opacity,
+        toneMapped: false,
       }),
     );
-    animatedObjects.push(orbit);
-    return orbit;
-  };
+    portrait.position.z = 0.05;
+    origin.add(portrait);
 
-  const origin = new THREE.Group();
-  origin.position.set(isMobile ? 1.15 : 3.05, 0.25, 0);
-  world.add(origin);
+    const portraitBack = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.58, 1.58, 0.18, 96),
+      material(0x151a20, { roughness: 0.26, metalness: 0.9 }),
+    );
+    portraitBack.rotation.x = Math.PI / 2;
+    portraitBack.position.z = -0.08;
+    origin.add(portraitBack);
 
-  const avatarTexture = textureLoader.load("assets/avatar.png");
-  avatarTexture.colorSpace = THREE.SRGBColorSpace;
-  const portrait = new THREE.Mesh(
-    new THREE.CircleGeometry(1.48, 96),
-    new THREE.MeshBasicMaterial({
-      map: avatarTexture,
-      transparent: true,
-      toneMapped: false,
-    }),
-  );
-  portrait.position.z = 0.05;
-  origin.add(portrait);
+    const originOrbitA = createOrbit(2.02, 0xc8ff36, 0.82, 0.016);
+    originOrbitA.rotation.x = 0.35;
+    originOrbitA.rotation.y = -0.18;
+    origin.add(originOrbitA);
 
-  const portraitBack = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.58, 1.58, 0.18, 96),
-    material(0x151a20, { roughness: 0.26, metalness: 0.9 }),
-  );
-  portraitBack.rotation.x = Math.PI / 2;
-  portraitBack.position.z = -0.08;
-  origin.add(portraitBack);
+    const originOrbitB = createOrbit(2.5, 0x3976ff, 0.42, 0.01);
+    originOrbitB.rotation.x = 1.05;
+    originOrbitB.rotation.y = 0.5;
+    origin.add(originOrbitB);
+    addOrbitalNodes(origin, 0xc8ff36, 2.5, 11);
 
-  const originOrbitA = createOrbit(2.02, 0xc8ff36, 0.82, 0.016);
-  originOrbitA.rotation.x = 0.35;
-  originOrbitA.rotation.y = -0.18;
-  origin.add(originOrbitA);
+    const originLabel = createTextSprite("829+ STARS", "#c8ff36", 0.62);
+    originLabel.position.set(0, -2.3, 0.4);
+    origin.add(originLabel);
 
-  const originOrbitB = createOrbit(2.5, 0x3976ff, 0.42, 0.01);
-  originOrbitB.rotation.x = 1.05;
-  originOrbitB.rotation.y = 0.5;
-  origin.add(originOrbitB);
-  addOrbitalNodes(origin, 0xc8ff36, 2.5, 11);
+    // Mainline station 02: overview of the open-source collection.
+    const openSourceHub = new THREE.Group();
+    openSourceHub.position.set(isMobile ? 0.9 : 2.8, 0.15, -18);
+    world.add(openSourceHub);
 
-  const originLabel = createTextSprite("829+ STARS", "#c8ff36", 0.62);
-  originLabel.position.set(0, -2.3, 0.4);
-  origin.add(originLabel);
+    openSourceHub.add(
+      createMediaPanel({
+        path: "assets/isometric-preview.png",
+        width: 3.55,
+        height: 2.28,
+        accent: 0xc8ff36,
+        position: [-0.1, 0.05, 0],
+        rotation: [-0.04, -0.16, 0.025],
+      }),
+    );
 
-  const nexus = new THREE.Group();
-  nexus.position.z = -12;
-  world.add(nexus);
+    openSourceHub.add(
+      createMediaPanel({
+        path: "assets/roadmap-cover.jpg",
+        width: 1.72,
+        height: 1.02,
+        accent: 0x59e6ff,
+        position: [2.05, -1.3, -0.55],
+        rotation: [0.08, -0.34, -0.06],
+      }),
+    );
 
-  nexus.add(
-    createMediaPanel({
-      path: "assets/claude-nexus-cover.png",
-      width: 4.2,
-      height: 2.7,
-      accent: 0xff654b,
-      position: [-2.65, 0.25, 0],
-      rotation: [-0.05, 0.28, -0.03],
-    }),
-  );
+    const openSourceWire = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.92, 2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x3976ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.78,
+        emissive: 0x183d9c,
+        emissiveIntensity: 1.2,
+      }),
+    );
+    openSourceWire.position.set(-2.25, 1.45, -0.55);
+    openSourceHub.add(openSourceWire);
+    animatedObjects.push(openSourceWire);
 
-  const nexusKnot = new THREE.Mesh(
-    new THREE.TorusKnotGeometry(0.74, 0.2, 120, 18),
-    material(0xff654b, {
-      roughness: 0.22,
-      metalness: 0.58,
-      emissive: 0x481108,
-      emissiveIntensity: 0.8,
-    }),
-  );
-  nexusKnot.position.set(2.4, 1.8, -0.7);
-  nexus.add(nexusKnot);
-  animatedObjects.push(nexusKnot);
+    const openSourceKnot = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.56, 0.15, 112, 16),
+      material(0xff654b, {
+        roughness: 0.22,
+        metalness: 0.62,
+        emissive: 0x481108,
+        emissiveIntensity: 0.78,
+      }),
+    );
+    openSourceKnot.position.set(2.05, 1.38, -0.65);
+    openSourceHub.add(openSourceKnot);
+    animatedObjects.push(openSourceKnot);
 
-  const nexusLabel = createTextSprite("CLAUDE NEXUS", "#ff654b", 0.52);
-  nexusLabel.position.set(1.8, -2.05, 0.3);
-  nexus.add(nexusLabel);
+    const openSourceOrbit = createOrbit(2.95, 0xc8ff36, 0.48, 0.014);
+    openSourceOrbit.rotation.set(0.72, -0.34, 0.18);
+    openSourceHub.add(openSourceOrbit);
+    addOrbitalNodes(openSourceHub, 0xc8ff36, 3.15, 12);
 
-  const roadmap = new THREE.Group();
-  roadmap.position.z = -25;
-  world.add(roadmap);
+    const openSourceSatellites: SatelliteSpec[] = [
+      {
+        geometry: new THREE.BoxGeometry(0.42, 0.42, 0.42),
+        color: 0xc8ff36,
+        position: [-2.5, -1.25, 0.2],
+      },
+      {
+        geometry: new THREE.OctahedronGeometry(0.34, 0),
+        color: 0x59e6ff,
+        position: [3.15, 0.45, -0.2],
+      },
+      {
+        geometry: new THREE.TorusGeometry(0.34, 0.08, 10, 40),
+        color: 0xff654b,
+        position: [-2.9, 0.15, 0.1],
+      },
+      {
+        geometry: new THREE.DodecahedronGeometry(0.32, 0),
+        color: 0xffffff,
+        position: [0.25, 2.1, 0],
+      },
+    ];
+    openSourceSatellites.forEach(({ geometry, color, position }) => {
+      const satellite = new THREE.Mesh(
+        geometry,
+        material(color, {
+          roughness: 0.24,
+          metalness: 0.76,
+          emissive: color,
+          emissiveIntensity: 0.18,
+        }),
+      );
+      satellite.position.set(...position);
+      openSourceHub.add(satellite);
+      animatedObjects.push(satellite);
+    });
 
-  roadmap.add(
-    createMediaPanel({
-      path: "assets/roadmap-cover.jpg",
-      width: 5.6,
-      height: 3.25,
-      accent: 0x59e6ff,
-      position: [2.25, 0.2, 0],
-      rotation: [0.04, -0.3, 0.025],
-    }),
-  );
+    const openSourceLabel = createTextSprite(
+      "03 OPEN SYSTEMS",
+      "#c8ff36",
+      0.54,
+    );
+    openSourceLabel.position.set(-0.15, -2.55, 0.4);
+    openSourceLabel.visible = false;
+    openSourceHub.add(openSourceLabel);
 
-  const roadmapCore = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1.25, 2),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x3976ff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.72,
-      emissive: 0x183d9c,
-      emissiveIntensity: 1.4,
-    }),
-  );
-  roadmapCore.position.set(-2.5, 1.5, -0.4);
-  roadmap.add(roadmapCore);
-  animatedObjects.push(roadmapCore);
-  addOrbitalNodes(roadmap, 0x59e6ff, 4, 13);
+    // Lateral branch: one station per open-source project.
+    const nexus = new THREE.Group();
+    nexus.position.set(15, 0, -18);
+    world.add(nexus);
 
-  const roadmapLabel = createTextSprite("277 STARS / 02 LANG", "#59e6ff", 0.48);
-  roadmapLabel.position.set(-1.7, -2.2, 0.2);
-  roadmap.add(roadmapLabel);
+    nexus.add(
+      createMediaPanel({
+        path: "assets/claude-nexus-cover.png",
+        width: 4.2,
+        height: 2.7,
+        accent: 0xff654b,
+        position: [-2.65, 0.25, 0],
+        rotation: [-0.05, 0.28, -0.03],
+      }),
+    );
 
-  const lab = new THREE.Group();
-  lab.position.z = -38;
-  world.add(lab);
+    const nexusKnot = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.74, 0.2, 120, 18),
+      material(0xff654b, {
+        roughness: 0.22,
+        metalness: 0.58,
+        emissive: 0x481108,
+        emissiveIntensity: 0.8,
+      }),
+    );
+    nexusKnot.position.set(2.4, 1.8, -0.7);
+    nexus.add(nexusKnot);
+    animatedObjects.push(nexusKnot);
 
-  lab.add(
-    createMediaPanel({
-      path: "assets/isometric-preview.png",
-      width: 4.15,
-      height: 2.55,
-      accent: 0xc8ff36,
-      position: [-2.65, 0.85, 0.1],
-      rotation: [-0.03, 0.32, -0.04],
-    }),
-  );
+    const nexusLabel = createTextSprite("CLAUDE NEXUS", "#ff654b", 0.52);
+    nexusLabel.position.set(1.8, -2.05, 0.3);
+    nexus.add(nexusLabel);
 
-  const labIconTexture = textureLoader.load("assets/claude-nexus-icon.png");
-  labIconTexture.colorSpace = THREE.SRGBColorSpace;
-  const labIcon = new THREE.Mesh(
-    new THREE.BoxGeometry(1.55, 1.55, 1.55),
-    [
+    const roadmap = new THREE.Group();
+    roadmap.position.set(30, 0, -18);
+    world.add(roadmap);
+
+    roadmap.add(
+      createMediaPanel({
+        path: "assets/roadmap-cover.jpg",
+        width: 5.6,
+        height: 3.25,
+        accent: 0x59e6ff,
+        position: [2.25, 0.2, 0],
+        rotation: [0.04, -0.3, 0.025],
+      }),
+    );
+
+    const roadmapCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.25, 2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x3976ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.72,
+        emissive: 0x183d9c,
+        emissiveIntensity: 1.4,
+      }),
+    );
+    roadmapCore.position.set(-2.5, 1.5, -0.4);
+    roadmap.add(roadmapCore);
+    animatedObjects.push(roadmapCore);
+    addOrbitalNodes(roadmap, 0x59e6ff, 4, 13);
+
+    const roadmapLabel = createTextSprite(
+      "277 STARS / 02 LANG",
+      "#59e6ff",
+      0.48,
+    );
+    roadmapLabel.position.set(-1.7, -2.2, 0.2);
+    roadmap.add(roadmapLabel);
+
+    nexusLabel.visible = false;
+    roadmapLabel.visible = false;
+
+    const lab = new THREE.Group();
+    lab.position.set(45, 0, -18);
+    world.add(lab);
+
+    lab.add(
+      createMediaPanel({
+        path: "assets/isometric-preview.png",
+        width: 4.15,
+        height: 2.55,
+        accent: 0xc8ff36,
+        position: [-2.55, 0.75, 0.1],
+        rotation: [-0.03, 0.28, -0.035],
+      }),
+    );
+
+    const labIconTexture = textureLoader.load("assets/claude-nexus-icon.png");
+    labIconTexture.colorSpace = THREE.SRGBColorSpace;
+    const labIcon = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 1.55), [
       ...Array(4).fill(
         material(0x121821, { roughness: 0.32, metalness: 0.72 }),
       ),
       new THREE.MeshBasicMaterial({ map: labIconTexture, toneMapped: false }),
       new THREE.MeshBasicMaterial({ map: labIconTexture, toneMapped: false }),
-    ],
-  );
-  labIcon.position.set(2.4, -0.5, 0);
-  labIcon.rotation.set(0.28, -0.55, 0.1);
-  addEdges(labIcon, 0x3976ff, 0.8);
-  lab.add(labIcon);
-  animatedObjects.push(labIcon);
+    ]);
+    labIcon.position.set(-2.1, -1.45, 0);
+    labIcon.rotation.set(0.28, -0.55, 0.1);
+    addEdges(labIcon, 0x3976ff, 0.8);
+    lab.add(labIcon);
+    animatedObjects.push(labIcon);
 
-  const labRing = createOrbit(2.2, 0x3976ff, 0.75, 0.02);
-  labRing.position.set(2.4, -0.5, 0);
-  labRing.rotation.x = 0.9;
-  lab.add(labRing);
+    const labRing = createOrbit(2.2, 0x3976ff, 0.75, 0.02);
+    labRing.position.set(-2.1, -1.45, 0);
+    labRing.rotation.x = 0.9;
+    lab.add(labRing);
 
-  const finalWorld = new THREE.Group();
-  finalWorld.position.set(2.1, 0.2, -52);
-  world.add(finalWorld);
+    // Mainline stations 03-05 resume after the open-source branch.
+    const internship = new THREE.Group();
+    internship.position.set(isMobile ? -0.6 : -2.3, 0.25, -42);
+    world.add(internship);
 
-  const portalOuter = new THREE.Mesh(
-    new THREE.TorusGeometry(2.2, 0.18, 20, 160),
-    material(0xc8ff36, {
-      roughness: 0.18,
-      metalness: 0.76,
-      emissive: 0x456b00,
-      emissiveIntensity: 1.6,
-    }),
-  );
-  finalWorld.add(portalOuter);
-  animatedObjects.push(portalOuter);
+    internship.add(
+      createMediaPanel({
+        path: "assets/avatar.png",
+        width: 2.75,
+        height: 2.75,
+        accent: 0x59e6ff,
+        position: [-1.35, 0.1, -0.15],
+        rotation: [0.02, 0.24, -0.035],
+      }),
+    );
 
-  const portalInner = new THREE.Mesh(
-    new THREE.TorusGeometry(1.58, 0.045, 10, 140),
-    new THREE.MeshBasicMaterial({
-      color: 0x3976ff,
-      transparent: true,
-      opacity: 0.88,
-    }),
-  );
-  portalInner.rotation.x = 0.28;
-  portalInner.rotation.y = 0.2;
-  finalWorld.add(portalInner);
-  animatedObjects.push(portalInner);
+    for (let index = 0; index < 5; index += 1) {
+      const height = 0.8 + index * 0.48;
+      const column = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, height, 0.38),
+        material(index === 4 ? 0xc8ff36 : 0x3976ff, {
+          roughness: 0.28,
+          metalness: 0.76,
+          emissive: index === 4 ? 0x456b00 : 0x102d77,
+          emissiveIntensity: 0.46,
+        }),
+      );
+      column.position.set(-1.0 + index * 0.48, height * 0.5 - 1.2, 0.08);
+      internship.add(column);
+      addEdges(column, index === 4 ? 0xc8ff36 : 0x59e6ff, 0.62);
+    }
+    const internshipOrbit = createOrbit(3.05, 0x59e6ff, 0.38, 0.012);
+    internshipOrbit.rotation.set(0.86, 0.28, 0.14);
+    internship.add(internshipOrbit);
+    addOrbitalNodes(internship, 0xc8ff36, 3.2, 10);
+    const internshipLabel = createTextSprite("TEAM / OUTCOME", "#c8ff36", 0.42);
+    internshipLabel.position.set(0.4, -2.5, 0.2);
+    internshipLabel.visible = false;
+    internship.add(internshipLabel);
 
-  const tidalUniforms = {
-    uTime: { value: 0 },
-    uProximity: { value: 0 },
-  };
-  const portalSurface = new THREE.Mesh(
-    new THREE.CircleGeometry(1.48, 96),
-    new THREE.ShaderMaterial({
-      uniforms: tidalUniforms,
-      transparent: true,
-      depthWrite: false,
-      vertexShader: `
+    const life = new THREE.Group();
+    life.position.set(isMobile ? 0.8 : 2.5, 0.2, -66);
+    world.add(life);
+
+    life.add(
+      createMediaPanel({
+        path: "assets/avatar.png",
+        width: 3.05,
+        height: 3.05,
+        accent: 0xff654b,
+        position: [0.35, 0.05, -0.15],
+        rotation: [-0.02, -0.22, 0.035],
+      }),
+    );
+
+    const lifeCore = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(1.15, 1),
+      material(0xff654b, {
+        roughness: 0.42,
+        metalness: 0.35,
+        emissive: 0x481108,
+        emissiveIntensity: 0.72,
+      }),
+    );
+    lifeCore.position.set(-2.25, 1.45, -0.45);
+    lifeCore.scale.setScalar(0.66);
+    life.add(lifeCore);
+    animatedObjects.push(lifeCore);
+    const lifeMemories: ReadonlyArray<
+      readonly [number, number, THREE.ColorRepresentation]
+    > = [
+      [2.35, 1.45, 0x59e6ff],
+      [-2.35, -1.25, 0xc8ff36],
+      [-1.65, 2.05, 0x3976ff],
+      [2.4, -1.5, 0xffffff],
+    ];
+    lifeMemories.forEach(([x, y, color], index) => {
+      const memory = new THREE.Mesh(
+        index % 2 === 0
+          ? new THREE.BoxGeometry(0.62, 0.62, 0.62)
+          : new THREE.IcosahedronGeometry(0.42, 1),
+        material(color, {
+          roughness: 0.38,
+          metalness: 0.5,
+          emissive: color,
+          emissiveIntensity: 0.2,
+        }),
+      );
+      memory.position.set(x, y, index % 2 === 0 ? 0.2 : -0.3);
+      life.add(memory);
+      animatedObjects.push(memory);
+    });
+    const lifeOrbit = createOrbit(3.15, 0xff654b, 0.52, 0.018);
+    lifeOrbit.rotation.set(0.55, -0.42, 0.35);
+    life.add(lifeOrbit);
+    addOrbitalNodes(life, 0xffffff, 3.45, 12);
+    const lifeLabel = createTextSprite("LIFE, UNCOMPILED", "#ff654b", 0.5);
+    lifeLabel.position.set(0, -2.65, 0.2);
+    lifeLabel.visible = false;
+    life.add(lifeLabel);
+
+    const finalWorld = new THREE.Group();
+    finalWorld.position.set(isMobile ? -0.5 : -2.1, 0.2, -90);
+    world.add(finalWorld);
+
+    finalWorld.add(
+      createMediaPanel({
+        path: "assets/isometric-preview.png",
+        width: 4.1,
+        height: 2.52,
+        accent: 0xc8ff36,
+        position: [-1.45, 0.05, -0.05],
+        rotation: [-0.035, 0.24, -0.025],
+      }),
+    );
+
+    const portalOuter = new THREE.Mesh(
+      new THREE.TorusGeometry(2.2, 0.18, 20, 160),
+      material(0xc8ff36, {
+        roughness: 0.18,
+        metalness: 0.76,
+        emissive: 0x456b00,
+        emissiveIntensity: 1.6,
+      }),
+    );
+    portalOuter.position.set(0.15, 1.55, -0.5);
+    finalWorld.add(portalOuter);
+    animatedObjects.push(portalOuter);
+
+    const portalInner = new THREE.Mesh(
+      new THREE.TorusGeometry(1.58, 0.045, 10, 140),
+      new THREE.MeshBasicMaterial({
+        color: 0x3976ff,
+        transparent: true,
+        opacity: 0.88,
+      }),
+    );
+    portalInner.position.copy(portalOuter.position);
+    portalInner.rotation.x = 0.28;
+    portalInner.rotation.y = 0.2;
+    finalWorld.add(portalInner);
+    animatedObjects.push(portalInner);
+
+    const tidalUniforms = {
+      uTime: { value: 0 },
+      uProximity: { value: 0 },
+    };
+    const portalSurface = new THREE.Mesh(
+      new THREE.CircleGeometry(1.48, 96),
+      new THREE.ShaderMaterial({
+        uniforms: tidalUniforms,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
         varying vec2 vUv;
         void main() {
           vUv = uv;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
-      fragmentShader: `
+        fragmentShader: `
         uniform float uTime;
         uniform float uProximity;
         varying vec2 vUv;
@@ -392,257 +726,394 @@ export const cosmicWorld: WorldModule = {
           gl_FragColor = vec4(color, edge * pulse * (0.24 + uProximity * 0.72));
         }
       `,
-    }),
-  );
-  portalSurface.position.z = -0.12;
-  finalWorld.add(portalSurface);
+      }),
+    );
+    portalSurface.position.set(0.15, 1.55, -0.62);
+    finalWorld.add(portalSurface);
 
-  const qCore = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.85, 1),
-    material(0xffffff, {
-      roughness: 0.18,
-      metalness: 0.9,
-      emissive: 0x3976ff,
-      emissiveIntensity: 0.55,
-    }),
-  );
-  finalWorld.add(qCore);
-  animatedObjects.push(qCore);
-  addOrbitalNodes(finalWorld, 0xff654b, 3, 14);
+    const qCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.85, 1),
+      material(0xffffff, {
+        roughness: 0.18,
+        metalness: 0.9,
+        emissive: 0x3976ff,
+        emissiveIntensity: 0.55,
+      }),
+    );
+    qCore.position.copy(portalOuter.position);
+    finalWorld.add(qCore);
+    animatedObjects.push(qCore);
+    addOrbitalNodes(finalWorld, 0xff654b, 3, 14);
 
-  const finalLabel = createTextSprite("BUILD USEFUL THINGS", "#c8ff36", 0.5);
-  finalLabel.position.set(0, -2.8, 0);
-  finalWorld.add(finalLabel);
-
-  if (isMobile) {
-    nexusLabel.visible = false;
-    roadmapLabel.visible = false;
+    const finalLabel = createTextSprite("BUILD USEFUL THINGS", "#c8ff36", 0.5);
+    finalLabel.position.set(-0.5, -2.65, 0);
     finalLabel.visible = false;
-  }
+    finalWorld.add(finalLabel);
 
-  const stations = [origin, nexus, roadmap, lab, finalWorld];
-
-  if (isMobile) {
-    nexus.position.y = 2.25;
-    roadmap.position.y = 2.2;
-    lab.position.y = 2.3;
-    finalWorld.position.y = 1.9;
-  }
-
-  stations.forEach((station) => {
-    station.traverse((child) => {
-      if (!child.material) return;
-      const materials = Array.isArray(child.material)
-        ? child.material
-        : [child.material];
-      materials.forEach((childMaterial) => {
-        childMaterial.userData.baseOpacity = childMaterial.opacity;
-        childMaterial.transparent = true;
-      });
-    });
-  });
-
-  const tunnel = new THREE.Group();
-  world.add(tunnel);
-  for (let index = 0; index < 12; index += 1) {
-    const ring = createOrbit(6.5 + (index % 3) * 0.35, 0x3976ff, 0.09, 0.008);
-    ring.position.z = 5 - index * 5.2;
-    ring.rotation.z = index * 0.22;
-    tunnel.add(ring);
-  }
-
-  const particleCount = isMobile ? 520 : 1300;
-  const particlePositions = new Float32Array(particleCount * 3);
-  const particleColors = new Float32Array(particleCount * 3);
-  const palette = [
-    new THREE.Color(0xffffff),
-    new THREE.Color(0x3976ff),
-    new THREE.Color(0xc8ff36),
-    new THREE.Color(0xff654b),
-  ];
-
-  for (let index = 0; index < particleCount; index += 1) {
-    const offset = index * 3;
-    particlePositions[offset] = (Math.random() - 0.5) * 22;
-    particlePositions[offset + 1] = (Math.random() - 0.5) * 12;
-    particlePositions[offset + 2] = 12 - Math.random() * 76;
-    const color = palette[index % palette.length];
-    particleColors[offset] = color.r;
-    particleColors[offset + 1] = color.g;
-    particleColors[offset + 2] = color.b;
-  }
-
-  const particlesGeometry = new THREE.BufferGeometry();
-  particlesGeometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(particlePositions, 3),
-  );
-  particlesGeometry.setAttribute(
-    "color",
-    new THREE.BufferAttribute(particleColors, 3),
-  );
-
-  const particles = new THREE.Points(
-    particlesGeometry,
-    new THREE.PointsMaterial({
-      size: isMobile ? 0.035 : 0.045,
-      sizeAttenuation: true,
-      transparent: true,
-      opacity: 0.68,
-      vertexColors: true,
-      depthWrite: false,
-    }),
-  );
-  scene.add(particles);
-
-  const pathPositions = [
-    new THREE.Vector3(0, 0.2, 10.5),
-    new THREE.Vector3(1.2, 0.3, -3),
-    new THREE.Vector3(-1.1, 0.2, -16),
-    new THREE.Vector3(1.2, 0.1, -29),
-    new THREE.Vector3(-1, 0.3, -42),
-  ];
-
-  const pathTargets = [
-    new THREE.Vector3(0.45, 0.15, 0),
-    new THREE.Vector3(-0.75, 0.15, -12),
-    new THREE.Vector3(0.8, 0.1, -25),
-    new THREE.Vector3(-0.7, 0.1, -38),
-    new THREE.Vector3(0.75, 0.2, -52),
-  ];
-
-  const currentPosition = pathPositions[0].clone();
-  const currentTarget = pathTargets[0].clone();
-  const desiredPosition = new THREE.Vector3();
-  const desiredTarget = new THREE.Vector3();
-  let sceneProgress = 0;
-  let activeScene = -1;
-  let portalJourneyState = "dormant";
-
-  const portalRegistration = scope.portals.register({
-    id: "cosmic-tidal-gate",
-    targetWorldId: "archipelago",
-    eyebrow: "WORLD GATE / TIDAL SIGNAL",
-    label: "ENTER THE TIDAL GATE",
-    targetLabel: "ARCHIPELAGO",
-    onStateChange: (state) => {
-      portalJourneyState = state;
-    },
-  });
-  scope.resources.defer(() => portalRegistration.dispose());
-
-  const smoothstep = (value) => value * value * (3 - 2 * value);
-
-  const readSceneProgress = () => scope.story.read().progress;
-
-  const updateRoute = (index) => {
-    if (index === activeScene) return;
-    activeScene = index;
-    routeLinks.forEach((link, routeIndex) => {
-      link.classList.toggle("is-active", routeIndex === activeScene);
-    });
-  };
-
-  const setPathPoint = (progress) => {
-    const startIndex = Math.min(Math.floor(progress), pathPositions.length - 1);
-    const endIndex = Math.min(startIndex + 1, pathPositions.length - 1);
-    const local = progress - startIndex;
-    desiredPosition.lerpVectors(
-      pathPositions[startIndex],
-      pathPositions[endIndex],
-      local,
-    );
-    desiredTarget.lerpVectors(
-      pathTargets[startIndex],
-      pathTargets[endIndex],
-      local,
-    );
-  };
-
-  const render = ({ elapsed }) => {
-    sceneProgress = readSceneProgress();
-    setPathPoint(sceneProgress);
-
-    const damping = reducedMotion.matches ? 1 : 0.065;
-    currentPosition.lerp(desiredPosition, damping);
-    currentTarget.lerp(desiredTarget, damping);
-
-    const pointerStrength = reducedMotion.matches || isMobile ? 0 : 0.18;
-    camera.position.copy(currentPosition);
-    camera.position.x += pointer.x * pointerStrength;
-    camera.position.y -= pointer.y * pointerStrength;
-    camera.lookAt(currentTarget);
-
-    const portalProximity = THREE.MathUtils.smoothstep(
-      sceneProgress,
-      3.38,
-      3.98,
-    );
-    portalRegistration.setProximity(portalProximity);
-    tidalUniforms.uTime.value = elapsed;
-    tidalUniforms.uProximity.value = portalProximity;
-    const crossing =
-      portalJourneyState === "preparing" || portalJourneyState === "crossing";
-    portalOuter.scale.setScalar(crossing ? 1.08 : 1);
-    qCore.scale.setScalar(
-      THREE.MathUtils.lerp(1, crossing ? 0.08 : 0.42, portalProximity),
-    );
-    qCore.material.opacity = 1 - portalProximity * 0.68;
-
-    if (!reducedMotion.matches) {
-      animatedObjects.forEach((object, index) => {
-        object.rotation.y += 0.0016 + (index % 4) * 0.00025;
-        object.rotation.z += index % 2 === 0 ? 0.0007 : -0.00045;
-      });
-
-      floatingObjects.forEach(({ object, baseY, phase, amplitude }) => {
-        object.position.y = baseY + Math.sin(elapsed * 0.8 + phase) * amplitude;
-      });
-
-      particles.rotation.z = elapsed * 0.006;
-      particles.position.y = Math.sin(elapsed * 0.12) * 0.12;
+    if (isMobile) {
+      internshipLabel.visible = false;
+      lifeLabel.visible = false;
+      finalLabel.visible = false;
     }
 
-    stations.forEach((station, index) => {
-      const distance = Math.abs(sceneProgress - index);
-      const visibility = THREE.MathUtils.clamp(
-        1 - Math.max(0, distance - 0.4) / 0.35,
-        0,
-        1,
-      );
-      station.visible = visibility > 0.01;
-      const mobileScale = isMobile && index > 0 ? 0.6 : 1;
-      station.scale.setScalar((0.82 + visibility * 0.18) * mobileScale);
+    // These lists define the two navigation axes without coupling the scene to
+    // buttons or DOM panels.
+    const overviewStations = [
+      origin,
+      openSourceHub,
+      internship,
+      life,
+      finalWorld,
+    ];
+    const detailStations = [nexus, roadmap, lab];
+
+    if (isMobile) {
+      openSourceHub.position.y = 1.75;
+      nexus.position.y = 1.85;
+      roadmap.position.y = 1.9;
+      lab.position.y = 1.9;
+      internship.position.y = 1.65;
+      life.position.y = 1.7;
+      finalWorld.position.y = 1.9;
+    }
+
+    // Preserve authored opacity so transition fades remain reversible.
+    [...overviewStations, ...detailStations].forEach((station) => {
       station.traverse((child) => {
-        if (!child.material) return;
-        const materials = Array.isArray(child.material)
-          ? child.material
-          : [child.material];
-        materials.forEach((childMaterial) => {
-          childMaterial.opacity =
-            childMaterial.userData.baseOpacity * visibility;
+        materialsOf(child).forEach((childMaterial) => {
+          childMaterial.userData.baseOpacity = childMaterial.opacity;
+          childMaterial.transparent = true;
         });
       });
     });
 
-    updateRoute(Math.min(Math.round(sceneProgress), chapters.length - 1));
-  };
+    const tunnel = new THREE.Group();
+    world.add(tunnel);
+    const tunnelRingCount = scaledEffectCount(20);
+    for (let index = 0; index < tunnelRingCount; index += 1) {
+      const ring = createOrbit(6.5 + (index % 3) * 0.35, 0x3976ff, 0.09, 0.008);
+      ring.position.z = 5 - index * 5.2;
+      ring.rotation.z = index * 0.22;
+      tunnel.add(ring);
+    }
 
-  scope.render.publish({ scene, camera });
-  scope.frame.add("animation", render);
-
-  scope.resources.defer(() => {
-    scene.traverse((object) => {
-      if (!object.geometry) return;
-      object.geometry.dispose();
-      const materials = Array.isArray(object.material)
-        ? object.material
-        : object.material
-          ? [object.material]
-          : [];
-      materials.forEach((material) => material.dispose());
+    const branchTunnel = new THREE.Group();
+    world.add(branchTunnel);
+    const branchRingCount = scaledEffectCount(12);
+    for (let index = 0; index < branchRingCount; index += 1) {
+      const ring = createOrbit(6.2 + (index % 3) * 0.28, 0xff654b, 0.07, 0.008);
+      ring.position.x = 6 + index * 5.2;
+      ring.position.z = -18;
+      ring.rotation.y = Math.PI / 2;
+      ring.rotation.z = index * 0.19;
+      branchTunnel.add(ring);
+    }
+    branchTunnel.traverse((child) => {
+      materialsOf(child).forEach((childMaterial) => {
+        childMaterial.userData.baseOpacity = childMaterial.opacity;
+        childMaterial.transparent = true;
+      });
     });
-    scene.clear();
-  });
+
+    const particleCapacity = isMobile ? 520 : 1300;
+    const particlePositions = new Float32Array(particleCapacity * 3);
+    const particleColors = new Float32Array(particleCapacity * 3);
+    const palette = [
+      new THREE.Color(0xffffff),
+      new THREE.Color(0x3976ff),
+      new THREE.Color(0xc8ff36),
+      new THREE.Color(0xff654b),
+    ];
+
+    for (let index = 0; index < particleCapacity; index += 1) {
+      const offset = index * 3;
+      const onBranch = index % 3 === 0;
+      particlePositions[offset] = onBranch
+        ? Math.random() * 72
+        : (Math.random() - 0.5) * 22;
+      particlePositions[offset + 1] = (Math.random() - 0.5) * 12;
+      particlePositions[offset + 2] = onBranch
+        ? -18 + (Math.random() - 0.5) * 12
+        : 12 - Math.random() * 124;
+      const color = palette[index % palette.length];
+      particleColors[offset] = color.r;
+      particleColors[offset + 1] = color.g;
+      particleColors[offset + 2] = color.b;
+    }
+
+    const particlesGeometry = new THREE.BufferGeometry();
+    particlesGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(particlePositions, 3),
+    );
+    particlesGeometry.setAttribute(
+      "color",
+      new THREE.BufferAttribute(particleColors, 3),
+    );
+
+    const particles = new THREE.Points(
+      particlesGeometry,
+      new THREE.PointsMaterial({
+        size: isMobile ? 0.035 : 0.045,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.68,
+        vertexColors: true,
+        depthWrite: false,
+      }),
+    );
+    scene.add(particles);
+
+    // Camera paths are data: the overview moves through depth (Z), while project
+    // details branch sideways (X) from the Open Source station.
+    const overviewPath: CameraPath = {
+      positions: [
+        new THREE.Vector3(0, 0.2, 10.5),
+        new THREE.Vector3(0.9, 0.2, -7),
+        new THREE.Vector3(1.1, 0.2, -31),
+        new THREE.Vector3(-1.2, 0.2, -55),
+        new THREE.Vector3(-0.8, 0.3, -79),
+      ],
+      targets: [
+        new THREE.Vector3(0.45, 0.15, 0),
+        new THREE.Vector3(0.7, 0.15, -18),
+        new THREE.Vector3(-0.8, 0.15, -42),
+        new THREE.Vector3(0.8, 0.1, -66),
+        new THREE.Vector3(-0.75, 0.2, -90),
+      ],
+    };
+
+    const detailPath: CameraPath = {
+      positions: [
+        new THREE.Vector3(15, 0.15, -8.5),
+        new THREE.Vector3(30, 0.15, -8.5),
+        new THREE.Vector3(45, 0.15, -8.5),
+      ],
+      targets: [
+        new THREE.Vector3(14.3, 0.1, -18),
+        new THREE.Vector3(30.8, 0.1, -18),
+        new THREE.Vector3(45.7, 0.1, -18),
+      ],
+    };
+
+    const currentPosition = overviewPath.positions[0].clone();
+    const currentTarget = overviewPath.targets[0].clone();
+    const desiredPosition = new THREE.Vector3();
+    const desiredTarget = new THREE.Vector3();
+    let sceneProgress = 0;
+    let activeScene = -1;
+    let portalJourneyState: PortalJourneyState = "dormant";
+    let detailBlend = 0;
+    let lastUpdateElapsed = Number.NEGATIVE_INFINITY;
+
+    const portalRegistration = scope.portals.register({
+      id: "cosmic-tidal-gate",
+      targetWorldId: "archipelago",
+      eyebrow: "WORLD GATE / TIDAL SIGNAL",
+      label: "ENTER THE TIDAL GATE",
+      targetLabel: "ARCHIPELAGO",
+      onStateChange: (state) => {
+        portalJourneyState = state;
+      },
+    });
+    scope.resources.defer(() => portalRegistration.dispose());
+
+    const readSceneProgress = (): number => scope.story.read().progress;
+
+    const updateRoute = (index: number): void => {
+      if (index === activeScene) return;
+      activeScene = index;
+      routeLinks.forEach((link, routeIndex) => {
+        link.classList.toggle("is-active", routeIndex === activeScene);
+      });
+    };
+
+    const setPathPoint = (progress: number): void => {
+      const startIndex = Math.min(
+        Math.floor(progress),
+        overviewPath.positions.length - 1,
+      );
+      const endIndex = Math.min(
+        startIndex + 1,
+        overviewPath.positions.length - 1,
+      );
+      const local = progress - startIndex;
+      desiredPosition.lerpVectors(
+        overviewPath.positions[startIndex],
+        overviewPath.positions[endIndex],
+        local,
+      );
+      desiredTarget.lerpVectors(
+        overviewPath.targets[startIndex],
+        overviewPath.targets[endIndex],
+        local,
+      );
+    };
+
+    const applyQuality = (budget: QualityBudget): void => {
+      quality = budget;
+      const visibleParticleCount = Math.round(
+        particleCapacity * budget.effectDensity,
+      );
+      particlesGeometry.setDrawRange(0, visibleParticleCount);
+      particles.visible = visibleParticleCount > 0;
+    };
+
+    const shouldUpdateFrame = (elapsed: number): boolean => {
+      if (activity === "distant" || activity === "dormant") return false;
+      const targetRate =
+        activity === "near"
+          ? Math.min(15, quality.animationRate)
+          : quality.animationRate;
+      const interval = 1 / targetRate;
+      if (elapsed - lastUpdateElapsed + Number.EPSILON < interval) return false;
+      return true;
+    };
+
+    const render = ({ elapsed }: FrameContext): void => {
+      if (!shouldUpdateFrame(elapsed)) return;
+      const animationDelta =
+        lastUpdateElapsed === Number.NEGATIVE_INFINITY
+          ? 1 / quality.animationRate
+          : Math.min(elapsed - lastUpdateElapsed, 0.1);
+      lastUpdateElapsed = elapsed;
+
+      sceneProgress = readSceneProgress();
+      const navigation = scope.collections.read();
+      const isDetail = navigation.mode === "detail";
+      const frameScale = animationDelta * 60;
+      const dampingScale = Math.max(frameScale, 1);
+      // Blend between paths instead of teleporting when entering or leaving the
+      // project collection.
+      detailBlend = THREE.MathUtils.lerp(
+        detailBlend,
+        isDetail ? 1 : 0,
+        reducedMotion.matches ? 1 : 1 - Math.pow(1 - 0.075, dampingScale),
+      );
+
+      if (isDetail) {
+        const itemIndex = Math.min(
+          navigation.itemIndex,
+          detailPath.positions.length - 1,
+        );
+        desiredPosition.copy(detailPath.positions[itemIndex]);
+        desiredTarget.copy(detailPath.targets[itemIndex]);
+      } else {
+        setPathPoint(sceneProgress);
+      }
+
+      const damping = reducedMotion.matches
+        ? 1
+        : 1 - Math.pow(1 - 0.065, dampingScale);
+      currentPosition.lerp(desiredPosition, damping);
+      currentTarget.lerp(desiredTarget, damping);
+
+      const pointerStrength = reducedMotion.matches || isMobile ? 0 : 0.18;
+      camera.position.copy(currentPosition);
+      camera.position.x += pointer.x * pointerStrength;
+      camera.position.y -= pointer.y * pointerStrength;
+      camera.lookAt(currentTarget);
+
+      const portalProximity = isDetail
+        ? 0
+        : THREE.MathUtils.smoothstep(sceneProgress, 3.42, 3.98);
+      portalRegistration.setProximity(portalProximity);
+      tidalUniforms.uTime.value = elapsed;
+      tidalUniforms.uProximity.value = portalProximity;
+      const crossing =
+        portalJourneyState === "preparing" || portalJourneyState === "crossing";
+      portalOuter.scale.setScalar(crossing ? 1.08 : 1);
+      qCore.scale.setScalar(
+        THREE.MathUtils.lerp(1, crossing ? 0.08 : 0.42, portalProximity),
+      );
+      qCore.material.opacity = 1 - portalProximity * 0.68;
+
+      if (!reducedMotion.matches && quality.effectDensity > 0) {
+        animatedObjects.forEach((object, index) => {
+          object.rotation.y += (0.0016 + (index % 4) * 0.00025) * frameScale;
+          object.rotation.z +=
+            (index % 2 === 0 ? 0.0007 : -0.00045) * frameScale;
+        });
+
+        floatingObjects.forEach(({ object, baseY, phase, amplitude }) => {
+          object.position.y =
+            baseY + Math.sin(elapsed * 0.8 + phase) * amplitude;
+        });
+
+        particles.rotation.z = elapsed * 0.006;
+        particles.position.y = Math.sin(elapsed * 0.12) * 0.12;
+      }
+
+      // Only nearby stations remain visible. This is both a visual transition and
+      // a fill-rate reduction on lower-performance devices.
+      overviewStations.forEach((station, index) => {
+        const distance = Math.abs(sceneProgress - index);
+        const visibility =
+          THREE.MathUtils.clamp(1 - Math.max(0, distance - 0.4) / 0.35, 0, 1) *
+          (1 - detailBlend);
+        station.visible = visibility > 0.01;
+        const mobileScale = isMobile && index > 0 ? 0.6 : 1;
+        station.scale.setScalar((0.82 + visibility * 0.18) * mobileScale);
+        station.traverse((child) => {
+          materialsOf(child).forEach((childMaterial) => {
+            childMaterial.opacity =
+              (childMaterial.userData.baseOpacity ?? 1) * visibility;
+          });
+        });
+      });
+
+      detailStations.forEach((station, index) => {
+        const distance = Math.abs(scope.collections.read().itemIndex - index);
+        const visibility =
+          detailBlend *
+          THREE.MathUtils.clamp(1 - Math.max(0, distance - 0.18) / 0.52, 0, 1);
+        station.visible = visibility > 0.01;
+        const mobileScale = isMobile ? 0.62 : 1;
+        station.scale.setScalar((0.88 + visibility * 0.12) * mobileScale);
+        station.traverse((child) => {
+          materialsOf(child).forEach((childMaterial) => {
+            childMaterial.opacity =
+              (childMaterial.userData.baseOpacity ?? 1) * visibility;
+          });
+        });
+      });
+
+      branchTunnel.visible = detailBlend > 0.01;
+      branchTunnel.traverse((child) => {
+        materialsOf(child).forEach((childMaterial) => {
+          childMaterial.opacity =
+            (childMaterial.userData.baseOpacity ?? 1) * detailBlend;
+        });
+      });
+
+      if (!isDetail) {
+        updateRoute(Math.min(Math.round(sceneProgress), chapters.length - 1));
+      }
+    };
+
+    // Runtime owns the final render pass; Cosmic contributes scene state updates.
+    scope.render.publish({ scene, camera });
+    const frameRegistration = scope.frame.add("animation", render);
+    scope.resources.defer(() => frameRegistration.dispose());
+    const activityRegistration = scope.lifecycle.onActivity((level) => {
+      activity = level;
+      if (level === "active" || level === "near") {
+        lastUpdateElapsed = Number.NEGATIVE_INFINITY;
+      }
+    });
+    const qualityRegistration = scope.lifecycle.onQuality(applyQuality);
+    scope.resources.defer(() => activityRegistration.dispose());
+    scope.resources.defer(() => qualityRegistration.dispose());
+
+    // Dispose GPU allocations when this World is replaced or the experience ends.
+    scope.resources.defer(() => {
+      scene.traverse((object) => {
+        (object as GeometryObject).geometry?.dispose();
+        materialsOf(object).forEach((objectMaterial) =>
+          objectMaterial.dispose(),
+        );
+      });
+      scene.clear();
+    });
   },
 };

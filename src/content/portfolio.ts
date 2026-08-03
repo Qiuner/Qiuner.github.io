@@ -1,70 +1,17 @@
-export interface PortfolioLink {
-  label: string;
-  href: string;
-}
+import type {
+  PortfolioCollection,
+  PortfolioProject,
+} from "./types";
 
-export interface PortfolioMetric {
-  label: string;
-  value: string;
-  capturedAt?: string;
-}
-
-export interface FeaturedChapter {
-  kind: "featured";
-  id: string;
-  route: string;
-  number: string;
-  eyebrow: string;
-  titleLines: string[];
-  lead: string;
-  description: string;
-  metrics: PortfolioMetric[];
-  links: PortfolioLink[];
-  align: "left" | "right";
-}
-
-export interface WorkChapter {
-  kind: "work";
-  id: string;
-  route: string;
-  number: string;
-  eyebrow: string;
-  titleLines: string[];
-  description: string;
-  works: Array<{
-    id: string;
-    name: string;
-    detail: string;
-    href: string;
-  }>;
-  allWorkHref: string;
-  align: "left" | "right";
-}
-
-export interface AboutChapter {
-  kind: "about";
-  id: string;
-  route: string;
-  number: string;
-  eyebrow: string;
-  titleLines: string[];
-  lead: string;
-  description: string;
-  capabilities: string[];
-  align: "left" | "right";
-}
-
-export type PortfolioChapter =
-  | FeaturedChapter
-  | WorkChapter
-  | AboutChapter;
-
+// Content Kernel: semantic personal information only. World-specific layout,
+// typography, camera paths, geometry and visual roles belong in World Bindings.
 export const portfolio = {
   metadata: {
     title: "Qiuner | AI Builder",
     description:
-      "Qiuner 的 3D 个人作品集。AI 产品构建者、开源开发者，持续把新的技术变成真正可用的产品。",
-    ogDescription: "A real-time 3D portfolio for open-source AI products.",
+      "Qiuner 的 3D 个人作品集。沿着开源、实习、生活与项目四条路径，进入每一组经历的内部。",
+    ogDescription:
+      "A spatial portfolio of open-source work, experience, life and selected projects.",
   },
   person: {
     id: "qiuner",
@@ -73,38 +20,63 @@ export const portfolio = {
     location: "FUZHOU, CN",
     summary: "我是 Qiu，一名来自福州的开发者。",
     description:
-      "喜欢 AI、编程、游戏，也喜欢那些刚刚开始改变工作方式的新事物。我的工作横跨产品思考、前端交互和工程实现。",
+      "喜欢 AI、编程、游戏，也喜欢那些刚刚开始改变工作方式的新事物。",
+    links: [
+      {
+        id: "github",
+        label: "GITHUB",
+        href: "https://github.com/Qiuner",
+      },
+      {
+        id: "csdn",
+        label: "CSDN BLOG",
+        href: "https://blog.csdn.net/qq_61654952",
+      },
+    ],
   },
-  navigation: [
-    { id: "nexus", label: "WORK" },
-    { id: "about", label: "ABOUT" },
-    { id: "contact", label: "CONTACT" },
-  ],
-  routes: [
-    { id: "origin", number: "01", label: "ORIGIN" },
-    { id: "nexus", number: "02", label: "NEXUS" },
-    { id: "roadmap", number: "03", label: "MAP" },
-    { id: "experiments", number: "04", label: "LAB" },
-    { id: "about", number: "05", label: "ABOUT" },
-  ],
-  hero: {
-    id: "origin",
-    number: "01",
-    eyebrow: "AI PRODUCT BUILDER",
-    line: "把 AI 从聊天框带进",
-    emphasis: "真实工作流。",
-    since: "OPEN SOURCE SINCE 2023",
-    signals: ["AI", "CODE", "PRODUCT", "OPEN SOURCE"],
-  },
-  chapters: [
+  collections: [
     {
-      kind: "featured",
-      id: "nexus",
-      route: "NEXUS",
-      number: "02",
-      eyebrow: "FEATURED PRODUCT",
-      titleLines: ["Claude", "Nexus"],
-      lead: "Claude.ai 的一体化增强套件。",
+      id: "open-source",
+      title: "Open Source Systems",
+      summary: "三个持续生长的开源项目。",
+      description:
+        "从浏览器增强到 AI 工程知识，把具体的不顺手做成真正可以被使用的工具。",
+      entryIds: [
+        "claude-nexus",
+        "ai-application-roadmap",
+        "isometric-contributions-plus",
+      ],
+    },
+    {
+      id: "internship",
+      title: "Internship Experience",
+      summary: "真实团队、真实需求与真实交付。",
+      description:
+        "记录职责、协作、关键决策，以及一个想法如何在现实约束中抵达结果。",
+      entryIds: [],
+    },
+    {
+      id: "life",
+      title: "Life, Uncompiled",
+      summary: "游戏、兴趣，以及不需要被交付的时间。",
+      description:
+        "保留屏幕之外真正塑造我的片段，让个人介绍不只剩下一串技术名词。",
+      entryIds: [],
+    },
+    {
+      id: "projects",
+      title: "Projects in Motion",
+      summary: "开源之外，仍在演化的作品。",
+      description:
+        "课程、比赛、实验与长期项目，在这里保留过程、结果和继续生长的方向。",
+      entryIds: [],
+    },
+  ] satisfies readonly PortfolioCollection[],
+  projects: [
+    {
+      id: "claude-nexus",
+      title: "Claude Nexus",
+      summary: "Claude.ai 的一体化增强套件。",
       description:
         "文件夹、对话时间轴、提示词库与聊天导出，被重新组织成一个更顺手的浏览器工作空间。",
       metrics: [
@@ -114,24 +86,31 @@ export const portfolio = {
       ],
       links: [
         {
-          label: "VIEW PRODUCT ↗",
+          id: "product",
+          label: "VIEW PRODUCT",
           href: "https://qiuner.github.io/claude-nexus/",
         },
         {
-          label: "SOURCE ↗",
+          id: "source",
+          label: "SOURCE",
           href: "https://github.com/Qiuner/claude-nexus",
         },
       ],
-      align: "right",
+      media: [
+        {
+          id: "claude-nexus-cover",
+          role: "cover",
+          src: "/assets/claude-nexus-cover.png",
+          alt: "Claude Nexus 浏览器工作区界面",
+          caption: "文件夹、时间轴与提示词库组成的 Claude 工作空间",
+        },
+      ],
+      tags: ["AI", "Browser", "Open Source"],
     },
     {
-      kind: "featured",
-      id: "roadmap",
-      route: "MAP",
-      number: "03",
-      eyebrow: "OPEN KNOWLEDGE",
-      titleLines: ["AI Application", "Roadmap"],
-      lead: "一张双语的 AI 应用工程演进地图。",
+      id: "ai-application-roadmap",
+      title: "AI Application Roadmap",
+      summary: "一张双语的 AI 应用工程演进地图。",
       description:
         "从 Function Calling、MCP 到 Skills 与 Multi-agent，记录真正改变工程实践的关键节点。",
       metrics: [
@@ -141,70 +120,127 @@ export const portfolio = {
       ],
       links: [
         {
-          label: "ENTER MAP ↗",
+          id: "product",
+          label: "ENTER MAP",
           href: "https://qiuner.github.io/ai-application-roadmap/zh/",
         },
         {
-          label: "SOURCE ↗",
+          id: "source",
+          label: "SOURCE",
           href: "https://github.com/Qiuner/ai-application-roadmap",
         },
       ],
-      align: "left",
-    },
-    {
-      kind: "work",
-      id: "experiments",
-      route: "LAB",
-      number: "04",
-      eyebrow: "EXPERIMENTAL LAB",
-      titleLines: ["Ideas in", "motion."],
-      description:
-        "我喜欢把一个具体的不顺手，做成可安装、可验证、可继续生长的工具。",
-      works: [
+      media: [
         {
-          id: "01",
-          name: "ChatGPT Voyager",
-          detail: "Conversation navigation ↗",
-          href: "https://github.com/Qiuner/chatgpt-voyager",
-        },
-        {
-          id: "02",
-          name: "Isometric Contributions+",
-          detail: "3D contribution graph ↗",
-          href: "https://github.com/Qiuner/isometric-contributions-plus",
-        },
-        {
-          id: "03",
-          name: "Web Security Skills",
-          detail: "AI-facing review skills ↗",
-          href: "https://github.com/Qiuner/web-security-skills",
+          id: "ai-application-roadmap-cover",
+          role: "cover",
+          src: "/assets/roadmap-cover.jpg",
+          alt: "AI Application Roadmap 演进地图",
+          caption: "AI 应用工程关键节点的双语时间地图",
         },
       ],
-      allWorkHref: "https://github.com/Qiuner?tab=repositories",
-      align: "right",
+      tags: ["AI Engineering", "Knowledge", "Open Source"],
     },
     {
-      kind: "about",
-      id: "about",
-      route: "ABOUT",
-      number: "05",
-      eyebrow: "HUMAN BEHIND THE SCREEN",
-      titleLines: ["Curious by", "default."],
-      lead: "我是 Qiu，一名来自福州的开发者。",
+      id: "isometric-contributions-plus",
+      title: "Isometric Contributions+",
+      summary: "把贡献记录变成可观察的三维地形。",
       description:
-        "喜欢 AI、编程、游戏，也喜欢那些刚刚开始改变工作方式的新事物。我的工作横跨产品思考、前端交互和工程实现。",
-      capabilities: ["AI PRODUCT", "WEB ENGINEERING", "OPEN SOURCE"],
-      align: "left",
+        "用等距 3D 视图重新解释开发者贡献图，让时间、密度与持续积累从二维格子中长出来。",
+      metrics: [
+        { label: "SPACE", value: "3D" },
+        { label: "DATA", value: "GIT" },
+        { label: "MODEL", value: "OPEN" },
+      ],
+      links: [
+        {
+          id: "source",
+          label: "SOURCE",
+          href: "https://github.com/Qiuner/isometric-contributions-plus",
+        },
+      ],
+      media: [
+        {
+          id: "isometric-contributions-cover",
+          role: "cover",
+          src: "/assets/isometric-preview.png",
+          alt: "Isometric Contributions+ 三维贡献地形",
+          caption: "由 Git 贡献记录生成的等距三维地形",
+        },
+      ],
+      tags: ["Three.js", "Git", "Visualization"],
     },
-  ] satisfies PortfolioChapter[],
-  contact: {
-    number: "06",
-    eyebrow: "CONTACT",
-    title: "LET'S BUILD",
-    emphasis: "SOMETHING USEFUL.",
-    links: [
-      { label: "GITHUB", href: "https://github.com/Qiuner" },
-      { label: "CSDN BLOG", href: "https://blog.csdn.net/qq_61654952" },
-    ],
-  },
+  ] satisfies readonly PortfolioProject[],
 } as const;
+
+const projectsById = new Map(
+  portfolio.projects.map((project) => [project.id, project]),
+);
+const collectionsById = new Map(
+  portfolio.collections.map((collection) => [collection.id, collection]),
+);
+
+export type PortfolioProjectId = (typeof portfolio.projects)[number]["id"];
+export type PortfolioCollectionId =
+  (typeof portfolio.collections)[number]["id"];
+
+function validatePortfolio(): void {
+  const projectIds = new Set<string>();
+
+  for (const project of portfolio.projects) {
+    if (projectIds.has(project.id)) {
+      throw new Error(`Duplicate Portfolio Project ID: ${project.id}`);
+    }
+    projectIds.add(project.id);
+
+    const linkIds = new Set<string>();
+    for (const link of project.links) {
+      if (linkIds.has(link.id)) {
+        throw new Error(
+          `Duplicate link ID in Portfolio Project ${project.id}: ${link.id}`,
+        );
+      }
+      linkIds.add(link.id);
+    }
+
+    const mediaIds = new Set<string>();
+    for (const media of project.media) {
+      if (mediaIds.has(media.id)) {
+        throw new Error(
+          `Duplicate media ID in Portfolio Project ${project.id}: ${media.id}`,
+        );
+      }
+      mediaIds.add(media.id);
+    }
+  }
+
+  const collectionIds = new Set<string>();
+  for (const collection of portfolio.collections) {
+    if (collectionIds.has(collection.id)) {
+      throw new Error(`Duplicate Portfolio Collection ID: ${collection.id}`);
+    }
+    collectionIds.add(collection.id);
+
+    for (const entryId of collection.entryIds) {
+      if (!projectIds.has(entryId)) {
+        throw new Error(
+          `Portfolio Collection ${collection.id} references unknown entry: ${entryId}`,
+        );
+      }
+    }
+  }
+}
+
+validatePortfolio();
+
+export function portfolioProjectById(id: PortfolioProjectId) {
+  const project = projectsById.get(id);
+  if (!project) throw new Error(`Unknown Portfolio Project: ${id}`);
+  return project;
+}
+
+export function portfolioCollectionById(id: PortfolioCollectionId) {
+  const collection = collectionsById.get(id);
+  if (!collection) throw new Error(`Unknown Portfolio Collection: ${id}`);
+  return collection;
+}

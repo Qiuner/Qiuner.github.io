@@ -1,5 +1,43 @@
 import type * as THREE from "three";
 
+export type WorldId = string;
+export type AssetId = string;
+export type ActivityLevel = "active" | "near" | "distant" | "dormant";
+export type QualityTier = "high" | "balanced" | "low" | "static";
+
+export interface QualityBudget {
+  tier: QualityTier;
+  pixelRatioCap: number;
+  shadows: "dynamic" | "reduced" | "off";
+  postProcessing: "full" | "reduced" | "off";
+  effectDensity: number;
+  animationRate: 60 | 30 | 15;
+  portalMode: "live-dual" | "snapshot" | "static";
+  preloadDepth: "next-world" | "critical-only" | "none";
+}
+
+export interface WorldManifest {
+  id: WorldId;
+  title: string;
+  entryPoster: AssetId;
+  supportedActivities: readonly ActivityLevel[];
+  assets: {
+    critical: readonly AssetId[];
+    deferred: readonly AssetId[];
+    quality: Partial<Record<QualityTier, readonly AssetId[]>>;
+  };
+  budgets: {
+    initialTransferKb: number;
+    estimatedGpuMb: Partial<Record<QualityTier, number>>;
+  };
+  features: {
+    audio: boolean;
+    physics: boolean;
+    postProcessing: boolean;
+    livePortalBlend: boolean;
+  };
+}
+
 export type FramePhase =
   | "animation"
   | "camera"
@@ -49,6 +87,30 @@ export interface LoaderPort {
   hide(): void;
 }
 
+export interface LifecyclePort {
+  readonly activity: ActivityLevel;
+  readonly quality: QualityBudget;
+  onActivity(listener: (level: ActivityLevel) => void): Registration;
+  onQuality(listener: (budget: QualityBudget) => void): Registration;
+}
+
+export type CollectionNavigationMode = "overview" | "detail";
+
+export interface CollectionNavigationSnapshot {
+  mode: CollectionNavigationMode;
+  collectionId: string | null;
+  itemIndex: number;
+  itemCount: number;
+}
+
+export interface CollectionNavigationPort {
+  read(): CollectionNavigationSnapshot;
+  subscribe(
+    listener: (snapshot: CollectionNavigationSnapshot) => void,
+  ): Registration;
+  exit(): void;
+}
+
 export type PortalJourneyState =
   | "dormant"
   | "hinted"
@@ -69,6 +131,7 @@ export interface PortalDescriptor {
 
 export interface PortalRegistration extends Registration {
   setProximity(value: number): void;
+  request(): void;
 }
 
 export interface PortalPort {
@@ -78,6 +141,7 @@ export interface PortalPort {
 export interface RendererHost {
   readonly renderer: THREE.WebGLRenderer;
   readonly isMobile: boolean;
+  setQuality(budget: QualityBudget): void;
   resize(): void;
   dispose(): void;
 }
@@ -94,9 +158,14 @@ export interface RenderPort {
 }
 
 export interface WorldScope {
+  readonly id: WorldId;
+  readonly signal: AbortSignal;
+  readonly manifest: WorldManifest;
   readonly frame: FramePort;
   readonly resources: ResourceScope;
+  readonly lifecycle: LifecyclePort;
   readonly story: StoryProgressPort;
+  readonly collections: CollectionNavigationPort;
   readonly input: InputPort;
   readonly loader: LoaderPort;
   readonly portals: PortalPort;
@@ -106,5 +175,13 @@ export interface WorldScope {
 }
 
 export interface WorldModule {
+  readonly manifest: WorldManifest;
   install(scope: WorldScope): Promise<void>;
 }
+
+export interface WorldRegistryEntry {
+  readonly manifest: WorldManifest;
+  load(): Promise<WorldModule>;
+}
+
+export type WorldRegistry = Record<WorldId, WorldRegistryEntry>;
