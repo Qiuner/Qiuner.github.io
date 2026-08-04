@@ -43,8 +43,14 @@ function scheduleCarousel() {
   }, 5000)
 }
 
-onMounted(scheduleCarousel)
-onBeforeUnmount(clearCarouselTimer)
+onMounted(() => {
+  scheduleCarousel()
+  document.addEventListener('click', handleDocumentClick)
+})
+onBeforeUnmount(() => {
+  clearCarouselTimer()
+  document.removeEventListener('click', handleDocumentClick)
+})
 
 watch(
   () => island.value?.id,
@@ -137,6 +143,16 @@ function back() {
 function returnToHost() {
   closePhoto()
   requestReturnToHost()
+}
+
+function handleDocumentClick(event: MouseEvent) {
+  if (viewer.value?.open) return
+  const target = event.target
+  if (!(target instanceof Element)) return
+  // Dossier controls and the persistent HUD keep their own click semantics;
+  // every other visible part of the focused scene acts as "return to sea".
+  if (target.closest('.island-gallery, .island-details, .hud-top')) return
+  back()
 }
 </script>
 
@@ -241,12 +257,21 @@ function returnToHost() {
           </section>
         </div>
 
-        <button class="back" type="button" @click="back">
+        <button
+          class="back"
+          type="button"
+          title="离开当前作品岛，返回海面"
+          @click.stop="back"
+        >
           <span aria-hidden="true">←</span>
           返回海面
-          <kbd>Esc</kbd>
         </button>
-        <button class="back" type="button" @click="returnToHost">
+        <button
+          class="back"
+          type="button"
+          title="离开群岛世界，返回 Cosmic"
+          @click.stop="returnToHost"
+        >
           返回 Cosmic
         </button>
       </section>

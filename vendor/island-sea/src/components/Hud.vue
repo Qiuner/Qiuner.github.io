@@ -27,18 +27,18 @@ function skipTime() {
         class="voyage-status"
         :aria-label="`已到访 ${foundCount} / ${discoverableCount} 座岛`"
       >
-        <span>已访岛屿</span>
+        <span>航线记录</span>
         <div>
           <b>{{ String(foundCount).padStart(2, '0') }}</b>
-          <i>共 {{ String(discoverableCount).padStart(2, '0') }} 座</i>
+          <i>/ {{ String(discoverableCount).padStart(2, '0') }}</i>
         </div>
       </div>
       <div class="wordmark">作品群岛<span>每件作品都有自己的海岸线</span></div>
       <div class="hud-actions">
         <button class="timeofday-control" @click="skipTime" title="切换到下一个时段">
-          <span>海上时刻</span>
+          <span>当前天色</span>
           <strong>{{ store.todLabel }}</strong>
-          <i aria-hidden="true">下一刻</i>
+          <i aria-hidden="true">切换</i>
         </button>
       </div>
     </div>

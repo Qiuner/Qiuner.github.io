@@ -80,7 +80,8 @@ export class WorldControls {
     this.keys.add(e.key.toLowerCase())
     if (this.getPaused()) return
     if (e.key === 'Enter' && store.mode === 'docked') this.land()
-    if (e.key === 'Escape' && store.mode === 'landed') this.leave()
+    // Esc belongs to the browser's fullscreen contract. Island navigation uses
+    // the visible return control so one key cannot trigger two different exits.
   }
 
   private onKeyUp = (e: KeyboardEvent): void => {

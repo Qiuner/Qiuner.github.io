@@ -356,6 +356,11 @@ export class World {
     this.tod.skip()
   }
 
+  /** UI 返回按钮使用同一个导航出口，避免 Vue 面板直接触碰 Navigation 内部实现。 */
+  leave(): void {
+    this.navigation.leave()
+  }
+
   /** 给海豚随机安排下一次跃水的地点/朝向/弧高 */
   /** 小地图点击设目标（软引导：可指任何岛，迷雾岛给提示） */
   setManualTarget(id: string): void {

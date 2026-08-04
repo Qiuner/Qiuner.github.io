@@ -19,6 +19,7 @@ export const archipelagoWorld: WorldModule = {
     const iframe = document.createElement("iframe");
     iframe.className = "archipelago-legacy-frame";
     iframe.title = "作品群岛";
+    iframe.tabIndex = 0;
     const query = new URLSearchParams({ unlock: "all" });
     if (scope.lifecycle.quality.shadows === "off") query.set("noshadow", "");
     iframe.src = `${import.meta.env.BASE_URL}archipelago-original/index.html?${query}`;
@@ -27,6 +28,14 @@ export const archipelagoWorld: WorldModule = {
 
     let activity = scope.lifecycle.activity;
     let portalPaused = false;
+    const focusChild = () => {
+      // Browser fullscreen can return keyboard focus to the host document.
+      // The legacy island app owns WASD inside its iframe, so the adapter hands
+      // focus back after load/resume/fullscreen transitions.
+      if (!iframe.isConnected) return;
+      iframe.focus({ preventScroll: true });
+      iframe.contentWindow?.focus();
+    };
     const postToChild = (type: "archipelago.pause" | "archipelago.resume") => {
       iframe.contentWindow?.postMessage(
         { protocol: ARCHIPELAGO_MESSAGE_PROTOCOL, type },
@@ -39,6 +48,9 @@ export const archipelagoWorld: WorldModule = {
           ? "archipelago.resume"
           : "archipelago.pause",
       );
+      if (activity === "active" && !portalPaused) {
+        window.setTimeout(focusChild, 0);
+      }
     };
     const openProject = (href: string) => {
       const url = new URL(href, window.location.href);
@@ -58,6 +70,7 @@ export const archipelagoWorld: WorldModule = {
       switch (event.data.type) {
         case "archipelago.ready":
           syncActivity();
+          focusChild();
           break;
         case "archipelago.request-return":
           portal.request();
@@ -78,10 +91,12 @@ export const archipelagoWorld: WorldModule = {
     });
     window.addEventListener("message", handleMessage);
     iframe.addEventListener("load", syncActivity);
+    document.addEventListener("fullscreenchange", focusChild);
     scope.resources.defer(() => {
       postToChild("archipelago.pause");
       activityRegistration.dispose();
       iframe.removeEventListener("load", syncActivity);
+      document.removeEventListener("fullscreenchange", focusChild);
       window.removeEventListener("message", handleMessage);
       iframe.remove();
     });

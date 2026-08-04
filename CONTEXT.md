@@ -106,3 +106,8 @@ owned by it.
 9. Code changes include necessary comments where intent, ownership, lifecycle,
    performance trade-offs, or non-obvious invariants would otherwise be lost;
    comments must explain why, not restate what the code already says.
+10. Future commits follow Conventional Commits and select an accurate type such
+    as `feat`, `fix`, `docs`, `refactor`, `test`, or `chore`, optionally using
+    `type(scope):` to name the affected area. Commit titles and important change
+    notes include both Chinese and English versions; the Chinese note states the
+    user-visible change first, followed by the English note for the same change.

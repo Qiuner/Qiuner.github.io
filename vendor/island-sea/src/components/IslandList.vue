@@ -36,9 +36,8 @@ function go(id: string) {
       :aria-expanded="open"
       aria-label="打开岛屿目录"
     >
-      <span class="finder-index" aria-hidden="true">{{ String(list.length).padStart(2, '0') }}</span>
-      <span><small>PORTFOLIO ATLAS</small>岛屿志</span>
-      <span class="finder-fold" aria-hidden="true"></span>
+      <span class="finder-mark" aria-hidden="true"></span>
+      <span><small>航海图</small>岛屿目录</span>
     </button>
     <transition name="toast">
       <div v-if="open" class="list-panel">
