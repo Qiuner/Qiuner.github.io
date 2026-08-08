@@ -71,10 +71,13 @@ Content Kernel 和 Runtime 是两个深模块：
 | 构建 | Vite | TypeScript、代码分块、哈希资源和 GitHub Pages 构建 |
 | 语言 | TypeScript | 为内容、世界、资源和转场提供稳定契约 |
 | 3D 基线 | Three.js `WebGLRenderer` | 兼容当前两种体验及自定义 GLSL/后处理 |
-| Archipelago UI | 初期保留 Vue Adapter | 复用已可用 HUD，同时避免 Vue 接管整站 |
+| Archipelago World 表现层 | 初期保留 Vue Adapter | 海岛世界的 HUD 和面板使用 Vue，但 Runtime 所有权仍在 Vue 外部 |
 | 部署 | GitHub Actions + GitHub Pages | 账户名仓库中的纯静态托管 |
 
-Astro 是宿主，不是视觉引擎。Vue 是世界内部的可选 Adapter，不是应用架构。
+Astro 是宿主，不是视觉引擎。Vue 是当前 Archipelago World 的表现层技术；
+未来其他 World 也可以使用自己的局部 UI runtime，例如 React。这些 runtime
+都只是 World 内部 Adapter，不拥有整站导航、共享 renderer、浏览器帧循环、
+Portal Journey 或跨世界状态。
 
 ## 5. 仓库形态
 

@@ -9,6 +9,7 @@ import {
   requestProjectOpen,
 } from './host-bridge'
 import Hud from './components/Hud.vue'
+import MobileControls from './components/MobileControls.vue'
 import Minimap from './components/Minimap.vue'
 import IslandList from './components/IslandList.vue'
 import IslandPanel from './components/IslandPanel.vue'
@@ -65,6 +66,7 @@ onBeforeUnmount(() => {
       <Hud />
       <IslandList v-if="store.mode !== 'landed'" />
       <Minimap v-if="store.mode !== 'landed'" />
+      <MobileControls v-if="store.mode !== 'landed'" />
       <IslandPanel v-if="store.mode === 'landed'" />
       <div v-if="empty" class="empty-world">海面正在等待第一座岛</div>
     </template>

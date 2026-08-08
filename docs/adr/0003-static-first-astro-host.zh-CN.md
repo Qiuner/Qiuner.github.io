@@ -11,7 +11,7 @@
 
 ## 决策
 
-使用 Astro 静态输出作为文档宿主，Vite 负责构建，TypeScript 负责 Content Kernel 和 Runtime。交互世界按需加载。Vue 可以暂时保留在 Archipelago UI Adapter 内部，但不拥有整站导航、内容、渲染或跨世界状态。
+使用 Astro 静态输出作为文档宿主，Vite 负责构建，TypeScript 负责 Content Kernel 和 Runtime。交互世界按需加载。Vue 是当前 Archipelago World UI Adapter 的表现层技术。其他 World 也可以在自身 Adapter 内使用不同的局部 UI runtime，例如 React，但这些 runtime 不拥有整站导航、内容、渲染、浏览器帧循环或跨世界状态。
 
 ## 后果
 
@@ -19,4 +19,3 @@
 - 3D Runtime 启动前，Portfolio 内容已经存在。
 - 只有交互区域需要支付 JavaScript 成本。
 - 仓库会新增构建步骤和 GitHub Actions 部署。
-

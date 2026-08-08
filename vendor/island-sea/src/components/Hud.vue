@@ -51,7 +51,8 @@ function skipTime() {
     <!-- 底部航行提示 -->
     <div class="hud-bottom">
       <div v-if="store.mode === 'sailing'" class="chip hint">
-        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 开船 · 点岛屿或小地图即可快速前往
+        <span class="desktop-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 开船 · 点岛屿或小地图即可快速前往</span>
+        <span class="mobile-hint">按住方向键开船 · 点岛屿或小地图即可快速前往</span>
       </div>
     </div>
   </div>

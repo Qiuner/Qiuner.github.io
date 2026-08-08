@@ -304,18 +304,19 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 - 岛屿目录改为“岛屿志 / 航海图册”方向。
 - 目录只展示真实作品岛，不再列出 `未命名海域 01` 这类未来雾岛。
 - 目录行去掉重复 builder 列，避免后台表格感和文字挤压。
+- 已新增 `docs/ARCHIPELAGO-ART-DIRECTION.zh-CN.md`，记录移动端航行控件、
+  AI 图片资产透明化实验和罗盘方案回退经验。
 
 剩余问题：
 
-- 还没有独立的 Archipelago Art Direction 文档约束后续修改。
 - HUD 仍在 `vendor/island-sea` 内完成，后续迁移到正式 World Module 时
   可能再次丢失视觉意图。
 - 需要为移动端、不同天色、已登陆岛屿状态补一组视觉回归截图。
 
 偿还目标：
 
-- 新增 `docs/ARCHIPELAGO-ART-DIRECTION.zh-CN.md`，明确 Archipelago
-  的 UI 应该来自航海图、岛屿志、手绘边注、低多边形海岸线，而不是
+- 继续维护 `docs/ARCHIPELAGO-ART-DIRECTION.zh-CN.md`，确保 Archipelago
+  的 UI 来自航海图、岛屿志、手绘边注、低多边形海岸线，而不是
   Cosmic 的深色仪表盘。
 - 在正式 Archipelago UI Binding 迁移时，把这些规则作为验收标准。
 - 建立至少桌面和移动端两张截图基线，避免后续 AI 或人工改动把画风带偏。

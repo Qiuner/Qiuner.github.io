@@ -15,9 +15,11 @@ application.
 ## Decision
 
 Use Astro static output as the document host, Vite for the build, and TypeScript
-for the Content Kernel and Runtime. Interactive Worlds load on demand. Vue may
-remain inside the Archipelago UI adapter but does not own site navigation,
-content, rendering, or cross-World state.
+for the Content Kernel and Runtime. Interactive Worlds load on demand. Vue is
+the current presentation-layer technology for the Archipelago World UI adapter.
+Other Worlds may use different local UI runtimes, such as React, when that
+runtime belongs only to the World adapter and does not own site navigation,
+content, rendering, the browser frame loop, or cross-World state.
 
 ## Consequences
 

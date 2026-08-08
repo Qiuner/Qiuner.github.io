@@ -78,11 +78,14 @@ The Content Kernel and Runtime are deep modules:
 | Build | Vite | TypeScript, code splitting, hashed assets, and GitHub Pages builds |
 | Language | TypeScript | Stable contracts for content, Worlds, resources, and transitions |
 | 3D baseline | Three.js `WebGLRenderer` | Compatible with both current experiences and custom GLSL/post-processing |
-| Archipelago UI | Vue adapter initially | Reuse working HUD while preventing Vue from owning the site |
+| Archipelago World presentation | Vue adapter initially | The island World's HUD and panels use Vue while Runtime ownership stays outside Vue |
 | Deployment | GitHub Actions + GitHub Pages | Pure static hosting in the account-name repository |
 
-Astro is the host, not the visual engine. Vue is an optional adapter inside a
-World, not the application architecture.
+Astro is the host, not the visual engine. Vue is the current presentation-layer
+technology for the Archipelago World, and future Worlds may use their own local
+UI runtimes such as React. Those runtimes remain World-internal adapters; they
+do not own site navigation, the shared renderer, the browser frame loop, Portal
+Journeys, or cross-World state.
 
 ## 5. Repository Shape
 

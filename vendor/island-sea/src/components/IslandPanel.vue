@@ -4,6 +4,7 @@ import { store, islandById } from '../store'
 import { getWorld } from '../three/world'
 import { requestProjectOpen, requestReturnToHost } from '../host-bridge'
 import type { IslandPhotoRef } from '../data/islands'
+import { installDeferredDocumentClick } from '../deferred-document-click'
 
 const island = computed(() => (store.dockedId ? islandById(store.dockedId) : undefined))
 const viewer = ref<HTMLDialogElement | null>(null)
@@ -18,6 +19,7 @@ const activePhotoIndex = computed(() =>
   island.value?.photos.findIndex(photo => photo.id === activePhotoId.value) ?? -1
 )
 let carouselTimer: number | undefined
+let disposeDocumentClick: (() => void) | undefined
 
 function clearCarouselTimer() {
   if (carouselTimer !== undefined) {
@@ -45,11 +47,14 @@ function scheduleCarousel() {
 
 onMounted(() => {
   scheduleCarousel()
-  document.addEventListener('click', handleDocumentClick)
+  // The panel can mount while the island-selection click is still bubbling.
+  // Defer the global exit listener so that opening click cannot close it again.
+  disposeDocumentClick = installDeferredDocumentClick(handleDocumentClick)
 })
 onBeforeUnmount(() => {
   clearCarouselTimer()
-  document.removeEventListener('click', handleDocumentClick)
+  disposeDocumentClick?.()
+  disposeDocumentClick = undefined
 })
 
 watch(

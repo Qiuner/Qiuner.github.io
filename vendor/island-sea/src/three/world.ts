@@ -291,7 +291,7 @@ export class World {
     })
     this.navigation = new WorldNavigation({
       getSimTime: () => this.simTime,
-      clearControls: () => this.controls.clearKeys(),
+      clearControls: () => this.controls.clearMovement(),
       getShipState: () => this.ship,
       getIslandObject: (id) => this.islands.get(id),
       spawnUnlockRing: (x, z, sim, color) => this.rings.spawn(x, z, sim, color),
@@ -339,7 +339,7 @@ export class World {
   setPaused(p: boolean): void {
     if (this.paused === p) return
     this.paused = p
-    this.controls.clearKeys()
+    this.controls.clearMovement()
     if (p) {
       if (this.frameHandle !== null) {
         cancelAnimationFrame(this.frameHandle)
@@ -349,6 +349,10 @@ export class World {
     }
     this.lastClock = performance.now()
     this.startLoop()
+  }
+
+  setTouchMovement(throttle: number, steer: number, sprint = false): void {
+    this.controls.setTouchMovement(throttle, steer, sprint)
   }
 
   /** Hud 点击：平滑过渡到下一个时段（委托给 TimeOfDay） */
