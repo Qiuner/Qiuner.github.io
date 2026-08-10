@@ -6,6 +6,8 @@ import { createMobileBoostModel } from "../vendor/island-sea/src/three/mobile-bo
 import { Ship } from "../vendor/island-sea/src/three/ship";
 import { FlyingDutchman } from "../vendor/island-sea/src/three/flying-dutchman";
 import { FlyingDutchmanV2 } from "../vendor/island-sea/src/three/flying-dutchman-v2";
+import { AncientJunglePortal } from "../vendor/island-sea/src/three/ancient-jungle-portal";
+import { VoxelNetherPortal } from "../vendor/island-sea/src/three/voxel-nether-portal";
 import { hashString, mulberry32 } from "../vendor/island-sea/src/three/rng";
 
 type PreviewDisposer = () => void;
@@ -288,6 +290,44 @@ function attachFlyingDutchmanV2Preview(canvas: HTMLCanvasElement): void {
   });
 }
 
+function attachAncientJunglePortalPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 31;
+  runtime.camera.position.set(0, 2.4, 14.5);
+  runtime.camera.lookAt(0, 0.25, 0);
+  runtime.camera.updateProjectionMatrix();
+  const portal = new AncientJunglePortal();
+  portal.group.scale.setScalar(0.78);
+  portal.group.position.y = -0.15;
+  portal.group.rotation.y = -0.08;
+  runtime.subject.add(portal.group);
+  runtime.update = (time) => portal.update(time);
+  previews.push(runtime);
+  disposers.push(() => {
+    disposeObject(portal.group);
+    runtime.renderer.dispose();
+  });
+}
+
+function attachVoxelNetherPortalPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 31;
+  runtime.camera.position.set(0, 2.1, 13.4);
+  runtime.camera.lookAt(0, -0.1, 0);
+  runtime.camera.updateProjectionMatrix();
+  const portal = new VoxelNetherPortal();
+  portal.group.scale.setScalar(0.86);
+  portal.group.position.y = 0.05;
+  portal.group.rotation.y = -0.1;
+  runtime.subject.add(portal.group);
+  runtime.update = (time) => portal.update(time);
+  previews.push(runtime);
+  disposers.push(() => {
+    disposeObject(portal.group);
+    runtime.renderer.dispose();
+  });
+}
+
 function attachIslandPreview(
   canvas: HTMLCanvasElement,
   spec: IslandPreviewSpec,
@@ -488,6 +528,8 @@ document.querySelectorAll<HTMLCanvasElement>("[data-asset-preview]").forEach((ca
     if (preview === "ship") attachShipPreview(canvas);
     if (preview === "flying-dutchman") attachFlyingDutchmanPreview(canvas);
     if (preview === "flying-dutchman-v2") attachFlyingDutchmanV2Preview(canvas);
+    if (preview === "ancient-jungle-portal") attachAncientJunglePortalPreview(canvas);
+    if (preview === "voxel-nether-portal") attachVoxelNetherPortalPreview(canvas);
     if (preview === "forest-dome") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-10", name: "森林岛 · 圆丘", scale: 0.086, cameraY: 8.2, cameraZ: 11.9, lookAtY: 0.25, rotationY: -0.32 });
     if (preview === "forest-double") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-2", name: "森林岛 · 双丘" });
     if (preview === "forest-tiered") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-15", name: "森林岛 · 层叠", scale: 0.1, cameraY: 6.3, cameraZ: 10.6, lookAtY: 0.9, rotationY: -0.64 });
