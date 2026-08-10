@@ -6,6 +6,7 @@ import {
   installHostBridge,
   notifyFocusedIsland,
   notifyReady,
+  requestReturnToHost,
   requestProjectOpen,
 } from './host-bridge'
 import Hud from './components/Hud.vue'
@@ -53,6 +54,10 @@ watch(
   islandId => notifyFocusedIsland(islandId),
 )
 
+function enterCosmicGate() {
+  requestReturnToHost()
+}
+
 onBeforeUnmount(() => {
   disposeHostBridge?.()
   disposeHostBridge = null
@@ -67,6 +72,17 @@ onBeforeUnmount(() => {
       <IslandList v-if="store.mode !== 'landed'" />
       <Minimap v-if="store.mode !== 'landed'" />
       <MobileControls v-if="store.mode !== 'landed'" />
+      <button
+        v-if="store.mode !== 'landed'"
+        class="tidal-gate"
+        type="button"
+        aria-label="返回 Cosmic 世界"
+        @click="enterCosmicGate"
+      >
+        <span aria-hidden="true"></span>
+        <small>WORLD GATE</small>
+        <strong>返回 Cosmic</strong>
+      </button>
       <IslandPanel v-if="store.mode === 'landed'" />
       <div v-if="empty" class="empty-world">海面正在等待第一座岛</div>
     </template>

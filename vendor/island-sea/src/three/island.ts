@@ -1,18 +1,6 @@
 import * as THREE from 'three'
-import type { IslandDef } from '../data/islands'
-import { mulberry32, hashString, hash3 } from './rng'
-import { glowTexture } from './sprites'
 import { easeOutCubic } from './ease'
-import {
-  createBeacon,
-  createChestDisplay,
-  createFogSprites,
-  createLabel,
-  createPierLantern,
-  type IslandFogSprite,
-} from './island-overlays'
-import { ISLAND_PROPS, type PropUpdate } from './island-props'
-import { buildIslandGeometry } from './island-geometry'
+import { glowTexture } from './sprites'
 import {
   updateBeacon,
   updateChestDisplay,
@@ -25,6 +13,8 @@ import {
   type SmokeSource,
 } from './island-animation'
 import type { IslandStatus } from './island-types'
+import { createIslandModel, type IslandModel } from './island-model'
+import type { TrackedMat } from './island-model-common'
 
 // 程序化 Madbox 风小岛：同一主题也有多种轮廓（圆丘/双丘/三层蛋糕/蘑菇石柱/雪塔…），
 // 形态由确定性种子决定——同一座岛永远长一个样，但整片海没有两座重样的岛。
@@ -32,7 +22,6 @@ import type { IslandStatus } from './island-types'
 
 const GRAY = new THREE.Color('#7c8798')
 const GRAY_NIGHT = new THREE.Color('#38324e') // 夜里的迷雾岛剪影灰
-const NIGHT_TINT = new THREE.Color('#6a5aa8') // 紫夜滤镜：白天色 → 夜色的统一染色
 const _themed = new THREE.Color()
 const _gray = new THREE.Color()
 
@@ -44,55 +33,15 @@ const easeOutBack = (t: number) => {
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2)
 }
 
-function jitter(geo: THREE.BufferGeometry, amp: number, salt: number): void {
-  const pos = geo.attributes.position as THREE.BufferAttribute
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const y = pos.getY(i)
-    const z = pos.getZ(i)
-    // 按位置取哈希：共享/重合顶点位移一致，不撕面
-    const hx = hash3(Math.round(x * 7) + salt, Math.round(y * 7), Math.round(z * 7))
-    const hz = hash3(Math.round(x * 7), Math.round(y * 7) + salt, Math.round(z * 7))
-    const hy = hash3(Math.round(x * 7), Math.round(y * 7), Math.round(z * 7) + salt)
-    pos.setXYZ(i, x + (hx - 0.5) * amp, y + (hy - 0.5) * amp * 0.5, z + (hz - 0.5) * amp)
-  }
-  pos.needsUpdate = true
-  geo.computeVertexNormals()
-}
-
-/** 手绘 AO：按高度写灰度顶点色（山脚深、山顶亮），乘在材质色上，mood/夜染不受影响 */
-function applyGrad(mesh: THREE.Mesh, dark = 0.78, light = 1.12): void {
-  const geo = mesh.geometry
-  geo.computeBoundingBox()
-  const y0 = geo.boundingBox!.min.y
-  const y1 = geo.boundingBox!.max.y
-  const pos = geo.attributes.position as THREE.BufferAttribute
-  const col = new Float32Array(pos.count * 3)
-  for (let i = 0; i < pos.count; i++) {
-    const t = THREE.MathUtils.clamp((pos.getY(i) - y0) / Math.max(y1 - y0, 1e-4), 0, 1)
-    const v = dark + (light - dark) * (t * t * (3 - 2 * t))
-    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = v
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-  ;(mesh.material as THREE.MeshLambertMaterial).vertexColors = true
-}
-
-interface TrackedMat {
-  mat: THREE.MeshLambertMaterial
-  base: THREE.Color // 白天基色
-  nightBase: THREE.Color // 紫夜染色（由 base 推导）
-  baseEmissive: number
-}
-
 export class IslandObject {
   group = new THREE.Group()
-  def: IslandDef
-  radius: number
-  topY: number
+  def!: import('../data/islands').IslandDef
+  radius!: number
+  topY!: number
   private mats: TrackedMat[] = []
   private beacon!: THREE.Sprite
-  private beaconPhase: number
-  private fogSprites: IslandFogSprite[] = []
+  private beaconPhase!: number
+  private fogSprites: import('./island-overlays').IslandFogSprite[] = []
   private label!: THREE.Sprite
   private lanternHead!: THREE.Mesh
   private lanternGlow!: THREE.Sprite
@@ -115,103 +64,28 @@ export class IslandObject {
   // 地标与动态装饰
   private smoke: SmokeParticle[] = []
   private smokeSrc: SmokeSource[] = []
-  private propUpdate: PropUpdate | null = null // 选中地标的逐帧动画
+  private propUpdate: ((sim: number, nightK: number) => void) | null = null // 选中地标的逐帧动画
 
-  constructor(def: IslandDef) {
+  constructor(def: import('../data/islands').IslandDef) {
     this.def = def
-    const rng = mulberry32(hashString(def.id))
-    const salt = hashString(def.id) % 977
-    this.radius = (13 + rng() * 7) * 1.15 // 岛放大：~15–23 半径
-    this.beaconPhase = rng() * Math.PI * 2
-    const r = this.radius
-    this.group.position.set(def.position[0], 0, def.position[1])
-
-    // Lambert：最便宜的受光材质，扁平玩具感正好
-    const mk = (hex: string, emissiveHex = '#000000', emissiveIntensity = 0): THREE.MeshLambertMaterial => {
-      const mat = new THREE.MeshLambertMaterial({
-        color: hex,
-        flatShading: true,
-        emissive: emissiveHex,
-        emissiveIntensity,
-      })
-      const base = new THREE.Color(hex)
-      const nightBase = base.clone().lerp(NIGHT_TINT, 0.42).multiplyScalar(0.6)
-      this.mats.push({ mat, base, nightBase, baseEmissive: emissiveIntensity })
-      return mat
-    }
-
-    // ---- 圆润阔叶树 / 松树 ----
-    const GREENS = ['#4db35e', '#63c46c', '#83d47f']
-    const mkTree = (x: number, z: number, y: number, s: number): void => {
-      const autumn = rng() < 0.1
-      if (rng() < 0.65) {
-        // 阔叶树：树干 + 圆冠（Madbox 的西兰花树）
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.24 * s, 1.1 * s, 5), mk('#7a4f30'))
-        trunk.position.set(x, y + 0.55 * s, z)
-        const crownGeo = new THREE.IcosahedronGeometry(1.15 * s, 1)
-        jitter(crownGeo, 0.28 * s, salt + Math.round(x * 13) + Math.round(z * 7))
-        const crown = new THREE.Mesh(crownGeo, mk(autumn ? '#ffa94f' : GREENS[Math.floor(rng() * 3)]))
-        crown.position.set(x, y + (1.1 + 0.85) * s, z)
-        this.group.add(trunk, crown)
-      } else {
-        // 松树：双层锥
-        const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.95 * s, 1.9 * s, 6), mk(autumn ? '#f0964a' : '#3d9c5d'))
-        c1.position.set(x, y + 1.15 * s, z)
-        const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.65 * s, 1.4 * s, 6), mk(autumn ? '#ffab5e' : '#4fae68'))
-        c2.position.set(x, y + 2.1 * s, z)
-        this.group.add(c1, c2)
-      }
-    }
-
-    // 沙滩基座（所有形态共用：岛都泊在一圈沙洲上）
-    const baseGeo = new THREE.CylinderGeometry(r * 1.0, r * 1.3, 2.4, 12)
-    jitter(baseGeo, 1.4, salt)
-    const base = new THREE.Mesh(baseGeo, mk('#f4dca4'))
-    applyGrad(base, 0.8, 1.08)
-    base.position.y = 0.1
-    this.group.add(base)
-    // 湿沙水线：贴着水面一圈深色沙，把"岛泡在水里"的接触感做实
-    const wetGeo = new THREE.CylinderGeometry(r * 1.17, r * 1.26, 0.55, 12)
-    jitter(wetGeo, 0.9, salt + 11)
-    const wet = new THREE.Mesh(wetGeo, mk('#d2ab77'))
-    wet.position.y = 0.14
-    this.group.add(wet)
-
-    // ---- 形态档案（Madbox 式：轮廓各不相同）----
-    const topY = buildIslandGeometry({
-      def,
-      group: this.group,
-      radius: r,
-      salt,
-      rng,
-      mk,
-      mkTree,
-      jitter,
-      applyGrad,
-    })
-    this.topY = topY
-    const chestDisplay = createChestDisplay(this.group, this.def, this.radius, this.topY)
-    this.chestGroup = chestDisplay.chestGroup
-    this.chests = chestDisplay.chests
-    this.highlightRing = chestDisplay.highlightRing
-    this.decorate(rng, salt)
-    const lantern = createPierLantern(this.group, this.radius, rng)
-    this.lanternHead = lantern.lanternHead
-    this.lanternGlow = lantern.lanternGlow
-    this.beacon = createBeacon(this.group, topY)
-    const label = createLabel(this.group, `${def.builder} · ${def.name}`, topY)
-    this.label = label.label
-    this.labelW = label.aspect
-    this.fogSprites = createFogSprites(this.group, r, rng)
-
-    // 全体 Lambert 网格投影+受影（低多边形体积感的来源；发光 sprite 不参与）
-    this.group.traverse(o => {
-      const m = o as THREE.Mesh
-      if (m.isMesh && (m.material as THREE.Material).type === 'MeshLambertMaterial') {
-        m.castShadow = true
-        m.receiveShadow = true
-      }
-    })
+    const model: IslandModel = createIslandModel(def)
+    this.group = model.group
+    this.mats = model.mats
+    this.radius = model.radius
+    this.topY = model.topY
+    this.beacon = model.beacon
+    this.beaconPhase = model.beaconPhase
+    this.fogSprites = model.fogSprites
+    this.label = model.label
+    this.labelW = model.labelW
+    this.lanternHead = model.lanternHead
+    this.lanternGlow = model.lanternGlow
+    this.chests = model.chests
+    this.chestGroup = model.chestGroup
+    this.highlightRing = model.highlightRing
+    this.smoke = model.smoke
+    this.smokeSrc = model.smokeSrc
+    this.propUpdate = model.propUpdate
 
     // 迷雾岛预置"沉底+灰化"静息态：离屏门控可能从未 update 过它，
     // 否则会以满色亮岛、未下沉、还带泡沫环的样子闯入画面（超宽视口下可见）。
@@ -264,30 +138,6 @@ export class IslandObject {
   /** 靠近时高亮这座岛（提示可登岛） */
   setHighlight(v: boolean): void {
     this.highlighted = v
-  }
-
-  /** 地标与动态装饰：火山冒烟 + 按种子在滩上放一个地标（灯塔/风车/篝火/旗帜） */
-  private decorate(rng: () => number, salt: number): void {
-    if (this.def.projects.length === 0) return // 迷雾岛（未开发）不加装饰
-    const r = this.radius
-    if (this.def.theme === 'volcano') {
-      this.smokeSrc.push({ x: 0, y: this.topY + 0.5, z: 0, every: 0.55, next: 0, color: '#5b5b66' })
-    }
-    // 按种子从注册表选一个地标，搭在滩上
-    const ang = rng() * Math.PI * 2
-    const px = Math.cos(ang) * r * 0.82
-    const pz = Math.sin(ang) * r * 0.82
-    const g = new THREE.Group()
-    g.position.set(px, 1.7, pz)
-    this.group.add(g)
-    const prop = ISLAND_PROPS[salt % ISLAND_PROPS.length]
-    this.propUpdate = prop(g, {
-      ang,
-      rng,
-      px,
-      pz,
-      addSmoke: (x, y, z, every, color) => this.smokeSrc.push({ x, y, z, every, next: 0, color }),
-    })
   }
 
   update(sim: number, dt: number, status: IslandStatus, suppressLabel = false, nightK = 0): void {

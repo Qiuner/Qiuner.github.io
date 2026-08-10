@@ -19,10 +19,11 @@ export function notifyReady(): void {
 }
 
 export function requestReturnToHost(): void {
-  postToHost({
+  const delivered = postToHost({
     protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
     type: 'archipelago.request-return',
   })
+  if (!delivered) window.location.href = new URL('../', window.location.href).href
 }
 
 export function requestProjectOpen(

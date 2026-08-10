@@ -1,0 +1,286 @@
+---
+import "../styles.css";
+
+const previewAssets = [
+  {
+    id: "ship",
+    title: "探险小帆船",
+    world: "Archipelago",
+    file: "vendor/island-sea/src/three/ship.ts",
+    tags: ["独立主资产", "程序化建模", "船体/帆/灯/尾迹"],
+    views: "1,220",
+    likes: "253",
+    saves: "36",
+    note: "主角船本体集中在 Ship 类里，尾迹作为 wake group 暴露给世界场景挂载。",
+  },
+  {
+    id: "flying-dutchman",
+    title: "幽灵荷兰人号",
+    world: "Archipelago / Mythic",
+    file: "vendor/island-sea/src/three/flying-dutchman.ts",
+    tags: ["独立数字资产", "双桅破帆", "幽灵光效"],
+    views: "624",
+    likes: "187",
+    saves: "23",
+    note: "沿用海岛世界的低多边形语言，以腐蚀船壳、外露肋骨和不规则索具塑造传说中的幽灵船。",
+  },
+  {
+    id: "flying-dutchman-v2",
+    title: "幽灵荷兰人号 · 深渊版",
+    world: "Archipelago / Mythic",
+    file: "vendor/island-sea/src/three/flying-dutchman-v2.ts",
+    tags: ["独立数字资产", "腐木残骸", "深海诅咒"],
+    note: "保留 V1 作为对照，V2 用错位船板、多片破帆、船尾楼、炮口、吊笼、锚链和海藻重建幽灵船剪影。",
+  },
+  {
+    id: "forest-dome",
+    title: "森林岛 · 圆丘",
+    world: "Archipelago",
+    file: "vendor/island-sea/src/three/island.ts + island-geometry.ts",
+    tags: ["真实岛型", "森林分支", "圆丘轮廓"],
+    views: "559",
+    likes: "143",
+    saves: "22",
+    note: "真实 IslandObject 生成的圆丘森林岛，seed 固定命中 forest 的 dome 分支。",
+  },
+  {
+    id: "forest-double",
+    title: "森林岛 · 双丘",
+    world: "Archipelago",
+    file: "vendor/island-sea/src/three/island.ts + island-geometry.ts",
+    tags: ["真实岛型", "森林分支", "双丘轮廓"],
+    views: "418",
+    likes: "96",
+    saves: "18",
+    note: "真实 IslandObject 生成的双丘森林岛，两个半丘共享沙洲和树木生成逻辑。",
+  },
+  {
+    id: "forest-tiered",
+    title: "森林岛 · 层叠",
+    world: "Archipelago",
+    file: "vendor/island-sea/src/three/island.ts + island-geometry.ts",
+    tags: ["真实岛型", "森林分支", "层叠岩台"],
+    views: "392",
+    likes: "88",
+    saves: "17",
+    note: "真实 IslandObject 生成的层叠森林岛，属于 buildIslandGeometry 的多层岩台分支。",
+  },
+  {
+    id: "forest-pillar",
+    title: "森林岛 · 峰柱",
+    world: "Archipelago",
+    file: "vendor/island-sea/src/three/island.ts + island-geometry.ts",
+    tags: ["真实岛型", "森林分支", "高台柱岛"],
+    views: "376",
+    likes: "82",
+    saves: "15",
+    note: "真实 IslandObject 生成的峰柱森林岛，对应你截图里那种顶部平台、下方柱体的岛型。",
+  },
+  {
+    id: "volcano-island",
+    title: "火山岛",
+    world: "Archipelago",
+    file: "vendor/island-sea/src/three/island-geometry.ts",
+    tags: ["地形变体", "烟雾源", "发光熔岩"],
+    views: "332",
+    likes: "83",
+    saves: "16",
+    note: "真实 IslandObject 生成的火山岛，火山锥、熔岩条、烟源和周边岩块来自 volcano 分支。",
+  },
+  {
+    id: "snow-spire",
+    title: "雪峰岛 · 尖塔",
+    world: "Archipelago",
+    file: "vendor/island-sea/src/three/island-geometry.ts",
+    tags: ["真实岛型", "雪峰分支", "冰晶尖塔"],
+    views: "64",
+    likes: "14",
+    saves: "6",
+    note: "真实 IslandObject 生成的尖塔雪峰岛，复用同一套岛屿覆盖层和动画系统。",
+  },
+  {
+    id: "landmark-lighthouse",
+    title: "灯塔",
+    world: "Archipelago 地标",
+    file: "vendor/island-sea/src/three/island-props.ts",
+    tags: ["岛屿地标", "引航塔", "夜间发光"],
+    views: "91",
+    likes: "18",
+    saves: "4",
+    note: "岛屿公共地标之一，带塔身、灯室和扇形灯束，适合放在高崖或海岬边缘。",
+  },
+  {
+    id: "landmark-windmill",
+    title: "风车",
+    world: "Archipelago 地标",
+    file: "vendor/island-sea/src/three/island-props.ts",
+    tags: ["岛屿地标", "风能建筑", "旋转叶片"],
+    views: "74",
+    likes: "12",
+    saves: "3",
+    note: "岛屿公共地标之一，圆筒塔身和四叶风轮构成强识别轮廓，远景也容易认出来。",
+  },
+  {
+    id: "landmark-campfire",
+    title: "篝火",
+    world: "Archipelago 地标",
+    file: "vendor/island-sea/src/three/island-props.ts",
+    tags: ["岛屿地标", "营地核心", "火光动画"],
+    views: "68",
+    likes: "10",
+    saves: "2",
+    note: "岛屿公共地标之一，由柴堆、火焰和光晕组成，常出现在营地或观景点附近。",
+  },
+  {
+    id: "landmark-flag",
+    title: "旗帜",
+    world: "Archipelago 地标",
+    file: "vendor/island-sea/src/three/island-props.ts",
+    tags: ["岛屿地标", "路标", "飘动布旗"],
+    views: "62",
+    likes: "9",
+    saves: "2",
+    note: "岛屿公共地标之一，细长旗杆配布旗，适合作为岛屿位置标识或探索终点。",
+  },
+  {
+    id: "boost",
+    title: "移动端加速按钮",
+    world: "Archipelago UI",
+    file: "vendor/island-sea/src/three/mobile-boost-model.ts",
+    tags: ["独立小模型", "UI 资产", "单 canvas 渲染"],
+    views: "12",
+    likes: "3",
+    saves: "0",
+    note: "这是为移动端按钮单独做的 Three 小模型，和主海面 world 分开渲染。",
+  },
+];
+
+const assetMap = [
+  {
+    group: "Archipelago 角色与地标",
+    items: [
+      ["小船", "vendor/island-sea/src/three/ship.ts", "Ship 类是独立主文件；船的运动参数在 ship-config.ts，水花尾迹在 shipfx.ts。"],
+      ["幽灵荷兰人号", "vendor/island-sea/src/three/flying-dutchman.ts", "独立展示资产；双桅破帆、船体残骸和幽灵灯动画集中在 FlyingDutchman。"],
+      ["幽灵荷兰人号 V2", "vendor/island-sea/src/three/flying-dutchman-v2.ts", "深渊版独立资产；以腐木结构、多层破帆、甲板道具和海生附着物强化阴森感。"],
+      ["岛屿", "vendor/island-sea/src/three/island.ts", "IslandObject 是岛的运行时对象；资产墙现在也直接使用真实 IslandObject。"],
+      ["岛屿模型", "vendor/island-sea/src/three/island-model.ts", "模型创建 seam：生成真实岛屿 group、材质、宝箱、灯笼、烟源和动画挂点。"],
+      ["岛屿公共部分", "vendor/island-sea/src/three/island-model-common.ts", "沙洲基座、材质追踪、树木工厂、jitter 和手绘 AO 在这里复用。"],
+      ["岛屿地形", "vendor/island-sea/src/three/island-geometry.ts", "森林里还有圆丘、双丘、层叠、峰柱等 seed 分支；火山和雪峰也按 theme/seed 生成。"],
+      ["岛屿覆盖层", "vendor/island-sea/src/three/island-overlays.ts", "灯笼、名字标签、迷雾、作品宝箱和高亮环在这里创建。"],
+      ["岛屿地标", "vendor/island-sea/src/three/island-props.ts", "灯塔、风车、篝火、旗帜这 4 种小地标都在注册表里，资产墙会逐个展示。"],
+      ["海洋生物", "vendor/island-sea/src/three/creatures.ts", "海鸥、海豚、鲸和鱼群集中在 CreatureManager。"],
+    ],
+  },
+  {
+    group: "Archipelago 环境与效果",
+    items: [
+      ["海面", "vendor/island-sea/src/three/ocean.ts", "createOcean 生成整张 shader 海面，浅滩和拍岸浪也在同一个材质里。"],
+      ["天空", "vendor/island-sea/src/three/sky.ts", "createSky 生成全屏 shader 天空。"],
+      ["夜间魔法", "vendor/island-sea/src/three/nightmagic.ts", "萤火、浮游光和水母是独立的环境效果工厂。"],
+      ["精灵贴图", "vendor/island-sea/src/three/sprites.ts", "光晕、雾、环和文字标签都用 canvas 动态生成纹理。"],
+      ["后期", "vendor/island-sea/src/three/postfx.ts", "Bloom、OutputPass 和调色管线集中在 PostFX。"],
+    ],
+  },
+  {
+    group: "Cosmic World",
+    items: [
+      ["宇宙场景资产", "src/worlds/cosmic/world.ts", "目前 Cosmic 的站点、轨道、门户、媒体面板等都集中在同一个 world.ts 内构建。"],
+      ["世界配置", "src/worlds/cosmic/binding.ts + manifest.ts", "绑定和清单分离；视觉模型本身还没有拆成独立资产模块。"],
+    ],
+  },
+];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Qiuner 站点 Three.js 资产图谱。" />
+    <meta name="theme-color" content="#05070a" />
+    <title>3D Assets · Qiuner</title>
+    <link rel="icon" href="/assets/avatar.png" />
+  </head>
+  <body class="asset-page">
+    <header class="asset-header">
+      <a class="brand" href="/" aria-label="返回首页">
+        <span class="brand-mark">Q</span>
+        <span class="brand-name">资产社区</span>
+      </a>
+    </header>
+
+    <main class="asset-main">
+      <section class="asset-toolbar" aria-label="资产筛选">
+        <div class="asset-filter-bar" aria-label="资产筛选">
+          <button type="button" aria-pressed="true">全部资产</button>
+          <button type="button">船只</button>
+          <button type="button">岛屿</button>
+          <button type="button">地标</button>
+          <button type="button">界面组件</button>
+        </div>
+      </section>
+
+      <section
+        class="asset-preview-grid"
+        id="preview"
+        aria-label="3D 资产预览"
+        data-asset-gallery
+        tabindex="0"
+      >
+        {previewAssets.map((asset, index) => (
+          <article class="asset-card">
+            <button
+              class="asset-open"
+              type="button"
+              data-asset-open={asset.id}
+              aria-label={`查看 ${asset.title} 的资产说明`}
+            >
+              <span class="asset-kind" aria-hidden="true">●</span>
+              <canvas data-asset-preview={asset.id} aria-label={`${asset.title} 3D 预览`}></canvas>
+              <span class="asset-bottom">
+                <strong>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  {asset.title}
+                </strong>
+              </span>
+            </button>
+            <div class="asset-detail-source" id={`asset-detail-${asset.id}`} hidden>
+              <p data-detail-world>{asset.world}</p>
+              <h2>{asset.title}</h2>
+              <p>{asset.note}</p>
+              <code>{asset.file}</code>
+              <div>
+                {asset.tags.map((tag) => <span>{tag}</span>)}
+              </div>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <dialog class="asset-detail-dialog" data-asset-dialog aria-label="3D 资产详情">
+        <button class="asset-dialog-close" type="button" data-asset-close aria-label="关闭详情">×</button>
+        <div class="asset-dialog-preview" data-asset-dialog-preview></div>
+        <div class="asset-dialog-copy" data-asset-dialog-copy></div>
+        <section class="asset-dialog-map" aria-labelledby="asset-map-title">
+          <h3 id="asset-map-title">资产文件归属</h3>
+          {assetMap.map((group) => (
+            <details>
+              <summary>{group.group}</summary>
+              <div>
+                {group.items.map(([name, file, detail]) => (
+                  <article>
+                    <strong>{name}</strong>
+                    <code>{file}</code>
+                    <p>{detail}</p>
+                  </article>
+                ))}
+              </div>
+            </details>
+          ))}
+        </section>
+      </dialog>
+    </main>
+
+    <script src="../asset-gallery.ts"></script>
+  </body>
+</html>

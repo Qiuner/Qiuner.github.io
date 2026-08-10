@@ -210,6 +210,349 @@ html[data-world="archipelago"] .portal-trigger {
   justify-self: end;
   padding: 9px 12px;
 }
+.asset-page {
+  background: #070707;
+  color: #f3f3f3;
+}
+.asset-header {
+  height: 58px;
+  padding: 0 28px;
+  background: #080808f2;
+  border-bottom: 1px solid #1c1c1c;
+  grid-template-columns: auto;
+  gap: 28px;
+}
+.asset-header .brand {
+  font-size: 23px;
+  letter-spacing: 0;
+}
+.asset-header .brand-mark {
+  display: none;
+}
+.asset-header .brand-name {
+  display: inline;
+}
+.asset-header nav {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 24px;
+}
+.asset-header nav a {
+  color: #888;
+}
+.asset-header nav a[aria-current="page"] {
+  background: #1b2612;
+  color: #9edf43;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.asset-main {
+  width: auto;
+  padding: 78px 28px 56px;
+}
+.asset-toolbar {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.asset-toolbar h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1;
+}
+.asset-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.asset-filter-bar button,
+.asset-search button {
+  border: 0;
+  background: transparent;
+  color: #878787;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.asset-filter-bar button[aria-pressed="true"],
+.asset-search button {
+  background: #1b2612;
+  color: #9edf43;
+  border-radius: 8px;
+  padding: 7px 14px;
+}
+.asset-search {
+  width: min(348px, 28vw);
+  height: 40px;
+  border: 1px solid #282828;
+  border-radius: 12px;
+  background: #151515;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  overflow: hidden;
+}
+.asset-search span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.asset-search input {
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #bfbfbf;
+  padding: 0 14px;
+  font: inherit;
+}
+.asset-search button {
+  margin-right: 4px;
+}
+.asset-preview-grid {
+  --asset-card-width: clamp(210px, 18vw, 310px);
+  --asset-card-height: clamp(310px, 43vh, 470px);
+  height: min(620px, calc(100vh - 190px));
+  margin: 0;
+  border: 1px solid #252525;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 24%, #ffffff12 0, transparent 26%),
+    linear-gradient(180deg, #101010 0%, #080808 100%);
+  cursor: grab;
+  overflow: hidden;
+  perspective: 1100px;
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+}
+.asset-preview-grid:active {
+  cursor: grabbing;
+}
+.asset-preview-grid:focus-visible {
+  outline: 2px solid #9edf43;
+  outline-offset: 4px;
+}
+.asset-preview-grid:before,
+.asset-preview-grid:after {
+  content: "";
+  z-index: 5;
+  pointer-events: none;
+  width: 18%;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.asset-preview-grid:before {
+  left: 0;
+  background: linear-gradient(90deg, #080808 0%, transparent 100%);
+}
+.asset-preview-grid:after {
+  right: 0;
+  background: linear-gradient(270deg, #080808 0%, transparent 100%);
+}
+.asset-card {
+  width: var(--asset-card-width);
+  height: var(--asset-card-height);
+  min-height: auto;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+  display: block;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  transform-style: preserve-3d;
+  transition:
+    opacity 0.22s ease,
+    filter 0.22s ease;
+  will-change: transform, opacity, filter;
+}
+.asset-open {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  border: 1px solid #202020;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1f1f1f 0%, #121212 100%);
+  color: inherit;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+  box-shadow: 0 26px 80px #0009;
+  transform: translateZ(0);
+}
+.asset-open:focus-visible {
+  outline: 2px solid #9edf43;
+  outline-offset: 3px;
+}
+.asset-open:after {
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 58%, #0b0b0bf2 100%);
+  position: absolute;
+  inset: 0;
+}
+.asset-open canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.asset-kind {
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  background: #2b2f25;
+  color: #8db841;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+.asset-bottom {
+  z-index: 2;
+  min-height: 58px;
+  padding: 0 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.asset-bottom strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 13px;
+}
+.asset-bottom strong span {
+  color: #9edf43;
+  margin-right: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.asset-detail-source {
+  display: none;
+}
+.asset-detail-dialog {
+  width: min(520px, calc(100vw - 28px));
+  max-height: min(760px, calc(100vh - 28px));
+  border: 1px solid #303030;
+  border-radius: 16px;
+  background: #121212;
+  color: #f3f3f3;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 30px 90px #000;
+}
+.asset-detail-dialog::backdrop {
+  background: #000000bf;
+  backdrop-filter: blur(8px);
+}
+.asset-dialog-close {
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #333;
+  border-radius: 999px;
+  background: #191919;
+  color: #f3f3f3;
+  font-size: 22px;
+  line-height: 1;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  cursor: pointer;
+}
+.asset-dialog-preview {
+  height: 220px;
+  background: radial-gradient(circle at center, #242424 0, #111 68%);
+}
+.asset-dialog-copy {
+  padding: 22px 24px 8px;
+  display: grid;
+  gap: 12px;
+}
+.asset-dialog-copy p:first-child {
+  color: #9edf43;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+.asset-dialog-copy h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.asset-dialog-copy p {
+  color: #aaa;
+  margin: 0;
+}
+.asset-dialog-copy code {
+  color: #9edcf6;
+  font-size: 12px;
+  white-space: normal;
+  word-break: break-word;
+}
+.asset-dialog-copy div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.asset-dialog-copy span {
+  border: 1px solid #333;
+  border-radius: 999px;
+  color: #ddd;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.asset-dialog-map {
+  padding: 10px 24px 24px;
+}
+.asset-dialog-map h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.asset-dialog-map details {
+  border-top: 1px solid #282828;
+  padding: 10px 0;
+}
+.asset-dialog-map summary {
+  color: #ddd;
+  cursor: pointer;
+  font-weight: 800;
+}
+.asset-dialog-map article {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0 0;
+}
+.asset-dialog-map strong {
+  font-size: 13px;
+}
+.asset-dialog-map code {
+  color: #9edcf6;
+  font-size: 11px;
+  white-space: normal;
+  word-break: break-word;
+}
+.asset-dialog-map p {
+  color: #909090;
+  margin: 0;
+  font-size: 13px;
+}
 .route-rail {
   z-index: 90;
   backdrop-filter: blur(10px);
@@ -976,6 +1319,48 @@ h1 span {
   }
   .github-link {
     padding: 7px;
+  }
+  .asset-main {
+    width: auto;
+    padding: 78px 12px 42px;
+  }
+  .asset-toolbar {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .asset-filter-bar {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .asset-preview-grid {
+    --asset-card-width: clamp(190px, 70vw, 260px);
+    --asset-card-height: clamp(300px, 56vh, 420px);
+    height: min(560px, calc(100vh - 230px));
+    min-height: 390px;
+  }
+  .asset-card,
+  .asset-card:nth-child(1),
+  .asset-card:nth-child(2),
+  .asset-card:nth-child(3),
+  .asset-card:nth-child(4),
+  .asset-card:nth-child(5),
+  .asset-card:nth-child(6) {
+    min-height: auto;
+  }
+  .asset-open canvas {
+    height: 100%;
+  }
+  .asset-header {
+    padding: 0 14px;
+    gap: 12px;
+  }
+  .asset-header nav {
+    justify-self: end;
+    gap: 10px;
+    overflow-x: auto;
+  }
+  .asset-header nav a {
+    white-space: nowrap;
   }
   .route-rail {
     border: 1px solid var(--line);
