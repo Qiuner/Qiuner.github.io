@@ -12,6 +12,12 @@ import { AncientJunglePortal } from "../vendor/island-sea/src/three/ancient-jung
 import { VoxelNetherPortal } from "../vendor/island-sea/src/three/voxel-nether-portal";
 import { TidepoolArenaPortal } from "../vendor/island-sea/src/three/tidepool-arena-portal";
 import { KameIslandScene } from "../vendor/island-sea/src/three/kame-island-scene";
+import { ArchipelagoMaelstrom } from "../vendor/island-sea/src/three/archipelago-maelstrom";
+import { ArchipelagoMaelstromV2 } from "../vendor/island-sea/src/three/archipelago-maelstrom-v2";
+import { CharybdisWhirlpool } from "../vendor/island-sea/src/three/charybdis-whirlpool";
+import { BabelTower } from "../vendor/island-sea/src/three/babel-tower";
+import { NoahsArk } from "../vendor/island-sea/src/three/noahs-ark";
+import { DAY } from "../vendor/island-sea/src/three/themes";
 import { hashString, mulberry32 } from "../vendor/island-sea/src/three/rng";
 
 type PreviewDisposer = () => void;
@@ -372,6 +378,113 @@ function attachKameIslandPreview(canvas: HTMLCanvasElement): void {
   });
 }
 
+function attachArchipelagoMaelstromPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 30;
+  runtime.camera.position.set(9.4, 12.2, 17.2);
+  runtime.camera.lookAt(0, -1.05, 0);
+  runtime.camera.updateProjectionMatrix();
+  const maelstrom = new ArchipelagoMaelstrom();
+  maelstrom.group.scale.setScalar(0.42);
+  maelstrom.group.position.y = -1.1;
+  runtime.subject.add(maelstrom.group);
+  runtime.update = (time) => {
+    maelstrom.update(time, DAY, 0);
+    runtime.subject.rotation.y = -0.18 + Math.sin(time * 0.24) * 0.04;
+  };
+  previews.push(runtime);
+  disposers.push(() => {
+    disposeObject(maelstrom.group);
+    runtime.renderer.dispose();
+  });
+}
+
+function attachArchipelagoMaelstromV2Preview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 30;
+  runtime.camera.position.set(10.7, 11.1, 17.3);
+  runtime.camera.lookAt(0, 2.15, 0);
+  runtime.camera.updateProjectionMatrix();
+  const maelstrom = new ArchipelagoMaelstromV2();
+  maelstrom.group.scale.setScalar(0.43);
+  maelstrom.group.position.y = -1.05;
+  runtime.subject.add(maelstrom.group);
+  runtime.update = (time) => {
+    maelstrom.update(time, DAY, 0);
+    runtime.subject.rotation.y = -0.2 + Math.sin(time * 0.22) * 0.045;
+  };
+  previews.push(runtime);
+  disposers.push(() => {
+    maelstrom.dispose();
+    disposeObject(maelstrom.group);
+    runtime.renderer.dispose();
+  });
+}
+
+function attachCharybdisWhirlpoolPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 29;
+  runtime.camera.position.set(5.4, 16.8, 10.6);
+  runtime.camera.lookAt(0, -0.55, 0);
+  runtime.camera.updateProjectionMatrix();
+  const charybdis = new CharybdisWhirlpool();
+  charybdis.group.scale.setScalar(0.5);
+  charybdis.group.position.y = -0.4;
+  runtime.subject.add(charybdis.group);
+  runtime.update = (time) => {
+    charybdis.update(time);
+    runtime.subject.rotation.y = -0.25 + Math.sin(time * 0.2) * 0.045;
+  };
+  previews.push(runtime);
+  disposers.push(() => {
+    charybdis.dispose();
+    disposeObject(charybdis.group);
+    runtime.renderer.dispose();
+  });
+}
+
+function attachBabelTowerPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 26;
+  runtime.camera.position.set(12.8, 12.2, 22.6);
+  runtime.camera.lookAt(0, 9.1, 0);
+  runtime.camera.updateProjectionMatrix();
+  const tower = new BabelTower();
+  tower.group.scale.setScalar(0.56);
+  tower.group.position.y = 3.65;
+  runtime.subject.add(tower.group);
+  runtime.update = (time) => {
+    tower.update(time);
+    runtime.subject.rotation.y = -0.38 + Math.sin(time * 0.22) * 0.08;
+  };
+  previews.push(runtime);
+  disposers.push(() => {
+    disposeObject(tower.group);
+    runtime.renderer.dispose();
+  });
+}
+
+function attachNoahsArkPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 31;
+  runtime.camera.position.set(9.5, 8.1, 20.5);
+  runtime.camera.lookAt(0, 3.25, 0);
+  runtime.camera.updateProjectionMatrix();
+  const ark = new NoahsArk();
+  ark.group.scale.setScalar(0.66);
+  ark.group.position.y = -0.5;
+  runtime.subject.add(ark.group);
+  runtime.update = (time) => {
+    ark.update(time);
+    runtime.subject.rotation.y = -0.08 + Math.sin(time * 0.18) * 0.055;
+  };
+  previews.push(runtime);
+  disposers.push(() => {
+    disposeObject(ark.group);
+    runtime.renderer.dispose();
+  });
+}
+
 function attachIslandPreview(
   canvas: HTMLCanvasElement,
   spec: IslandPreviewSpec,
@@ -583,6 +696,11 @@ function attachPreviewForCanvas(canvas: HTMLCanvasElement): void {
     if (preview === "voxel-nether-portal") attachVoxelNetherPortalPreview(canvas);
     if (preview === "tidepool-arena-portal") attachTidepoolArenaPortalPreview(canvas);
     if (preview === "kame-island-scene") attachKameIslandPreview(canvas);
+    if (preview === "archipelago-maelstrom") attachArchipelagoMaelstromPreview(canvas);
+    if (preview === "archipelago-maelstrom-v2") attachArchipelagoMaelstromV2Preview(canvas);
+    if (preview === "charybdis-whirlpool") attachCharybdisWhirlpoolPreview(canvas);
+    if (preview === "babel-tower") attachBabelTowerPreview(canvas);
+    if (preview === "noahs-ark") attachNoahsArkPreview(canvas);
     if (preview === "forest-dome") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-10", name: "森林岛 · 圆丘", scale: 0.086, cameraY: 8.2, cameraZ: 11.9, lookAtY: 0.25, rotationY: -0.32 });
     if (preview === "forest-double") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-2", name: "森林岛 · 双丘" });
     if (preview === "forest-tiered") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-15", name: "森林岛 · 层叠", scale: 0.1, cameraY: 6.3, cameraZ: 10.6, lookAtY: 0.9, rotationY: -0.64 });

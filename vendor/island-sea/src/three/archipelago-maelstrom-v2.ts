@@ -1,0 +1,255 @@
+// 大漩涡奥术版：在原版海洋漏斗上叠加紫蓝能量、闪电与悬浮岩群。
+// 它是独立展示资产，不接管原版的大漩涡捕获、导航或 World 生命周期。
+import * as THREE from 'three'
+import { ArchipelagoMaelstrom } from './archipelago-maelstrom'
+import { glowTexture } from './sprites'
+import type { ThemeVals } from './themes'
+
+interface FloatingRock {
+  group: THREE.Group
+  radius: number
+  baseY: number
+  angle: number
+  speed: number
+  phase: number
+}
+
+interface LightningBolt {
+  mesh: THREE.Mesh
+  phase: number
+}
+
+function createJaggedCurve(start: THREE.Vector3, end: THREE.Vector3, phase: number): THREE.CatmullRomCurve3 {
+  const points: THREE.Vector3[] = []
+  const tangent = new THREE.Vector3().subVectors(end, start)
+  const side = new THREE.Vector3(-tangent.z, .15, tangent.x).normalize()
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8
+    const offset = i === 0 || i === 8 ? 0 : Math.sin(i * 5.17 + phase) * (.16 + Math.sin(t * Math.PI) * .22)
+    points.push(new THREE.Vector3().lerpVectors(start, end, t).addScaledVector(side, offset))
+  }
+  return new THREE.CatmullRomCurve3(points)
+}
+
+export class ArchipelagoMaelstromV2 {
+  readonly group = new THREE.Group()
+  private readonly base = new ArchipelagoMaelstrom()
+  private readonly arcaneCore = new THREE.Group()
+  private readonly arcaneMaterials: THREE.MeshBasicMaterial[] = []
+  private readonly lightning: LightningBolt[] = []
+  private readonly floatingRocks: FloatingRock[] = []
+  private readonly runeRing = new THREE.Group()
+  private readonly particles: THREE.Points
+  private readonly coreGlow: THREE.Sprite
+  private readonly arcaneLight: THREE.PointLight
+
+  constructor() {
+    this.group.name = 'ArchipelagoMaelstromV2'
+    this.base.group.name = 'ArchipelagoMaelstromBase'
+    this.recolorBaseEnergy()
+    this.group.add(this.base.group)
+
+    const violet = new THREE.MeshBasicMaterial({ color: '#7758ff', transparent: true, opacity: .88, blending: THREE.AdditiveBlending, depthWrite: false })
+    const blue = new THREE.MeshBasicMaterial({ color: '#45a7ff', transparent: true, opacity: .72, blending: THREE.AdditiveBlending, depthWrite: false })
+    const pale = new THREE.MeshBasicMaterial({ color: '#d3c6ff', transparent: true, opacity: .82, blending: THREE.AdditiveBlending, depthWrite: false })
+    this.arcaneMaterials.push(violet, blue, pale)
+
+    // 三股不同方向的奥术流互相穿插，避免中心能量只表现成一根笔直光柱。
+    for (let i = 0; i < 5; i++) {
+      const points: THREE.Vector3[] = []
+      for (let step = 0; step < 18; step++) {
+        const t = step / 17
+        const angle = i * 1.27 + t * (Math.PI * 2.2 + i * .34)
+        const radius = .18 + Math.sin(t * Math.PI) * (1.05 + i % 2 * .36)
+        points.push(new THREE.Vector3(
+          Math.cos(angle) * radius,
+          -.15 + t * (6.4 + i % 3 * .7),
+          Math.sin(angle) * radius,
+        ))
+      }
+      const stream = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 38, .045 + i % 3 * .018, 5, false),
+        this.arcaneMaterials[i % this.arcaneMaterials.length],
+      )
+      stream.userData.speed = i % 2 ? -.55 - i * .035 : .46 + i * .04
+      stream.userData.phase = i * 1.3
+      this.arcaneCore.add(stream)
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(.72 + i * .36, .035 + i * .008, 5, 54, Math.PI * (1.25 + i % 2 * .28)),
+        this.arcaneMaterials[(i + 1) % this.arcaneMaterials.length],
+      )
+      ring.rotation.x = Math.PI / 2 + (i % 2 ? .18 : -.12)
+      ring.rotation.z = i * 1.37
+      ring.position.y = .2 + i * 1.28
+      ring.userData.baseScale = 1 + i * .06
+      this.arcaneCore.add(ring)
+    }
+
+    this.coreGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture('#7658ff'),
+      color: '#a98cff',
+      transparent: true,
+      opacity: .28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }))
+    this.coreGlow.position.set(0, 3.05, 0)
+    this.coreGlow.scale.set(2.4, 8.8, 1)
+    this.arcaneCore.add(this.coreGlow)
+    this.group.add(this.arcaneCore)
+
+    const rockMaterial = new THREE.MeshLambertMaterial({ color: '#263039', flatShading: true })
+    const rockEdgeMaterial = new THREE.MeshLambertMaterial({ color: '#46505e', flatShading: true })
+    const crackMaterial = new THREE.MeshBasicMaterial({ color: '#8f72ff', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false })
+    const rockGlowTexture = glowTexture('#7257ff')
+    for (let i = 0; i < 16; i++) {
+      const rockGroup = new THREE.Group()
+      const size = .22 + i % 5 * .09
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), i % 3 ? rockMaterial : rockEdgeMaterial)
+      rock.scale.set(1 + i % 2 * .7, .85 + i % 4 * .18, .8 + i % 3 * .22)
+      rock.rotation.set(i * .41, i * .67, i * .23)
+      rockGroup.add(rock)
+      if (i % 2 === 0) {
+        const crack = new THREE.Mesh(new THREE.BoxGeometry(size * 1.65, .025, .018), crackMaterial)
+        crack.position.set(0, size * .26, size * .62)
+        crack.rotation.z = (i % 3 - 1) * .45
+        rockGroup.add(crack)
+      }
+      if (i % 3 === 0) {
+        const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: rockGlowTexture, color: '#8d74ff', transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false }))
+        glow.position.y = -size * .65
+        glow.scale.set(size * 2.8, size * 1.9, 1)
+        rockGroup.add(glow)
+      }
+      const radius = 1.35 + i % 6 * .42
+      const angle = i * 2.399
+      const baseY = 1.1 + i % 7 * .73
+      rockGroup.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius)
+      this.floatingRocks.push({ group: rockGroup, radius, baseY, angle, speed: .12 + i % 4 * .026, phase: i * .73 })
+      this.group.add(rockGroup)
+    }
+
+    // 两组闪电分别连接外圈岩壁与能量柱，轮流闪现，形成雷暴而不是常亮霓虹线。
+    for (let i = 0; i < 9; i++) {
+      const angle = i / 9 * Math.PI * 2 + .25
+      const start = new THREE.Vector3(Math.cos(angle) * (i % 2 ? .5 : 1.05), .6 + i % 4 * 1.15, Math.sin(angle) * (i % 2 ? .5 : 1.05))
+      const end = new THREE.Vector3(Math.cos(angle + .28) * (3.6 + i % 3 * .75), .35 + i % 3 * .7, Math.sin(angle + .28) * (3.6 + i % 3 * .75))
+      const bolt = new THREE.Mesh(
+        new THREE.TubeGeometry(createJaggedCurve(start, end, i * .67), 22, .04 + i % 3 * .012, 4, false),
+        (i % 3 === 0 ? pale : blue).clone(),
+      )
+      const material = bolt.material as THREE.MeshBasicMaterial
+      if (!this.arcaneMaterials.includes(material)) this.arcaneMaterials.push(material)
+      this.lightning.push({ mesh: bolt, phase: i * .83 })
+      this.group.add(bolt)
+    }
+
+    const runeMaterial = new THREE.MeshBasicMaterial({ color: '#9b83ff', transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false })
+    this.arcaneMaterials.push(runeMaterial)
+    for (let i = 0; i < 14; i++) {
+      const angle = i / 14 * Math.PI * 2
+      const rune = new THREE.Mesh(new THREE.OctahedronGeometry(.085 + i % 3 * .018, 0), runeMaterial)
+      rune.position.set(Math.cos(angle) * 2.18, .12 + i % 2 * .07, Math.sin(angle) * 2.18)
+      rune.rotation.set(angle, i * .4, Math.PI / 4)
+      this.runeRing.add(rune)
+    }
+    this.group.add(this.runeRing)
+
+    const particlePositions = new Float32Array(150 * 3)
+    for (let i = 0; i < 150; i++) {
+      const angle = i * 2.399
+      const radius = .25 + i % 17 * .13
+      particlePositions[i * 3] = Math.cos(angle) * radius
+      particlePositions[i * 3 + 1] = .15 + i % 25 * .27
+      particlePositions[i * 3 + 2] = Math.sin(angle) * radius
+    }
+    const particleGeometry = new THREE.BufferGeometry()
+    particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3))
+    this.particles = new THREE.Points(particleGeometry, new THREE.PointsMaterial({
+      map: glowTexture('#876dff'),
+      color: '#aa95ff',
+      size: .12,
+      transparent: true,
+      opacity: .82,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }))
+    this.group.add(this.particles)
+
+    this.arcaneLight = new THREE.PointLight('#7860ff', 7.2, 30, 1.4)
+    this.arcaneLight.position.set(0, 2.2, 0)
+    this.group.add(this.arcaneLight)
+
+    this.group.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      if (mesh.isMesh && !((mesh.material as THREE.Material).transparent)) {
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+      }
+    })
+  }
+
+  update(time: number, theme: ThemeVals, nightK: number): void {
+    this.base.update(time, theme, nightK)
+    this.arcaneCore.children.forEach((child, index) => {
+      if (child === this.coreGlow) return
+      const speed = child.userData.speed as number | undefined
+      const phase = child.userData.phase as number | undefined
+      child.rotation.y = speed === undefined ? time * (.24 + index * .035) : time * speed + (phase ?? 0)
+      if (child.userData.baseScale) {
+        const pulse = child.userData.baseScale * (1 + Math.sin(time * 1.8 + index) * .09)
+        child.scale.setScalar(pulse)
+      }
+    })
+    this.runeRing.rotation.y = -time * .58
+    this.runeRing.children.forEach((rune, index) => {
+      const pulse = 1 + Math.sin(time * 3.1 + index) * .18
+      rune.scale.setScalar(pulse)
+    })
+    this.floatingRocks.forEach((part, index) => {
+      const angle = part.angle + time * part.speed
+      const radius = part.radius + Math.sin(time * .55 + part.phase) * .12
+      part.group.position.set(Math.cos(angle) * radius, part.baseY + Math.sin(time * .9 + part.phase) * .24, Math.sin(angle) * radius)
+      part.group.rotation.x = time * (.14 + index * .008)
+      part.group.rotation.y = -time * (.2 + index * .011)
+    })
+    this.lightning.forEach(({ mesh, phase }, index) => {
+      const flash = Math.sin(time * (7.5 + index * .37) + phase)
+      const material = mesh.material as THREE.MeshBasicMaterial
+      material.opacity = flash > .62 ? .92 : flash > .42 ? .34 : .04
+      mesh.scale.setScalar(1 + Math.max(0, flash) * .025)
+    })
+    this.particles.rotation.y = time * .38
+    ;(this.particles.material as THREE.PointsMaterial).opacity = .68 + Math.sin(time * 2.4) * .14
+    const energyPulse = 1 + Math.sin(time * 2.15) * .12
+    this.coreGlow.scale.set(2.4 * energyPulse, 8.8 * energyPulse, 1)
+    ;(this.coreGlow.material as THREE.SpriteMaterial).opacity = (.22 + Math.sin(time * 2.8) * .08) * THREE.MathUtils.lerp(1, .72, nightK)
+    this.arcaneLight.intensity = THREE.MathUtils.lerp(7.2, 5.4, nightK) * energyPulse
+  }
+
+  dispose(): void {
+    this.base.dispose()
+  }
+
+  private recolorBaseEnergy(): void {
+    const purple = new THREE.Color('#7558ff')
+    const blue = new THREE.Color('#4e91ff')
+    this.base.group.traverse((object) => {
+      const light = object as THREE.PointLight
+      if (light.isPointLight && light.color.r > light.color.b * 1.4) {
+        light.color.copy(purple)
+      }
+      const mesh = object as THREE.Mesh
+      if (!mesh.material) return
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      materials.forEach((material, index) => {
+        const colored = material as THREE.MeshBasicMaterial | THREE.PointsMaterial | THREE.SpriteMaterial
+        if (!colored.color || colored.color.r <= colored.color.b * 1.35) return
+        colored.color.copy(index % 2 ? blue : purple)
+      })
+    })
+  }
+}
