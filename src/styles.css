@@ -698,6 +698,7 @@ html[data-world="archipelago"] .portal-trigger {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  transition: opacity 0.56s;
 }
 .portal-transition img {
   object-fit: cover;
@@ -713,18 +714,20 @@ html[data-world="archipelago"] .portal-trigger {
 .portal-tide {
   mix-blend-mode: screen;
   opacity: 0;
-  background: repeating-linear-gradient(
-    176deg,
-    #59e6ffcc 0 2px,
-    #3976ff5c 2px 8px,
-    #05070af5 8px 17px
-  );
   transition:
     opacity 0.44s,
     transform 1.3s cubic-bezier(0.16, 0.8, 0.2, 1);
   position: absolute;
   inset: -20%;
   transform: translateY(72%) scaleY(0.25);
+}
+.portal-layer[data-transition="threshold"] .portal-tide {
+  background: repeating-linear-gradient(
+    176deg,
+    #59e6ffcc 0 2px,
+    #3976ff5c 2px 8px,
+    #05070af5 8px 17px
+  );
 }
 .portal-transition p {
   right: var(--pad);
@@ -735,10 +738,13 @@ html[data-world="archipelago"] .portal-trigger {
   margin: 0;
   font-size: 9px;
   font-weight: 900;
+  opacity: 0;
   position: absolute;
+  transition: opacity 0.24s;
 }
 .portal-layer[data-state="preparing"] .portal-transition,
 .portal-layer[data-state="crossing"] .portal-transition,
+.portal-layer[data-state="arriving"] .portal-transition,
 .portal-layer[data-state="unavailable"] .portal-transition,
 .portal-layer[data-state="rollback"] .portal-transition {
   opacity: 1;
@@ -754,6 +760,10 @@ html[data-world="archipelago"] .portal-trigger {
   opacity: 0.94;
   transform: translateY(0) scaleY(1);
 }
+.portal-layer[data-state="unavailable"] .portal-transition p,
+.portal-layer[data-state="rollback"] .portal-transition p {
+  opacity: 1;
+}
 .portal-layer[data-state="unavailable"] .portal-transition img {
   opacity: 0.18;
 }
@@ -761,8 +771,168 @@ html[data-world="archipelago"] .portal-trigger {
   opacity: 0;
   transition: opacity 0.72s;
 }
+.portal-layer[data-transition="tidal"] .portal-transition {
+  background: #03131d;
+}
+.portal-layer[data-transition="tidal"] .portal-transition img {
+  transform-origin: var(--portal-origin-x, 50vw)
+    var(--portal-origin-y, 50vh);
+  transition:
+    filter 0.8s,
+    opacity 0.56s,
+    transform 0.86s cubic-bezier(0.16, 0.8, 0.2, 1);
+}
+.portal-layer[data-transition="tidal"] .portal-tide {
+  mix-blend-mode: normal;
+  opacity: 1;
+  background:
+    radial-gradient(
+      circle at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
+      #d8ffffb8 0 0.7vmax,
+      #69e7f26b 1.1vmax,
+      transparent 5vmax
+    ),
+    repeating-radial-gradient(
+      circle at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
+      transparent 0 7vmax,
+      #8ef2f124 7.3vmax 7.7vmax,
+      transparent 8.2vmax 12vmax
+    ),
+    linear-gradient(180deg, #0d6579 0%, #075064 42%, #03131d 100%);
+  clip-path: circle(
+    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+  inset: 0;
+  transform: none;
+  transition: opacity 0.5s;
+}
+.portal-layer[data-transition="tidal"] .portal-tide::after {
+  content: "";
+  opacity: 0.32;
+  background: repeating-linear-gradient(
+    172deg,
+    transparent 0 15px,
+    #9eeff22e 16px 18px,
+    transparent 19px 31px
+  );
+  position: absolute;
+  inset: -12%;
+  animation: portal-tide-flow 1.4s linear infinite;
+}
+.portal-layer[data-transition="tidal"] .portal-transition::before,
+.portal-layer[data-transition="tidal"] .portal-transition::after {
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  border: 2px solid #c9ffffd9;
+  border-radius: 50%;
+  box-shadow:
+    0 0 22px #59e6ffb8,
+    inset 0 0 18px #d8ffff80;
+  width: 11vmax;
+  aspect-ratio: 1;
+  position: absolute;
+  top: var(--portal-origin-y, 50vh);
+  left: var(--portal-origin-x, 50vw);
+  transform: translate(-50%, -50%) scale(0.18);
+}
+.portal-layer[data-transition="tidal"][data-state="crossing"]
+  .portal-transition
+  img {
+  filter: saturate(0.78) contrast(1.2) hue-rotate(8deg);
+  transform: scale(1.16);
+}
+.portal-layer[data-transition="tidal"][data-state="crossing"] .portal-tide,
+.portal-layer[data-transition="tidal"][data-state="unavailable"] .portal-tide {
+  opacity: 1;
+  clip-path: circle(
+    165vmax at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+  transition:
+    clip-path 0.78s cubic-bezier(0.16, 0.8, 0.2, 1),
+    opacity 0.5s;
+}
+.portal-layer[data-transition="tidal"][data-state="crossing"]
+  .portal-transition::before {
+  opacity: 0.7;
+  transform: translate(-50%, -50%) scale(13);
+  transition:
+    opacity 0.72s,
+    transform 0.78s cubic-bezier(0.16, 0.8, 0.2, 1);
+}
+.portal-layer[data-transition="tidal"][data-state="arriving"]
+  .portal-transition {
+  background: transparent;
+}
+.portal-layer[data-transition="tidal"][data-state="arriving"]
+  .portal-transition
+  img {
+  opacity: 0;
+  transition: none;
+}
+.portal-layer[data-transition="tidal"][data-state="arriving"] .portal-tide {
+  opacity: 0;
+  transition: opacity 0.42s 0.08s;
+}
+.portal-layer[data-transition="tidal"][data-state="arriving"]
+  .portal-transition::after {
+  animation: portal-foam-release 0.56s cubic-bezier(0.16, 0.8, 0.2, 1)
+    both;
+}
+.portal-layer[data-transition="tidal"][data-state="rollback"]
+  .portal-transition {
+  opacity: 1;
+  transition: none;
+}
+.portal-layer[data-transition="tidal"][data-state="rollback"] .portal-tide {
+  opacity: 0.45;
+  clip-path: circle(
+    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+  transition:
+    clip-path 0.72s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.5s;
+}
+.portal-journey-active .portal-layer,
+html[data-portal-journey] .portal-layer {
+  z-index: 400;
+  opacity: 1;
+  position: fixed;
+  inset: 0;
+  transform: none;
+}
+.portal-journey-active .portal-trigger {
+  opacity: 0;
+}
+.portal-journey-active .site-header,
+.portal-journey-active .route-rail,
+.portal-journey-active .story {
+  opacity: 0;
+  visibility: hidden;
+}
 .portal-journey-active {
   overflow: hidden;
+}
+@keyframes portal-tide-flow {
+  from {
+    transform: translateY(-3%);
+  }
+  to {
+    transform: translateY(3%);
+  }
+}
+@keyframes portal-foam-release {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  72% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(13);
+  }
 }
 .story {
   z-index: 2;

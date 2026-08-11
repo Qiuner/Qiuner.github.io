@@ -119,8 +119,14 @@ export type PortalJourneyState =
   | "armed"
   | "preparing"
   | "crossing"
+  | "arriving"
   | "unavailable"
   | "rollback";
+
+export interface PortalTransitionOrigin {
+  x: number;
+  y: number;
+}
 
 export interface PortalDescriptor {
   id: string;
@@ -128,11 +134,14 @@ export interface PortalDescriptor {
   eyebrow: string;
   label: string;
   targetLabel: string;
+  transitionStyle?: "threshold" | "tidal";
+  getTransitionOrigin?(): PortalTransitionOrigin;
   onStateChange?(state: PortalJourneyState): void;
 }
 
 export interface PortalRegistration extends Registration {
   setProximity(value: number): void;
+  preload(): void;
   request(): void;
 }
 

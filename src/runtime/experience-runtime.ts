@@ -61,6 +61,38 @@ export async function startExperience(
 
   document.documentElement.dataset.webglBoot = "running";
 
+  const worldPreloads = new Map<string, Promise<void>>();
+  const preloadWorld = (targetWorldId: string): Promise<void> => {
+    const existing = worldPreloads.get(targetWorldId);
+    if (existing) return existing;
+    const entry = registry[targetWorldId];
+    if (!entry || targetWorldId === activeWorldId) return Promise.resolve();
+
+    // 强进入意图出现后只预取代码与首屏资源，不提前安装 World Session 或占用 GPU。
+    const assetIds = new Set([
+      entry.manifest.entryPoster,
+      ...entry.manifest.assets.critical,
+    ]);
+    const preload = Promise.all([
+      entry.load().then(() => undefined),
+      ...[...assetIds].map(async (assetId) => {
+        const path = assetId.replace(/^\/+/, "");
+        const url = new URL(`${import.meta.env.BASE_URL}${path}`, location.href);
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Failed to preload World asset: ${url.href}`);
+        }
+      }),
+    ])
+      .then(() => undefined)
+      .catch((error) => {
+        worldPreloads.delete(targetWorldId);
+        throw error;
+      });
+    worldPreloads.set(targetWorldId, preload);
+    return preload;
+  };
+
   const portals = new PortalDirector(
     () =>
       new Promise((resolve) => {
@@ -84,6 +116,7 @@ export async function startExperience(
       return true;
     },
     () => quality.portalMode,
+    preloadWorld,
   );
   resources.defer(() => portals.dispose());
 

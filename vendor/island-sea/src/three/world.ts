@@ -109,6 +109,8 @@ export class World {
   private nextGrowAt = 2.5
   /** 点击作品宝箱时由 App 注入，默认在新窗口打开后台配置的作品链接 */
   onOpenProject: ((islandId: string, projectId: string) => void) | null = null
+  /** Host 只在真实首帧完成后提交 Portal Journey，避免目标 iframe 仍显示加载层。 */
+  onFirstFrame: (() => void) | null = null
   private snapMode = false // ?snap：相机不做平滑过渡（机器截图定帧用）
   private bootDone = false
   private disposed = false
@@ -618,6 +620,8 @@ export class World {
     })
     if (!this.bootDone) {
       this.bootDone = true
+      this.onFirstFrame?.()
+      this.onFirstFrame = null
       const el = document.getElementById('loading')
       if (el) {
         el.style.opacity = '0'

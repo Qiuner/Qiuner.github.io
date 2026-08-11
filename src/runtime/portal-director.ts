@@ -24,6 +24,7 @@ type WorldNavigator = (
   targetWorldId: string,
   signal: AbortSignal,
 ) => Promise<boolean>;
+type WorldPreloader = (targetWorldId: string) => Promise<void>;
 type TransitionMode = QualityBudget["portalMode"];
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
@@ -34,7 +35,9 @@ export class PortalDirector implements PortalPort {
   private readonly reducedMotion: MediaQueryList;
   private readonly navigate: WorldNavigator;
   private readonly transitionMode: () => TransitionMode;
+  private readonly preloadWorld: WorldPreloader;
   private descriptor: PortalDescriptor | null = null;
+  private journeySourceDescriptor: PortalDescriptor | null = null;
   private state: PortalJourneyState = "dormant";
   private proximity = 0;
   private generation = 0;
@@ -46,36 +49,38 @@ export class PortalDirector implements PortalPort {
     reducedMotion: MediaQueryList,
     navigate: WorldNavigator,
     transitionMode: () => TransitionMode = () => "snapshot",
+    preloadWorld: WorldPreloader = async () => undefined,
   ) {
     this.captureSnapshot = captureSnapshot;
     this.reducedMotion = reducedMotion;
     this.navigate = navigate;
     this.transitionMode = transitionMode;
+    this.preloadWorld = preloadWorld;
     this.elements = this.readElements();
     this.elements?.trigger.addEventListener("click", this.handleRequest);
     document.addEventListener("keydown", this.handleKeydown);
   }
 
   register(descriptor: PortalDescriptor): PortalRegistration {
-    if (this.descriptor && !this.isJourneyActive()) {
+    const journeyActive = this.isJourneyActive();
+    if (this.descriptor && !journeyActive) {
       throw new Error("Only one active Portal may be registered per World.");
     }
 
     this.descriptor = descriptor;
-    if (this.elements) {
-      this.elements.root.hidden = false;
-      this.elements.eyebrow.textContent = descriptor.eyebrow;
-      this.elements.label.textContent = descriptor.label;
-      this.elements.target.textContent = descriptor.targetLabel;
-      this.elements.trigger.setAttribute(
-        "aria-label",
-        `${descriptor.label}：${descriptor.targetLabel}`,
-      );
+    if (journeyActive) {
+      // Journey 的覆盖层属于来源 Portal；目标 Portal 只接过状态，不提前替换视觉主题。
+      descriptor.onStateChange?.(this.state);
+    } else {
+      this.renderDescriptor(descriptor);
+      this.setState("dormant");
     }
-    this.setState("dormant");
 
     return {
       setProximity: (value) => this.setProximity(value),
+      preload: () => {
+        void this.preloadWorld(descriptor.targetWorldId).catch(() => undefined);
+      },
       request: () => this.requestJourney(descriptor),
       dispose: () => {
         if (this.descriptor !== descriptor) return;
@@ -92,6 +97,7 @@ export class PortalDirector implements PortalPort {
     this.elements?.trigger.removeEventListener("click", this.handleRequest);
     document.removeEventListener("keydown", this.handleKeydown);
     this.releaseSnapshot();
+    this.journeySourceDescriptor = null;
     document.body.classList.remove("portal-journey-active");
     delete document.documentElement.dataset.portalJourney;
     delete document.documentElement.dataset.portalMode;
@@ -168,6 +174,7 @@ export class PortalDirector implements PortalPort {
     return (
       this.state === "preparing" ||
       this.state === "crossing" ||
+      this.state === "arriving" ||
       this.state === "unavailable" ||
       this.state === "rollback"
     );
@@ -197,11 +204,13 @@ export class PortalDirector implements PortalPort {
     this.cancelJourney();
     const journey = new AbortController();
     this.journey = journey;
+    this.journeySourceDescriptor = this.descriptor;
 
     document.body.classList.add("portal-journey-active");
     document.documentElement.dataset.portalJourney = "preparing";
     const transitionMode = this.transitionMode();
     document.documentElement.dataset.portalMode = transitionMode;
+    this.installTransitionOrigin();
     this.updateStatus("ACQUIRING TIDAL SIGNAL");
     this.setState("preparing");
 
@@ -251,8 +260,17 @@ export class PortalDirector implements PortalPort {
       return;
     }
 
+    document.documentElement.dataset.portalJourney = "arriving";
     this.updateStatus("WORLD READY");
-    await this.wait(this.reducedMotion.matches ? 20 : 320, journey.signal);
+    this.setState("arriving");
+    await this.wait(
+      this.reducedMotion.matches
+        ? 20
+        : transitionMode === "static"
+          ? 140
+          : 560,
+      journey.signal,
+    );
     if (!this.isCurrent(generation, journey.signal)) return;
     this.completeJourney();
   }
@@ -267,6 +285,11 @@ export class PortalDirector implements PortalPort {
     if (journey.signal.aborted) return;
 
     this.journey = null;
+    if (this.journeySourceDescriptor) {
+      this.descriptor = this.journeySourceDescriptor;
+      this.renderDescriptor(this.journeySourceDescriptor);
+    }
+    this.journeySourceDescriptor = null;
     document.body.classList.remove("portal-journey-active");
     delete document.documentElement.dataset.portalJourney;
     delete document.documentElement.dataset.portalMode;
@@ -277,10 +300,12 @@ export class PortalDirector implements PortalPort {
 
   private completeJourney(): void {
     this.journey = null;
+    this.journeySourceDescriptor = null;
     document.body.classList.remove("portal-journey-active");
     delete document.documentElement.dataset.portalJourney;
     delete document.documentElement.dataset.portalMode;
     this.releaseSnapshot();
+    if (this.descriptor) this.renderDescriptor(this.descriptor);
     this.setState("dormant");
   }
 
@@ -295,6 +320,33 @@ export class PortalDirector implements PortalPort {
 
   private updateStatus(message: string): void {
     if (this.elements) this.elements.status.textContent = message;
+  }
+
+  private renderDescriptor(descriptor: PortalDescriptor): void {
+    if (!this.elements) return;
+    this.elements.root.hidden = false;
+    this.elements.root.dataset.transition =
+      descriptor.transitionStyle ?? "threshold";
+    this.elements.eyebrow.textContent = descriptor.eyebrow;
+    this.elements.label.textContent = descriptor.label;
+    this.elements.target.textContent = descriptor.targetLabel;
+    this.elements.trigger.setAttribute(
+      "aria-label",
+      `${descriptor.label}：${descriptor.targetLabel}`,
+    );
+  }
+
+  private installTransitionOrigin(): void {
+    if (!this.elements) return;
+    const origin = this.descriptor?.getTransitionOrigin?.();
+    const x = Number.isFinite(origin?.x)
+      ? Math.min(window.innerWidth, Math.max(0, origin!.x))
+      : window.innerWidth / 2;
+    const y = Number.isFinite(origin?.y)
+      ? Math.min(window.innerHeight, Math.max(0, origin!.y))
+      : window.innerHeight / 2;
+    this.elements.root.style.setProperty("--portal-origin-x", `${x}px`);
+    this.elements.root.style.setProperty("--portal-origin-y", `${y}px`);
   }
 
   private installSnapshot(snapshot: Blob | null): void {

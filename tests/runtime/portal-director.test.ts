@@ -1,3 +1,5 @@
+// Portal Journey 回归测试：覆盖预加载、跨 World 状态接力、回滚和资源清理。
+// 测试使用降级动画时长，避免依赖真实浏览器渲染。
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PortalDirector } from "../../src/runtime/portal-director";
 
@@ -29,6 +31,32 @@ beforeEach(() => {
 });
 
 describe("PortalDirector", () => {
+  it("preloads the registered target without starting a Journey", async () => {
+    const navigate = vi.fn(async () => true);
+    const preloadWorld = vi.fn(async () => undefined);
+    const director = new PortalDirector(
+      async () => null,
+      reducedMotion,
+      navigate,
+      () => "snapshot",
+      preloadWorld,
+    );
+    const portal = director.register({
+      id: "test-portal",
+      targetWorldId: "target",
+      eyebrow: "Portal",
+      label: "Enter",
+      targetLabel: "Target",
+    });
+
+    portal.preload();
+    await Promise.resolve();
+
+    expect(preloadWorld).toHaveBeenCalledWith("target");
+    expect(navigate).not.toHaveBeenCalled();
+    director.dispose();
+  });
+
   it("rolls back to the armed source Portal when the target fails", async () => {
     vi.useFakeTimers();
     const navigate = vi.fn(async () => false);
@@ -114,6 +142,83 @@ describe("PortalDirector", () => {
     await vi.runAllTimersAsync();
 
     expect(capture).not.toHaveBeenCalled();
+    director.dispose();
+    vi.useRealTimers();
+  });
+
+  it("keeps the crossing active when the target World registers its Portal", async () => {
+    vi.useFakeTimers();
+    let releaseNavigation: (value: boolean) => void = () => undefined;
+    const navigation = new Promise<boolean>((resolve) => {
+      releaseNavigation = resolve;
+    });
+    const targetStates: string[] = [];
+    let director: PortalDirector;
+    const navigate = vi.fn(async () => {
+      director.register({
+        id: "target-portal",
+        targetWorldId: "next",
+        eyebrow: "Portal",
+        label: "Continue",
+        targetLabel: "Next",
+        transitionStyle: "threshold",
+        onStateChange: (state) => targetStates.push(state),
+      });
+      return navigation;
+    });
+    director = new PortalDirector(async () => null, reducedMotion, navigate);
+    const source = director.register({
+      id: "source-portal",
+      targetWorldId: "target",
+      eyebrow: "Portal",
+      label: "Enter",
+      targetLabel: "Target",
+      transitionStyle: "tidal",
+    });
+    source.setProximity(1);
+    source.request();
+
+    await vi.advanceTimersByTimeAsync(60);
+    const root = document.querySelector<HTMLElement>("[data-portal-layer]");
+    expect(root?.dataset.state).toBe("crossing");
+    expect(root?.dataset.transition).toBe("tidal");
+    expect(targetStates).toContain("crossing");
+
+    releaseNavigation(true);
+    await vi.runAllTimersAsync();
+    expect(targetStates).toContain("arriving");
+    expect(root?.dataset.state).toBe("dormant");
+    expect(root?.dataset.transition).toBe("threshold");
+    director.dispose();
+    vi.useRealTimers();
+  });
+
+  it("uses the registered Portal origin for the tidal transition", async () => {
+    vi.useFakeTimers();
+    const director = new PortalDirector(
+      async () => null,
+      reducedMotion,
+      async () => true,
+    );
+    const portal = director.register({
+      id: "tidal-portal",
+      targetWorldId: "archipelago",
+      eyebrow: "Portal",
+      label: "Enter",
+      targetLabel: "Archipelago",
+      transitionStyle: "tidal",
+      getTransitionOrigin: () => ({ x: 120, y: 240 }),
+    });
+    portal.setProximity(1);
+    portal.request();
+    await vi.advanceTimersByTimeAsync(0);
+
+    const root = document.querySelector<HTMLElement>("[data-portal-layer]");
+    expect(root?.dataset.transition).toBe("tidal");
+    expect(root?.style.getPropertyValue("--portal-origin-x")).toBe("120px");
+    expect(root?.style.getPropertyValue("--portal-origin-y")).toBe("240px");
+
+    await vi.runAllTimersAsync();
     director.dispose();
     vi.useRealTimers();
   });

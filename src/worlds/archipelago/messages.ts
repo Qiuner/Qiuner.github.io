@@ -15,6 +15,11 @@ export type ArchipelagoToHostMessage =
     }
   | {
       protocol: typeof ARCHIPELAGO_MESSAGE_PROTOCOL;
+      type: "archipelago.preload-world";
+      targetWorldId: string;
+    }
+  | {
+      protocol: typeof ARCHIPELAGO_MESSAGE_PROTOCOL;
       type: "archipelago.project-open";
       islandId: string;
       projectId: string;

@@ -9,6 +9,7 @@ export const WORLD_PORTALS = {
     eyebrow: "WORLD GATE / TIDAL SIGNAL",
     label: "ENTER THE TIDAL GATE",
     targetLabel: "ARCHIPELAGO",
+    transitionStyle: "tidal",
   },
   archipelagoToJianghu: {
     id: "archipelago-jianghu-gate",

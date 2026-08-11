@@ -905,11 +905,22 @@ export const cosmicWorld: WorldModule = {
     let sceneProgress = 0;
     let activeScene = -1;
     let portalJourneyState: PortalJourneyState = "dormant";
+    let portalPreloadStarted = false;
     let detailBlend = 0;
     let lastUpdateElapsed = Number.NEGATIVE_INFINITY;
+    const portalWorldPosition = new THREE.Vector3();
+    const portalApproachPosition = new THREE.Vector3();
 
     const portalRegistration = scope.portals.register({
       ...WORLD_PORTALS.cosmicToArchipelago,
+      getTransitionOrigin: () => {
+        portalOuter.getWorldPosition(portalWorldPosition);
+        portalWorldPosition.project(camera);
+        return {
+          x: (portalWorldPosition.x * 0.5 + 0.5) * window.innerWidth,
+          y: (-portalWorldPosition.y * 0.5 + 0.5) * window.innerHeight,
+        };
+      },
       onStateChange: (state) => {
         portalJourneyState = state;
       },
@@ -999,6 +1010,16 @@ export const cosmicWorld: WorldModule = {
         setPathPoint(sceneProgress);
       }
 
+      const crossing =
+        portalJourneyState === "preparing" || portalJourneyState === "crossing";
+      if (crossing && !reducedMotion.matches) {
+        portalOuter.getWorldPosition(portalWorldPosition);
+        portalApproachPosition.copy(portalWorldPosition);
+        portalApproachPosition.z += 5.4;
+        desiredPosition.lerp(portalApproachPosition, 0.2);
+        desiredTarget.lerp(portalWorldPosition, 0.28);
+      }
+
       const damping = reducedMotion.matches
         ? 1
         : 1 - Math.pow(1 - 0.065, dampingScale);
@@ -1015,10 +1036,12 @@ export const cosmicWorld: WorldModule = {
         ? 0
         : THREE.MathUtils.smoothstep(sceneProgress, 3.42, 3.98);
       portalRegistration.setProximity(portalProximity);
+      if (!portalPreloadStarted && portalProximity >= 0.28) {
+        portalPreloadStarted = true;
+        portalRegistration.preload();
+      }
       tidalUniforms.uTime.value = elapsed;
       tidalUniforms.uProximity.value = portalProximity;
-      const crossing =
-        portalJourneyState === "preparing" || portalJourneyState === "crossing";
       portalOuter.scale.setScalar(crossing ? 1.08 : 1);
       qCore.scale.setScalar(
         THREE.MathUtils.lerp(1, crossing ? 0.08 : 0.42, portalProximity),

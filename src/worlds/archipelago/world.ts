@@ -1,7 +1,11 @@
 // Archipelago World 的 legacy 适配器：暂时保留原 island-sea iframe/Vue 应用。
 // Host 负责跨 World 契约和生命周期，iframe 内部仍保留自己的渲染所有权。
 import * as THREE from "three";
-import type { PortalJourneyState, WorldModule } from "../../runtime/contracts";
+import type {
+  PortalJourneyState,
+  PortalRegistration,
+  WorldModule,
+} from "../../runtime/contracts";
 import {
   ARCHIPELAGO_MESSAGE_PROTOCOL,
   isArchipelagoBridgeMessage,
@@ -26,10 +30,21 @@ export const archipelagoWorld: WorldModule = {
     if (scope.lifecycle.quality.shadows === "off") query.set("noshadow", "");
     iframe.src = `${import.meta.env.BASE_URL}${WORLD_NAMING.archipelago.assetBasePath}/index.html?${query}`;
     iframe.allow = "fullscreen";
-    document.body.append(iframe);
 
     let activity = scope.lifecycle.activity;
     let portalPaused = false;
+    let portal: PortalRegistration | null = null;
+    let resolveFirstFrame: (() => void) | null = null;
+    let rejectFirstFrame: ((error: Error) => void) | null = null;
+    const firstFrame = new Promise<void>((resolve, reject) => {
+      resolveFirstFrame = resolve;
+      rejectFirstFrame = reject;
+    });
+    const readyTimeout = window.setTimeout(() => {
+      rejectFirstFrame?.(new Error("Archipelago first frame timed out."));
+      rejectFirstFrame = null;
+      resolveFirstFrame = null;
+    }, 12000);
     const focusChild = () => {
       // legacy iframe 拥有 WASD 控制；全屏或恢复后焦点可能回到 host，需要还给子应用。
       if (!iframe.isConnected) return;
@@ -64,7 +79,8 @@ export const archipelagoWorld: WorldModule = {
     };
 
     const handlePortalState = (state: PortalJourneyState) => {
-      portalPaused = state === "preparing" || state === "crossing";
+      portalPaused =
+        state === "preparing" || state === "crossing" || state === "arriving";
       syncActivity();
     };
     const handleMessage = (event: MessageEvent) => {
@@ -74,6 +90,10 @@ export const archipelagoWorld: WorldModule = {
 
       switch (event.data.type) {
         case "archipelago.ready":
+          window.clearTimeout(readyTimeout);
+          resolveFirstFrame?.();
+          resolveFirstFrame = null;
+          rejectFirstFrame = null;
           syncActivity();
           focusChild();
           break;
@@ -81,7 +101,12 @@ export const archipelagoWorld: WorldModule = {
           if (event.data.targetWorldId === WORLD_NAMING.cosmic.id) {
             navigateToSameOrigin(event.data.targetHref ?? import.meta.env.BASE_URL);
           } else {
-            portal.request();
+            portal?.request();
+          }
+          break;
+        case "archipelago.preload-world":
+          if (event.data.targetWorldId === WORLD_NAMING.jianghu.id) {
+            portal?.preload();
           }
           break;
         case "archipelago.project-open":
@@ -99,8 +124,10 @@ export const archipelagoWorld: WorldModule = {
     });
     window.addEventListener("message", handleMessage);
     iframe.addEventListener("load", syncActivity);
+    document.body.append(iframe);
     document.addEventListener("fullscreenchange", focusChild);
     scope.resources.defer(() => {
+      window.clearTimeout(readyTimeout);
       postToChild("archipelago.pause");
       activityRegistration.dispose();
       iframe.removeEventListener("load", syncActivity);
@@ -109,7 +136,11 @@ export const archipelagoWorld: WorldModule = {
       iframe.remove();
     });
 
-    const portal = scope.portals.register({
+    // Legacy 子应用必须完成真实首帧后才能接管画面；失败或取消由 Session 安装器统一回滚。
+    await firstFrame;
+    if (scope.signal.aborted) return;
+
+    portal = scope.portals.register({
       ...WORLD_PORTALS.archipelagoToJianghu,
       onStateChange: handlePortalState,
     });

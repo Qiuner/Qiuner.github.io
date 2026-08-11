@@ -1,3 +1,5 @@
+// Legacy Archipelago 与 Host Runtime 的窄消息桥；这里只传递跨 World 意图。
+// 子应用不直接导入、安装或提交目标 World。
 import {
   ARCHIPELAGO_MESSAGE_PROTOCOL,
   isArchipelagoBridgeMessage,
@@ -21,6 +23,14 @@ export function notifyReady(): void {
   postToHost({
     protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
     type: 'archipelago.ready',
+  })
+}
+
+export function requestWorldPreload(targetWorldId: string): void {
+  postToHost({
+    protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
+    type: 'archipelago.preload-world',
+    targetWorldId,
   })
 }
 

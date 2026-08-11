@@ -1,3 +1,5 @@
+// Archipelago legacy 适配器契约测试：验证首帧就绪、消息路由和资源清理。
+// 测试只模拟 iframe 消息，不启动子应用或 WebGLRenderer。
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type { WorldScope } from "../../src/runtime/contracts";
@@ -54,6 +56,7 @@ function scope(): WorldScope {
       register: vi.fn(() => ({
         id: "archipelago-cosmic-gate",
         dispose: vi.fn(),
+        preload: vi.fn(),
         request: vi.fn(),
         setProximity: vi.fn(),
         setEnabled: vi.fn(),
@@ -91,10 +94,29 @@ function scope(): WorldScope {
   };
 }
 
+async function installReady(worldScope: WorldScope): Promise<HTMLIFrameElement> {
+  const installation = archipelagoWorld.install(worldScope);
+  const iframe = document.querySelector<HTMLIFrameElement>(
+    ".archipelago-legacy-frame",
+  )!;
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: {
+        protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
+        type: "archipelago.ready",
+      },
+      origin: window.location.origin,
+      source: iframe.contentWindow,
+    }),
+  );
+  await installation;
+  return iframe;
+}
+
 describe("archipelagoWorld legacy adapter", () => {
   it("returns keyboard focus to the iframe when the child becomes ready", async () => {
     const worldScope = scope();
-    await archipelagoWorld.install(worldScope);
+    const installation = archipelagoWorld.install(worldScope);
     const iframe = document.querySelector<HTMLIFrameElement>(
       ".archipelago-legacy-frame",
     )!;
@@ -120,15 +142,41 @@ describe("archipelagoWorld legacy adapter", () => {
 
     expect(focusIframe).toHaveBeenCalledWith({ preventScroll: true });
     expect(focusChild).toHaveBeenCalledOnce();
+    await installation;
+    worldScope.resources.dispose();
+  });
+
+  it("does not complete installation before the child reports its first frame", async () => {
+    const worldScope = scope();
+    let installed = false;
+    const installation = archipelagoWorld.install(worldScope).then(() => {
+      installed = true;
+    });
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      ".archipelago-legacy-frame",
+    )!;
+
+    await Promise.resolve();
+    expect(installed).toBe(false);
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
+          type: "archipelago.ready",
+        },
+        origin: window.location.origin,
+        source: iframe.contentWindow,
+      }),
+    );
+    await installation;
+    expect(installed).toBe(true);
     worldScope.resources.dispose();
   });
 
   it("keeps legacy return messages routed through the active portal", async () => {
     const worldScope = scope();
-    await archipelagoWorld.install(worldScope);
-    const iframe = document.querySelector<HTMLIFrameElement>(
-      ".archipelago-legacy-frame",
-    )!;
+    const iframe = await installReady(worldScope);
     const portalRequest = vi.mocked(worldScope.portals.register).mock.results[0]
       .value.request;
 
@@ -147,12 +195,31 @@ describe("archipelagoWorld legacy adapter", () => {
     worldScope.resources.dispose();
   });
 
+  it("routes child preload intent through the active Portal", async () => {
+    const worldScope = scope();
+    const iframe = await installReady(worldScope);
+    const portalPreload = vi.mocked(worldScope.portals.register).mock.results[0]
+      .value.preload;
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
+          type: "archipelago.preload-world",
+          targetWorldId: WORLD_NAMING.jianghu.id,
+        },
+        origin: window.location.origin,
+        source: iframe.contentWindow,
+      }),
+    );
+
+    expect(portalPreload).toHaveBeenCalledOnce();
+    worldScope.resources.dispose();
+  });
+
   it("navigates same-origin Cosmic return requests without using the Jianghu portal", async () => {
     const worldScope = scope();
-    await archipelagoWorld.install(worldScope);
-    const iframe = document.querySelector<HTMLIFrameElement>(
-      ".archipelago-legacy-frame",
-    )!;
+    const iframe = await installReady(worldScope);
     const portalRequest = vi.mocked(worldScope.portals.register).mock.results[0]
       .value.request;
     const targetHref = `${window.location.origin}/#cosmic-return`;

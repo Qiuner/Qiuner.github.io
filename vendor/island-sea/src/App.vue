@@ -1,3 +1,5 @@
+<!-- 海岛 Vue 外壳负责挂载 legacy World、桥接 Host 消息和管理首帧就绪。 -->
+<!-- 具体 Three.js 模拟、Portal 演出和跨 World 提交分别由各自所有者负责。 -->
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createWorld } from './three/world'
@@ -34,7 +36,22 @@ onMounted(() => {
       if (project) requestProjectOpen(islandId, project.id, project.url, project.name)
     }
     disposeHostBridge = installHostBridge(world)
-    notifyReady()
+    world.onFirstFrame = () => {
+      const loading = document.getElementById('loading')
+      if (!loading) {
+        notifyReady()
+        return
+      }
+      let notified = false
+      const notifyRevealReady = () => {
+        if (notified) return
+        notified = true
+        notifyReady()
+      }
+      // Host 揭幕前先让 legacy 加载层退净；超时兜底避免 transitionend 丢失后 Journey 卡住。
+      loading.addEventListener('transitionend', notifyRevealReady, { once: true })
+      window.setTimeout(notifyRevealReady, 1000)
+    }
   } catch (e) {
     failed.value = true
     // 兜底：#loading 遮罩在 #app 之外，只有首帧渲染成功才会淡出移除。
