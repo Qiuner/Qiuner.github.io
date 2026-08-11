@@ -3,7 +3,13 @@ import {
   isArchipelagoBridgeMessage,
   type ArchipelagoToHostMessage,
 } from '../../../src/worlds/archipelago/messages'
+import { WORLD_NAMING } from '../../../src/worlds/worlds.config'
 import type { World } from './three/world'
+
+interface HostReturnRequest {
+  targetWorldId?: string
+  fallbackHref?: string
+}
 
 function postToHost(message: ArchipelagoToHostMessage): boolean {
   if (window.parent === window) return false
@@ -18,17 +24,24 @@ export function notifyReady(): void {
   })
 }
 
-export function requestReturnToHost(fallbackHref?: string): void {
+export function requestReturnToHost(request?: string | HostReturnRequest): void {
+  const targetWorldId = typeof request === 'string' ? undefined : request?.targetWorldId
+  const fallbackHref = typeof request === 'string' ? request : request?.fallbackHref
   const delivered = postToHost({
     protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
     type: 'archipelago.request-return',
+    targetWorldId,
+    targetHref: fallbackHref,
   })
-  const targetHref = fallbackHref ?? new URL('../', window.location.href).href
+  const targetHref =
+    fallbackHref ??
+    (targetWorldId === WORLD_NAMING.cosmic.id ? new URL('../', window.location.href).href : undefined)
   if (!delivered) {
+    if (!targetHref) return
     window.location.href = targetHref
     return
   }
-  if (!fallbackHref) return
+  if (!targetHref) return
   window.setTimeout(() => {
     try {
       window.parent.location.href = targetHref

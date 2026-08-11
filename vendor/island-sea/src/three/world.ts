@@ -380,7 +380,10 @@ export class World {
     this.controls.clearMovement()
     this.ship.speed = 0
     showToast(`传送门正在打开：前往${WORLD_NAMING.jianghu.chineseTitle}。`)
-    requestReturnToHost(new URL(`../?${WORLD_QUERY_PARAM}=${getWorldUrlParam('jianghu')}`, window.location.href).href)
+    requestReturnToHost({
+      targetWorldId: WORLD_NAMING.jianghu.id,
+      fallbackHref: new URL(`../?${WORLD_QUERY_PARAM}=${getWorldUrlParam('jianghu')}`, window.location.href).href,
+    })
   }
 
   /** 给海豚随机安排下一次跃水的地点/朝向/弧高 */

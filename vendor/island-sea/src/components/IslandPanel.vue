@@ -5,6 +5,7 @@ import { getWorld } from '../three/world'
 import { requestProjectOpen, requestReturnToHost } from '../host-bridge'
 import type { IslandPhotoRef } from '../data/islands'
 import { installDeferredDocumentClick } from '../deferred-document-click'
+import { WORLD_NAMING } from '../../../../src/worlds/worlds.config'
 
 const island = computed(() => (store.dockedId ? islandById(store.dockedId) : undefined))
 const viewer = ref<HTMLDialogElement | null>(null)
@@ -147,7 +148,10 @@ function back() {
 
 function returnToHost() {
   closePhoto()
-  requestReturnToHost()
+  requestReturnToHost({
+    targetWorldId: WORLD_NAMING.cosmic.id,
+    fallbackHref: new URL('../', window.location.href).href,
+  })
 }
 
 function handleDocumentClick(event: MouseEvent) {

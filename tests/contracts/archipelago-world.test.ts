@@ -4,6 +4,7 @@ import type { WorldScope } from "../../src/runtime/contracts";
 import { archipelagoWorld } from "../../src/worlds/archipelago";
 import { archipelagoManifest } from "../../src/worlds/archipelago/manifest";
 import { ARCHIPELAGO_MESSAGE_PROTOCOL } from "../../src/worlds/archipelago/messages";
+import { WORLD_NAMING } from "../../src/worlds/worlds.config";
 
 const mediaQuery = {
   matches: false,
@@ -119,6 +120,58 @@ describe("archipelagoWorld legacy adapter", () => {
 
     expect(focusIframe).toHaveBeenCalledWith({ preventScroll: true });
     expect(focusChild).toHaveBeenCalledOnce();
+    worldScope.resources.dispose();
+  });
+
+  it("keeps legacy return messages routed through the active portal", async () => {
+    const worldScope = scope();
+    await archipelagoWorld.install(worldScope);
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      ".archipelago-legacy-frame",
+    )!;
+    const portalRequest = vi.mocked(worldScope.portals.register).mock.results[0]
+      .value.request;
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
+          type: "archipelago.request-return",
+        },
+        origin: window.location.origin,
+        source: iframe.contentWindow,
+      }),
+    );
+
+    expect(portalRequest).toHaveBeenCalledOnce();
+    worldScope.resources.dispose();
+  });
+
+  it("navigates same-origin Cosmic return requests without using the Jianghu portal", async () => {
+    const worldScope = scope();
+    await archipelagoWorld.install(worldScope);
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      ".archipelago-legacy-frame",
+    )!;
+    const portalRequest = vi.mocked(worldScope.portals.register).mock.results[0]
+      .value.request;
+    const targetHref = `${window.location.origin}/#cosmic-return`;
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
+          type: "archipelago.request-return",
+          targetWorldId: WORLD_NAMING.cosmic.id,
+          targetHref,
+        },
+        origin: window.location.origin,
+        source: iframe.contentWindow,
+      }),
+    );
+
+    expect(portalRequest).not.toHaveBeenCalled();
+    expect(window.location.href).toBe(targetHref);
     worldScope.resources.dispose();
   });
 });

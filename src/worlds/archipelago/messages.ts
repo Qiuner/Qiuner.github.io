@@ -10,6 +10,8 @@ export type ArchipelagoToHostMessage =
   | {
       protocol: typeof ARCHIPELAGO_MESSAGE_PROTOCOL;
       type: "archipelago.request-return";
+      targetWorldId?: string;
+      targetHref?: string;
     }
   | {
       protocol: typeof ARCHIPELAGO_MESSAGE_PROTOCOL;

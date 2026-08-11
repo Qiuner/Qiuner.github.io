@@ -57,6 +57,11 @@ export const archipelagoWorld: WorldModule = {
       if (url.protocol !== "http:" && url.protocol !== "https:") return;
       window.open(url.href, "_blank", "noopener,noreferrer");
     };
+    const navigateToSameOrigin = (href: string) => {
+      const url = new URL(href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      window.location.href = url.href;
+    };
 
     const handlePortalState = (state: PortalJourneyState) => {
       portalPaused = state === "preparing" || state === "crossing";
@@ -73,7 +78,11 @@ export const archipelagoWorld: WorldModule = {
           focusChild();
           break;
         case "archipelago.request-return":
-          portal.request();
+          if (event.data.targetWorldId === WORLD_NAMING.cosmic.id) {
+            navigateToSameOrigin(event.data.targetHref ?? import.meta.env.BASE_URL);
+          } else {
+            portal.request();
+          }
           break;
         case "archipelago.project-open":
           openProject(event.data.href);

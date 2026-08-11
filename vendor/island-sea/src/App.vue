@@ -9,6 +9,7 @@ import {
   requestReturnToHost,
   requestProjectOpen,
 } from './host-bridge'
+import { WORLD_NAMING } from '../../../src/worlds/worlds.config'
 import Hud from './components/Hud.vue'
 import MobileControls from './components/MobileControls.vue'
 import Minimap from './components/Minimap.vue'
@@ -55,7 +56,10 @@ watch(
 )
 
 function enterCosmicGate() {
-  requestReturnToHost()
+  requestReturnToHost({
+    targetWorldId: WORLD_NAMING.cosmic.id,
+    fallbackHref: new URL('../', window.location.href).href,
+  })
 }
 
 onBeforeUnmount(() => {
