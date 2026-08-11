@@ -1,10 +1,10 @@
+// Portfolio 内容内核：只保存个人资料的语义、链接和媒体引用。
+// 世界坐标、相机路径、视觉角色和布局都必须放在各 World Binding 中。
 import type {
   PortfolioCollection,
   PortfolioProject,
 } from "./types";
 
-// Content Kernel: semantic personal information only. World-specific layout,
-// typography, camera paths, geometry and visual roles belong in World Bindings.
 export const portfolio = {
   metadata: {
     title: "Qiuner | AI Builder",
@@ -100,7 +100,7 @@ export const portfolio = {
         {
           id: "claude-nexus-cover",
           role: "cover",
-          src: "/assets/claude-nexus-cover.png",
+          src: "/assets/claude-nexus-cover.webp",
           alt: "Claude Nexus 浏览器工作区界面",
           caption: "文件夹、时间轴与提示词库组成的 Claude 工作空间",
         },
@@ -134,7 +134,7 @@ export const portfolio = {
         {
           id: "ai-application-roadmap-cover",
           role: "cover",
-          src: "/assets/roadmap-cover.jpg",
+          src: "/assets/roadmap-cover.webp",
           alt: "AI Application Roadmap 演进地图",
           caption: "AI 应用工程关键节点的双语时间地图",
         },
@@ -163,7 +163,7 @@ export const portfolio = {
         {
           id: "isometric-contributions-cover",
           role: "cover",
-          src: "/assets/isometric-preview.png",
+          src: "/assets/isometric-preview.webp",
           alt: "Isometric Contributions+ 三维贡献地形",
           caption: "由 Git 贡献记录生成的等距三维地形",
         },

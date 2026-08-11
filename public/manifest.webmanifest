@@ -11,8 +11,8 @@
   "theme_color": "#05070a",
   "icons": [
     {
-      "src": "./assets/avatar.png",
-      "type": "image/png"
+      "src": "./assets/avatar.webp",
+      "type": "image/webp"
     }
   ]
 }
