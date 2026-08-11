@@ -1,3 +1,5 @@
+// Host 与 legacy Archipelago iframe 之间的消息契约。
+// 这里集中校验 postMessage 数据，避免 Runtime 直接依赖 Vue 内部结构。
 export const ARCHIPELAGO_MESSAGE_PROTOCOL = "qiuner-portfolio/archipelago";
 
 export type ArchipelagoToHostMessage =

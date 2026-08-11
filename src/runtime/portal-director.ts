@@ -1,3 +1,5 @@
+// Portal UI 和事务性世界切换的协调器；它负责状态与快照遮罩，不直接创建 World。
+// 真正的 World Session 交换由 Runtime 在 navigate 回调中完成。
 import type {
   PortalDescriptor,
   PortalJourneyState,
@@ -26,8 +28,6 @@ type TransitionMode = QualityBudget["portalMode"];
 
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 
-// PortalDirector owns snapshot-backed world transitions while Runtime performs
-// the actual World Session swap at the commit point.
 export class PortalDirector implements PortalPort {
   private readonly elements: PortalElements | null;
   private readonly captureSnapshot: SnapshotCapture;
@@ -192,8 +192,7 @@ export class PortalDirector implements PortalPort {
   };
 
   private async runJourney(): Promise<void> {
-    // Both a generation token and AbortController are used because snapshot
-    // capture cannot itself be aborted; stale async continuations must be ignored.
+    // 快照捕获本身不能取消，所以同时使用 generation 和 AbortController 忽略过期异步续段。
     const generation = ++this.generation;
     this.cancelJourney();
     const journey = new AbortController();

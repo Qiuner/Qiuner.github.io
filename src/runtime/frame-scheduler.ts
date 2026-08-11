@@ -1,3 +1,5 @@
+// Runtime 拥有的分阶段帧调度器；World 只能注册任务，不能直接创建 RAF 循环。
+// 阶段顺序固定，保证动画、相机、特效、路由和最终渲染跨 World 可预测。
 import type {
   FrameContext,
   FramePhase,
@@ -5,8 +7,6 @@ import type {
   Registration,
 } from "./contracts";
 
-// Stable phases make cross-World frame behavior deterministic. Rendering stays
-// last so every animation, camera, effect, and route update is visible at once.
 const PHASE_ORDER: Record<FramePhase, number> = {
   animation: 10,
   camera: 20,
@@ -75,7 +75,7 @@ export class FrameScheduler implements FramePort {
     const frame: FrameContext = {
       frame: this.frame,
       elapsed: (now - this.startTime) / 1000,
-      // Clamp long background-tab gaps so resumed animations do not jump.
+      // 后台标签页恢复时可能产生很长 delta，截断它避免动画瞬移。
       delta: Math.min(rawDelta, 1 / 30),
     };
 

@@ -1,3 +1,5 @@
+// 根据浏览器能力信号推导初始质量预算；World 接收预算，不自行判断设备档位。
+// 这里集中处理省流量、低动效、移动端和硬件能力带来的性能取舍。
 import type { QualityBudget } from "./contracts";
 
 export interface QualitySignals {

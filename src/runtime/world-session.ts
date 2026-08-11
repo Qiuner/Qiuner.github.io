@@ -1,3 +1,5 @@
+// 单个 World Session 的安装器：校验 manifest、创建 scope，并集中管理资源回收。
+// Runtime 通过它保证半安装、取消安装和正常销毁都走同一套清理路径。
 import type {
   ActivityLevel,
   CollectionNavigationPort,
@@ -21,6 +23,7 @@ export class RuntimeRenderPort implements RenderPort {
 
   publish(view: RenderView): void {
     if (this.view) {
+      // 一个 Session 只能有一个 Render View，避免多个渲染目标争夺 Runtime 的最终 render phase。
       throw new Error("A World may publish only one Render View.");
     }
     this.view = view;
@@ -90,6 +93,7 @@ export async function installWorldSession(
   );
 
   try {
+    // install 可能在 async import 或资源加载后才继续，前后都检查 abort 以防半安装泄漏。
     if (controller.signal.aborted) {
       throw new DOMException("World installation aborted.", "AbortError");
     }

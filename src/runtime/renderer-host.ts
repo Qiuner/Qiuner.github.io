@@ -1,3 +1,5 @@
+// Three.js renderer 宿主；Runtime 通过它统一 resize、像素比和质量档位。
+// World 发布 scene/camera，但不直接拥有 WebGLRenderer。
 import * as THREE from "three";
 import type { QualityBudget, RendererHost } from "./contracts";
 

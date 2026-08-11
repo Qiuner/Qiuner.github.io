@@ -1,3 +1,5 @@
+// Archipelago World Binding：把 Portfolio 项目映射成群岛世界的岛屿呈现。
+// 主题、排序和视觉角色属于这里，内容语义仍由 Content Kernel 拥有。
 import {
   portfolio,
   portfolioProjectById,
@@ -26,8 +28,6 @@ export interface ArchipelagoIslandSource {
   }[];
 }
 
-// Archipelago presentation belongs here: theme and ordering may change without
-// changing the semantic Portfolio Project.
 export const archipelagoBinding = [
   {
     portfolioId: "claude-nexus",

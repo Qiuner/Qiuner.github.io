@@ -1,3 +1,5 @@
+// World Session 内的活动级别和质量预算广播器；状态只在当前 Session 生命周期内有效。
+// Runtime 写入状态，World 通过订阅响应暂停、降级或恢复。
 import type {
   ActivityLevel,
   LifecyclePort,

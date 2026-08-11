@@ -1,3 +1,5 @@
+// World Manifest 的定义和校验入口；注册前先挡住非法活动、预算和重复资源。
+// 这样 Runtime 可以信任 registry 中的世界元数据。
 import type { ActivityLevel, WorldManifest } from "./contracts";
 
 const VALID_ACTIVITIES = new Set<ActivityLevel>([

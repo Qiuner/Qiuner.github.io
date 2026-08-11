@@ -1,3 +1,5 @@
+// 顶层体验运行时：唯一拥有 renderer、RAF、输入监听和 World Session 切换。
+// 具体 World 只安装到这里提供的 scope，不直接接管全局生命周期。
 import * as THREE from "three";
 import type {
   InputPort,
@@ -25,8 +27,7 @@ export async function startExperience(
   initialWorld: WorldModule,
   registry: WorldRegistry = {},
 ): Promise<() => void> {
-  // Runtime services are shared across Worlds so a future world switch does not
-  // create a second RAF loop, renderer, or set of global input listeners.
+  // 这些服务跨 World 复用，避免切换世界时产生第二套 RAF、renderer 或全局监听。
   const loaderElement = document.querySelector<HTMLElement>("[data-loader]");
   const loaderBar = document.querySelector<HTMLElement>("[data-loader-bar]");
   const resources = new RuntimeResourceScope();
@@ -63,7 +64,7 @@ export async function startExperience(
   const portals = new PortalDirector(
     () =>
       new Promise((resolve) => {
-        // Capture the current frame before a portal transition covers the canvas.
+        // Portal 转场覆盖 canvas 前先抓当前帧，失败时也能用快照回滚视觉状态。
         const view = activeSession?.render.current();
         if (view?.render) view.render();
         else if (view) rendering.renderer.render(view.scene, view.camera);
@@ -154,6 +155,7 @@ export async function startExperience(
     activity: "active" | "near",
     signal?: AbortSignal,
   ): Promise<void> => {
+    // 先让目标 World 完整发布 Render View，再替换 activeSession；这样失败时来源世界仍在。
     const nextSession = await installWorldSession(worldId, world, {
       frame,
       story,
@@ -174,6 +176,7 @@ export async function startExperience(
     document.documentElement.dataset.world = worldId;
     nextSession.lifecycle.setActivity(document.hidden ? "distant" : "active");
     handleResize();
+    // 目标世界已经接管渲染后再释放旧世界，避免转场中出现空白帧。
     previousSession?.dispose();
   };
 

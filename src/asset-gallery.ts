@@ -1,3 +1,5 @@
+// 3D 资产墙的独立预览运行时；每个 canvas 拥有自己的轻量 renderer。
+// 预览按可见范围延迟初始化并集中释放，避免资产页一次性占满 GPU 资源。
 import * as THREE from "three";
 import type { IslandDef } from "../vendor/island-sea/src/data/islands";
 import { IslandObject } from "../vendor/island-sea/src/three/island";
@@ -8,6 +10,8 @@ import { FlyingDutchman } from "../vendor/island-sea/src/three/flying-dutchman";
 import { FlyingDutchmanV2 } from "../vendor/island-sea/src/three/flying-dutchman-v2";
 import { AncientJunglePortal } from "../vendor/island-sea/src/three/ancient-jungle-portal";
 import { VoxelNetherPortal } from "../vendor/island-sea/src/three/voxel-nether-portal";
+import { TidepoolArenaPortal } from "../vendor/island-sea/src/three/tidepool-arena-portal";
+import { KameIslandScene } from "../vendor/island-sea/src/three/kame-island-scene";
 import { hashString, mulberry32 } from "../vendor/island-sea/src/three/rng";
 
 type PreviewDisposer = () => void;
@@ -46,6 +50,7 @@ interface LandmarkPreviewSpec {
 
 const previews: PreviewRuntime[] = [];
 const disposers: PreviewDisposer[] = [];
+const initializedPreviewCanvases = new Set<HTMLCanvasElement>();
 let lastTime = performance.now();
 let boostPulseTimer: number | null = null;
 let activeDialogCanvas: HTMLCanvasElement | null = null;
@@ -328,6 +333,45 @@ function attachVoxelNetherPortalPreview(canvas: HTMLCanvasElement): void {
   });
 }
 
+function attachTidepoolArenaPortalPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 30;
+  runtime.camera.position.set(0, 7.7, 9.7);
+  runtime.camera.lookAt(0, 0, 0);
+  runtime.camera.updateProjectionMatrix();
+  const portal = new TidepoolArenaPortal();
+  portal.group.scale.setScalar(0.65);
+  portal.group.rotation.y = -0.14;
+  runtime.subject.add(portal.group);
+  runtime.update = (time) => portal.update(time);
+  previews.push(runtime);
+  disposers.push(() => {
+    disposeObject(portal.group);
+    runtime.renderer.dispose();
+  });
+}
+
+function attachKameIslandPreview(canvas: HTMLCanvasElement): void {
+  const runtime = createRuntime(canvas);
+  runtime.camera.fov = 29;
+  runtime.camera.position.set(7.4, 5.8, 10.8);
+  runtime.camera.lookAt(0, 1.45, 0);
+  runtime.camera.updateProjectionMatrix();
+  const island = new KameIslandScene();
+  island.group.scale.setScalar(0.49);
+  island.group.position.y = -0.7;
+  runtime.subject.add(island.group);
+  runtime.update = (time) => {
+    island.update(time);
+    runtime.subject.rotation.y = -0.12 + Math.sin(time * 0.28) * 0.06;
+  };
+  previews.push(runtime);
+  disposers.push(() => {
+    disposeObject(island.group);
+    runtime.renderer.dispose();
+  });
+}
+
 function attachIslandPreview(
   canvas: HTMLCanvasElement,
   spec: IslandPreviewSpec,
@@ -429,6 +473,11 @@ function updateCircularGallery(): void {
     card.style.filter = `saturate(${Math.max(0.72, 1 - clamped * 0.05)}) brightness(${Math.max(0.62, 1 - clamped * 0.07)})`;
     card.style.zIndex = String(1000 - Math.round(distance * 100));
     card.style.pointerEvents = distance > 2.65 ? "none" : "auto";
+
+    const canvas = card.querySelector<HTMLCanvasElement>("[data-asset-preview]");
+    if (canvas && distance <= Math.min(visibleRange, 4.2)) {
+      attachPreviewForCanvas(canvas);
+    }
   });
 }
 
@@ -522,7 +571,9 @@ function renderLoop(now: number): void {
   requestAnimationFrame(renderLoop);
 }
 
-document.querySelectorAll<HTMLCanvasElement>("[data-asset-preview]").forEach((canvas) => {
+function attachPreviewForCanvas(canvas: HTMLCanvasElement): void {
+  if (initializedPreviewCanvases.has(canvas)) return;
+  initializedPreviewCanvases.add(canvas);
   try {
     const preview = canvas.dataset.assetPreview;
     if (preview === "ship") attachShipPreview(canvas);
@@ -530,6 +581,8 @@ document.querySelectorAll<HTMLCanvasElement>("[data-asset-preview]").forEach((ca
     if (preview === "flying-dutchman-v2") attachFlyingDutchmanV2Preview(canvas);
     if (preview === "ancient-jungle-portal") attachAncientJunglePortalPreview(canvas);
     if (preview === "voxel-nether-portal") attachVoxelNetherPortalPreview(canvas);
+    if (preview === "tidepool-arena-portal") attachTidepoolArenaPortalPreview(canvas);
+    if (preview === "kame-island-scene") attachKameIslandPreview(canvas);
     if (preview === "forest-dome") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-10", name: "森林岛 · 圆丘", scale: 0.086, cameraY: 8.2, cameraZ: 11.9, lookAtY: 0.25, rotationY: -0.32 });
     if (preview === "forest-double") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-2", name: "森林岛 · 双丘" });
     if (preview === "forest-tiered") attachIslandPreview(canvas, { theme: "forest", seedId: "asset-15", name: "森林岛 · 层叠", scale: 0.1, cameraY: 6.3, cameraZ: 10.6, lookAtY: 0.9, rotationY: -0.64 });
@@ -542,10 +595,11 @@ document.querySelectorAll<HTMLCanvasElement>("[data-asset-preview]").forEach((ca
     if (preview === "landmark-flag") attachLandmarkPreview(canvas, { index: 3, title: "旗帜", seedId: "landmark-flag", scale: 0.82, cameraY: 5.0, cameraZ: 9.6, lookAtY: 2.2, subjectY: 0 });
     if (preview === "boost") attachBoostPreview(canvas);
   } catch {
+    initializedPreviewCanvases.delete(canvas);
     const status = canvas.parentElement?.querySelector(".asset-stage-status");
     if (status) status.textContent = "PREVIEW UNAVAILABLE";
   }
-});
+}
 
 initCircularGallery();
 

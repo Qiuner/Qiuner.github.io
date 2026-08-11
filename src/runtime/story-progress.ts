@@ -1,3 +1,5 @@
+// 从 DOM 章节读取纵向故事进度；World 只消费连续快照，不直接解析页面结构。
+// 这让静态内容和 3D 相机路径保持解耦。
 import type {
   StoryProgressPort,
   StoryProgressSnapshot,
@@ -19,8 +21,7 @@ export class DomStoryProgress implements StoryProgressPort {
   }
 
   read(): StoryProgressSnapshot {
-    // The marker sits near the reading edge of the viewport. Its position
-    // becomes a continuous scene coordinate: 0 is Origin, 1 is Open Source...
+    // 标记点靠近阅读视线边缘，将滚动位置转换成连续场景坐标。
     const marker = window.scrollY + window.innerHeight * 0.16;
     let index = this.offsets.length - 1;
 
@@ -41,7 +42,7 @@ export class DomStoryProgress implements StoryProgressPort {
     const start = this.offsets[index];
     const end = this.offsets[index + 1];
     const local = Math.min(Math.max((marker - start) / (end - start), 0), 1);
-    // Smoothstep removes abrupt camera velocity changes at chapter boundaries.
+    // smoothstep 用于消除章节边界处的相机速度突变。
     const smooth = local * local * (3 - 2 * local);
 
     return {

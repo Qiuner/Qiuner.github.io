@@ -1,3 +1,5 @@
+// Runtime 与 World 之间的共享契约层；这里只定义边界，不实现任何生命周期。
+// World 只能通过这些端口访问渲染、资源、Portal、输入和故事进度。
 import type * as THREE from "three";
 
 export type WorldId = string;

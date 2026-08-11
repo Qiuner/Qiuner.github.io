@@ -1,3 +1,5 @@
+// Portfolio 内容结构类型；这些类型描述语义数据，不包含任何 World 呈现坐标。
+// 视觉映射由各 World Binding 通过稳定 ID 连接到这里。
 export interface PortfolioLink {
   id: string;
   label: string;

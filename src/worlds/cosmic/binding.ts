@@ -1,3 +1,5 @@
+// Cosmic World Binding：把 Portfolio 稳定 ID 映射成太空世界中的章节和项目角色。
+// 这里可以调整标题、路线和对齐方式，但不能改写内容内核的语义。
 import type {
   PortfolioCollectionId,
   PortfolioProjectId,

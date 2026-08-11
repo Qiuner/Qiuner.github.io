@@ -1,3 +1,5 @@
+/* 站点壳层样式：覆盖静态内容、导航、故事章节、Portal overlay 和无 WebGL fallback。 */
+/* World 内部样式留在各自模块中，避免不同视觉世界共享一套表现语言。 */
 :root {
   color-scheme: dark;
   --bg: #05070a;

@@ -1,3 +1,5 @@
+// 横向项目详情导航控制器；它拥有 DOM 状态和输入解释，World 只读取快照。
+// 纵向故事进度仍由 StoryProgress 负责，二者避免互相改写 URL 或滚动结构。
 import type {
   CollectionNavigationPort,
   CollectionNavigationSnapshot,
@@ -13,9 +15,6 @@ const OVERVIEW: CollectionNavigationSnapshot = {
   itemCount: 0,
 };
 
-// Collection navigation is a lateral branch off the vertical overview story.
-// It owns DOM state and input interpretation; the World only reads the snapshot
-// to decide where the camera should travel.
 export class CollectionDirector implements CollectionNavigationPort {
   private readonly enterButtons = [
     ...document.querySelectorAll<HTMLButtonElement>("[data-collection-enter]"),
@@ -166,8 +165,7 @@ export class CollectionDirector implements CollectionNavigationPort {
     if (Math.abs(event.deltaY) < 18 || performance.now() < this.wheelCooldown) {
       return;
     }
-    // One physical wheel gesture should select one project, not race through all
-    // panels as the browser emits the gesture's remaining wheel events.
+    // 一次物理滚轮手势只切换一个项目，避免浏览器残余 wheel 事件连续翻页。
     this.wheelCooldown = performance.now() + 620;
     this.step(event.deltaY > 0 ? 1 : -1);
   };
@@ -189,8 +187,7 @@ export class CollectionDirector implements CollectionNavigationPort {
 
   private step(direction: -1 | 1): void {
     if (this.snapshot.mode !== "detail") return;
-    // Reversing past the first project returns to the collection entrance,
-    // preserving the mental model of leaving a side branch.
+    // 从第一个项目继续反向移动时回到集合入口，保持“离开横向分支”的心智模型。
     if (direction === -1 && this.snapshot.itemIndex === 0) {
       this.exit();
       return;
