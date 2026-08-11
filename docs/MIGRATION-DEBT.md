@@ -1,6 +1,6 @@
 # 迁移债清单
 
-更新时间：2026-08-03
+更新时间：2026-08-11
 
 这份文档记录从旧版静态页面和 `island-sea` 迁移到多世界 Portfolio
 架构后，仍然暂时保留的结构性问题。
@@ -16,20 +16,32 @@
 - 旧根目录 `assets/` 已删除，生产资源统一位于 `public/assets/`。
 - 未使用的 GIF、海岛占位页、旧 loading 截图和空目录已删除。
 - 旧训练营数据、旧后端代理和管理登录入口已移除。
-- Portfolio Content Kernel 已与 Cosmic Binding、Archipelago Binding 分离。
+- Portfolio Content Kernel 已与 Cosmic Binding、Archipelago Binding 分离；
+  Jianghu World 也已通过独立 World Module 接入 Runtime。
 - 原版海岛已经通过 Archipelago Binding 读取 Portfolio Project。
 - Parent / Child Message Bridge 第一版已实现：ready、project-open、
   request-return、focus-island、pause 和 resume 已有正式消息入口。
 - Cosmic World 已移除 `@ts-nocheck`，并在严格 TypeScript 下通过检查。
-- Cosmic 与 Archipelago 已声明 World Manifest，并接入 Runtime 分配的
-  Quality Budget 与 Activity Level。
+- Cosmic、Archipelago 与 Jianghu 已声明 World Manifest，并接入 Runtime
+  分配的 Quality Budget 与 Activity Level。
 - Runtime Contract Tests 第一批已建立，覆盖会话回滚、资源释放、
   Journey 失败与取消、质量选择和帧暂停。
 - Archipelago 的视觉资源、岛屿建模、海面 Shader、小船和航行逻辑暂时保留。
 - Archipelago HUD 已从深色仪表盘改为浅色航海图册方向；岛屿目录只展示
   已有作品岛，未来雾岛仍留在 3D 海域中但不进入目录。
 
-当前唯一重要的例外是：Archipelago 仍通过 Legacy Adapter 以 iframe 形式运行。
+当前最重要的所有权例外是：Archipelago 仍通过 Legacy Adapter 以 iframe
+形式运行。
+
+本次审计确认的未偿还债务：
+
+| 优先级 | 债务 | 当前影响 |
+| --- | --- | --- |
+| `P0` | Archipelago Legacy iframe 与 Loading Renderer | 同一页面可能存在两套 renderer、Three.js 和 RAF，阻碍 Runtime 单一所有权 |
+| `P0` | Portal URL 与浏览器历史事务未完成 | World 切换后 URL 不更新，前进、后退也不能恢复 World Session |
+| `P1` | Quality Budget 缺少运行时闭环 | 当前只根据启动信号选档，不能按真实帧时间动态降级或恢复 |
+| `P1` | 浏览器级 Runtime 验证不足 | 尚未覆盖 GPU 资源增长、context lost、真实 Journey 和视觉回归 |
+| `P2` | 架构文档与三世界实现不同步 | 文档仍有“两套 World Binding”和等待第三世界的过期描述 |
 
 ## 偿还顺序
 
@@ -190,7 +202,7 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 已完成：
 
 - `WorldModule` 正式声明 `WorldManifest`。
-- Cosmic 与 Archipelago 各自拥有 Manifest、资源分组和预算声明。
+- Cosmic、Archipelago 与 Jianghu 各自拥有 Manifest、资源分组和预算声明。
 - Runtime 根据 reduced motion、save-data、设备内存、CPU 核心数和移动端
   信号选择初始 Quality Budget。
 - Renderer 的 pixel ratio、Portal transition mode、World 预加载深度、
@@ -233,7 +245,7 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 - Portal 销毁会取消未完成的异步 Journey。
 - Static transition budget 会跳过 canvas snapshot。
 - Frame Scheduler 停止后不再调度更新。
-- Quality Budget 选择、Activity/Quality 重复通知和两个正式 World Manifest。
+- Quality Budget 选择、Activity/Quality 重复通知和三个正式 World Manifest。
 
 测试入口：
 
@@ -329,6 +341,58 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 - Cosmic 与 Archipelago 不共享表层视觉组件，只共享 Content Kernel
   和 Runtime Interface。
 
+## 9. Portal URL 与浏览器历史事务
+
+状态：`P0 / 未实现`
+
+涉及：
+
+- `src/entry.ts`
+- `src/runtime/experience-runtime.ts`
+- `src/runtime/portal-director.ts`
+- `src/worlds/worlds.config.ts`
+
+当前问题：
+
+入口只在启动时读取 `?world=`。Portal Journey 提交后不会更新 URL，也没有
+监听 `popstate`，因此刷新、分享链接、浏览器前进和后退无法稳定表达当前
+World Session。Archipelago 的 `focus-island` 消息也尚未投射为 URL 状态。
+
+偿还目标：
+
+- 只在 Portal Journey 成功提交后写入 `?world=`，准备和回滚阶段不得污染历史。
+- 浏览器前进或后退必须走同一套可取消、可回滚的 Portal Journey。
+- URL 中未知或失效的 World ID 回退到 Cosmic，不破坏静态 Portfolio shell。
+- 为可分享的 World 内焦点定义稳定参数，例如 `focus=<portfolio-entry-id>`。
+
+完成标准：
+
+- Portal 成功、失败、取消和历史导航都有契约测试。
+- 当前 URL、活跃 World Session、输入焦点和 Portal 状态在提交点原子一致。
+- 直接打开、刷新、复制链接和前进后退都能恢复同一语义位置。
+
+## 10. 架构文档同步
+
+状态：`P2 / 待更新`
+
+涉及：
+
+- `docs/ARCHITECTURE.zh-CN.md`
+- `docs/MIGRATION-DEBT.md`
+- `CONTEXT.zh-CN.md`
+
+当前问题：
+
+领域上下文和世界命名索引已经包含 Jianghu，但架构文档顶部状态、系统图、
+仓库形态和部分测试说明仍按 Cosmic 与 Archipelago 两个世界描述。继续沿用
+这些描述会让维护者误判第三世界接入进度和 Runtime 已覆盖的能力。
+
+完成标准：
+
+- 架构现状明确列出 Cosmic、Archipelago 和 Jianghu 的实现形态。
+- 已实现能力与未来目标分开表述，不把规划中的端口写成当前事实。
+- 新增、删除或重命名 World 时，同步检查世界命名索引、架构图和迁移债。
+
 ## 不要提前清理的内容
 
 以下内容目前不是垃圾：
@@ -341,9 +405,10 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 
 ## 下一步
 
-优先继续第 1、第 3 和第 8 项：逐步移除 Archipelago Legacy iframe
-Adapter，把 loading renderer 收进 Runtime 所有的加载流程，并把海岛世界的
-艺术方向约束写成正式文档。
+优先继续第 1、第 3 和第 9 项：逐步移除 Archipelago Legacy iframe
+Adapter，把 loading renderer 收进 Runtime 所有的加载流程，并补齐 Portal
+URL/history 的原子提交与回滚。
 
 第 4 项已经完成；第 5 和第 6 项已有可运行、可测试的第一版，可以为后续
-renderer 与 RAF 所有权迁移提供回归保护。
+renderer 与 RAF 所有权迁移提供回归保护。第 10 项可独立完成，但更新文档时
+不得把尚未实现的 Runtime 能力描述成当前事实。
