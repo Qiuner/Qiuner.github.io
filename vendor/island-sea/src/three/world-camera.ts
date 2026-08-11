@@ -1,3 +1,5 @@
+// 群岛世界的相机跟随与临时震动控制；所有扰动都基于当帧基准机位计算。
+// 本文件不拥有帧循环，也不决定何时触发具体演出。
 import * as THREE from 'three'
 import { store } from '../store'
 import { ISO_DIR, ISO_DIST, FRUSTUM } from './config'
@@ -14,6 +16,8 @@ export class WorldCameraRig {
   private readonly camera: THREE.OrthographicCamera
   private readonly camPos = new THREE.Vector3()
   private readonly camLook = new THREE.Vector3()
+  private readonly shakeOffset = new THREE.Vector3()
+  private readonly shakeLook = new THREE.Vector3()
   private camZoom = 1
   private focusK = 0
 
@@ -61,5 +65,19 @@ export class WorldCameraRig {
 
     this.focusK += ((store.mode === 'landed' ? 1 : 0) - this.focusK) * (ctx.snapMode ? 1 : 1 - Math.exp(-3.0 * ctx.dt))
     return this.focusK
+  }
+
+  applyShake(time: number, strength: number): void {
+    const shakeK = THREE.MathUtils.clamp(strength, 0, 1)
+    if (shakeK <= 0) return
+    const amplitude = .28 * shakeK
+    this.shakeOffset.set(
+      (Math.sin(time * 37) + Math.sin(time * 61) * .35) * amplitude,
+      Math.sin(time * 47 + .8) * amplitude * .42,
+      (Math.cos(time * 41) + Math.sin(time * 53) * .3) * amplitude * .72,
+    )
+    this.camera.position.add(this.shakeOffset)
+    this.shakeLook.copy(this.camLook).addScaledVector(this.shakeOffset, .35)
+    this.camera.lookAt(this.shakeLook)
   }
 }

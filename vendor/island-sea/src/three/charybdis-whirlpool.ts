@@ -1,0 +1,433 @@
+// 卡律布狄斯独立环境资产：负责活体巨口、深咽喉和内置小船吞食循环。
+// 展示船只属于模型演出；外部船只碰撞、吸附和导航仍由挂载它的 World 决定。
+import * as THREE from 'three'
+import { glowTexture } from './sprites'
+import { Ship } from './ship'
+
+interface ToothPart {
+  mesh: THREE.Mesh
+  baseScale: number
+  phase: number
+  angle: number
+  radius: number
+  baseY: number
+}
+
+interface MouthLobe {
+  mesh: THREE.Mesh
+  angle: number
+  radius: number
+  baseY: number
+  phase: number
+}
+
+interface GulletTendril {
+  mesh: THREE.Mesh
+  phase: number
+}
+
+interface DebrisPart {
+  mesh: THREE.Mesh
+  radius: number
+  angle: number
+  height: number
+  speed: number
+}
+
+function createSpiralCurve(startAngle: number, startRadius: number, endRadius: number, turns: number): THREE.CatmullRomCurve3 {
+  const points: THREE.Vector3[] = []
+  for (let i = 0; i < 34; i++) {
+    const t = i / 33
+    const angle = startAngle + t * Math.PI * 2 * turns + Math.sin(t * Math.PI * 4 + startAngle * 1.8) * .085
+    const radius = THREE.MathUtils.lerp(startRadius, endRadius, Math.pow(t, 1.15))
+      + Math.sin(t * Math.PI * 7 + startAngle * 2.1) * THREE.MathUtils.lerp(.24, .07, t)
+    points.push(new THREE.Vector3(
+      Math.cos(angle) * radius,
+      .2 - t * t * 1.02 + Math.sin(t * Math.PI * 5 + startAngle) * .075,
+      Math.sin(angle) * radius,
+    ))
+  }
+  return new THREE.CatmullRomCurve3(points)
+}
+
+function orientToDirection(object: THREE.Object3D, direction: THREE.Vector3): void {
+  object.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize())
+}
+
+export class CharybdisWhirlpool {
+  readonly group = new THREE.Group()
+  private readonly waterMaterial: THREE.ShaderMaterial
+  private readonly foamGroup = new THREE.Group()
+  private readonly throat = new THREE.Group()
+  private readonly outerTeeth: ToothPart[] = []
+  private readonly innerTeeth: ToothPart[] = []
+  private readonly throatRings: THREE.Mesh[] = []
+  private readonly mouthLobes: MouthLobe[] = []
+  private readonly gulletTendrils: GulletTendril[] = []
+  private readonly debris: DebrisPart[] = []
+  private readonly spray: THREE.Points
+  private readonly mist: THREE.Sprite[] = []
+  private readonly preyShip: Ship
+
+  constructor() {
+    this.group.name = 'CharybdisWhirlpool'
+    const deepWater = new THREE.MeshLambertMaterial({ color: '#102e3a', flatShading: true })
+    const gullet = new THREE.MeshLambertMaterial({ color: '#18242b', flatShading: true })
+    const gulletEdge = new THREE.MeshLambertMaterial({ color: '#274653', flatShading: true })
+    const tooth = new THREE.MeshLambertMaterial({ color: '#b9d7d5', emissive: '#274047', emissiveIntensity: .18, flatShading: true })
+    const toothDark = new THREE.MeshLambertMaterial({ color: '#78999b', emissive: '#172c32', emissiveIntensity: .12, flatShading: true })
+    const wetTissue = new THREE.MeshLambertMaterial({ color: '#41666c', emissive: '#102c32', emissiveIntensity: .32, flatShading: true })
+    const foamMaterial = new THREE.MeshBasicMaterial({ color: '#d9fbf8', transparent: true, opacity: .72, blending: THREE.AdditiveBlending, depthWrite: false })
+
+    const abyss = new THREE.Mesh(
+      new THREE.CircleGeometry(.92, 52),
+      new THREE.MeshBasicMaterial({ color: '#010305', transparent: true, opacity: .99, depthWrite: false }),
+    )
+    abyss.rotation.x = -Math.PI / 2
+    abyss.position.y = -4.52
+    this.throat.add(abyss)
+
+    const throatWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.02, .92, 4.08, 48, 10, true),
+      new THREE.MeshLambertMaterial({ color: '#0b181d', emissive: '#071216', emissiveIntensity: .2, side: THREE.BackSide, flatShading: true }),
+    )
+    throatWall.position.y = -2.48
+    this.throat.add(throatWall)
+
+    // 分层肌肉环沿竖井向下收窄，动画时形成从口缘传向胃部的蠕动波。
+    const throatRings = [
+      { radius: 3.35, tube: .58, y: -.46, color: deepWater },
+      { radius: 2.56, tube: .43, y: -1.48, color: gulletEdge },
+      { radius: 1.72, tube: .32, y: -2.72, color: gullet },
+      { radius: 1.05, tube: .24, y: -3.82, color: gulletEdge },
+    ]
+    throatRings.forEach((ring, index) => {
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(ring.radius, ring.tube, 7, 52), ring.color)
+      mesh.rotation.x = Math.PI / 2
+      mesh.rotation.z = index * .31
+      mesh.scale.set(1 + index * .035, 1 - index * .04, 1)
+      mesh.position.y = ring.y
+      mesh.userData.baseScaleX = mesh.scale.x
+      mesh.userData.baseScaleY = mesh.scale.y
+      mesh.userData.baseY = ring.y
+      mesh.userData.phase = index * 1.15
+      this.throatRings.push(mesh)
+      this.throat.add(mesh)
+    })
+
+    for (let i = 0; i < 11; i++) {
+      const angle = i / 11 * Math.PI * 2 + .12
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(angle) * 3.25, -.44, Math.sin(angle) * 3.25),
+        new THREE.Vector3(Math.cos(angle + .16) * 2.2, -1.75, Math.sin(angle + .16) * 2.2),
+        new THREE.Vector3(Math.cos(angle + .34) * .72, -4.08, Math.sin(angle + .34) * .72),
+      ])
+      const rib = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, .1 + i % 3 * .025, 5, false), i % 3 === 0 ? gulletEdge : gullet)
+      this.throat.add(rib)
+    }
+
+    for (let i = 0; i < 6; i++) {
+      const angle = i / 6 * Math.PI * 2 + .2
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(angle) * 2.7, -.72, Math.sin(angle) * 2.7),
+        new THREE.Vector3(Math.cos(angle + .45) * 1.75, -1.75, Math.sin(angle + .45) * 1.75),
+        new THREE.Vector3(Math.cos(angle + .95) * .72, -3.45, Math.sin(angle + .95) * .72),
+      ])
+      const tendril = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, .09 + i % 2 * .025, 5, false), wetTissue)
+      this.gulletTendrils.push({ mesh: tendril, phase: i * .92 })
+      this.throat.add(tendril)
+    }
+    this.group.add(this.throat)
+
+    this.createTeeth(20, 3.28, .08, 2.28, tooth, this.outerTeeth, 0)
+    this.createTeeth(12, 2.34, -.62, 1.48, toothDark, this.innerTeeth, .19)
+
+    for (let i = 0; i < 15; i++) {
+      const angle = i / 15 * Math.PI * 2 + .08
+      const lobe = new THREE.Mesh(new THREE.DodecahedronGeometry(.42 + i % 3 * .09, 0), i % 3 === 0 ? gulletEdge : deepWater)
+      lobe.position.set(Math.cos(angle) * 3.52, -.42 + i % 2 * .09, Math.sin(angle) * 3.52)
+      lobe.scale.set(1.35, .72, .9)
+      lobe.rotation.set(i * .17, -angle, i * .11)
+      this.mouthLobes.push({ mesh: lobe, angle, radius: 3.52, baseY: lobe.position.y, phase: i * .58 })
+      this.throat.add(lobe)
+    }
+
+    this.waterMaterial = new THREE.ShaderMaterial({
+      transparent: true,
+      depthTest: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTime: { value: 0 },
+      },
+      vertexShader: /* glsl */ `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying float vFunnel;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float sourceRadius = length(position.xy) / 8.2;
+          float angle = atan(position.y, position.x);
+          float outerK = smoothstep(.28, 1.0, sourceRadius);
+          float boundaryWave = sin(angle * 3.0 + uTime * .11) * .052
+            + sin(angle * 7.0 - uTime * .075 + .8) * .031
+            + sin(angle * 12.0 + 2.1) * .014;
+          p.xy *= 1.0 + boundaryWave * outerK;
+          float radius = length(p.xy) / 8.2;
+          float funnel = 1.0 - smoothstep(.14, .98, radius);
+          p.z -= pow(funnel, 1.42) * 3.72;
+          p.z += sin(radius * 55.0 + atan(position.y, position.x) * 3.0) * .055 * (1.0 - funnel);
+          vFunnel = funnel;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying float vFunnel;
+        void main() {
+          vec2 p = vUv - .5;
+          float radius = length(p) * 2.0;
+          float angle = atan(p.y, p.x);
+          float edgeWarp = sin(angle * 3.0 + uTime * .11) * .052
+            + sin(angle * 7.0 - uTime * .075 + .8) * .031
+            + sin(angle * 12.0 + 2.1) * .014;
+          float warpedRadius = radius - edgeWarp * smoothstep(.24, 1.0, radius);
+          float spiral = sin(angle * 3.15 - warpedRadius * 27.0 + uTime * 2.25 + sin(angle * 5.0) * 1.05);
+          float crossWave = sin(angle * 1.7 - warpedRadius * 16.0 + uTime * 1.35 + sin(angle * 7.0) * .72);
+          float tear = sin(angle * 9.0 + warpedRadius * 18.0 - uTime * .82) * .5 + .5;
+          float foam = smoothstep(.62, .95, spiral * .5 + .5) * smoothstep(.23, .52, warpedRadius) * mix(.18, 1.0, smoothstep(.28, .72, tear));
+          foam += smoothstep(.75, .98, crossWave * .5 + .5) * .24 * mix(.2, 1.0, smoothstep(.4, .76, 1.0 - tear));
+          float mouth = smoothstep(.54, .16, radius);
+          vec3 sea = mix(vec3(.035, .13, .18), vec3(.12, .32, .38), radius);
+          vec3 color = mix(sea, vec3(.012, .04, .055), vFunnel * .88 + mouth * .75);
+          color = mix(color, vec3(.62, .79, .79), min(foam, 1.0) * .29);
+          float alpha = (1.0 - smoothstep(.83 + edgeWarp, 1.03 + edgeWarp, radius)) * mix(.96, .34, mouth);
+          gl_FragColor = vec4(color, alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }
+      `,
+    })
+    // 中心开孔让相机直接看到咽喉竖井，径向细分则负责真正下沉的水坡。
+    const water = new THREE.Mesh(new THREE.RingGeometry(1.08, 8.2, 128, 24), this.waterMaterial)
+    water.rotation.x = -Math.PI / 2
+    water.position.y = .32
+    water.renderOrder = 2
+    this.group.add(water)
+
+    // 实体浪带负责近景轮廓和遮挡关系，Shader 只承担大面积旋流，避免透明纹理显得扁平。
+    const ribbonSpecs = [
+      { angle: .16, start: 7.46, end: 3.18, turns: .38, width: .06 },
+      { angle: 1.28, start: 6.82, end: 2.84, turns: .29, width: .052 },
+      { angle: 3.05, start: 7.58, end: 3.34, turns: .47, width: .074 },
+      { angle: 4.72, start: 6.54, end: 2.96, turns: .35, width: .056 },
+    ]
+    ribbonSpecs.forEach((spec, i) => {
+      const curve = createSpiralCurve(spec.angle, spec.start, spec.end, spec.turns)
+      const ribbon = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 42, spec.width, 5, false),
+        foamMaterial.clone(),
+      )
+      ;(ribbon.material as THREE.MeshBasicMaterial).opacity = .24 + i % 4 * .06
+      this.foamGroup.add(ribbon)
+    })
+    const crestSpecs = [
+      { radius: 3.72, tube: .085, arc: .48, angle: .15, y: -.05, opacity: .35 },
+      { radius: 4.28, tube: .11, arc: .73, angle: 1.08, y: -.12, opacity: .28 },
+      { radius: 5.63, tube: .072, arc: .42, angle: 2.34, y: -.03, opacity: .4 },
+      { radius: 4.91, tube: .095, arc: .88, angle: 3.68, y: -.17, opacity: .3 },
+      { radius: 6.45, tube: .065, arc: .57, angle: 4.54, y: -.08, opacity: .34 },
+      { radius: 3.96, tube: .12, arc: .36, angle: 5.64, y: -.2, opacity: .25 },
+      { radius: 7.05, tube: .07, arc: .68, angle: 5.98, y: -.02, opacity: .32 },
+    ]
+    crestSpecs.forEach((spec) => {
+      const crest = new THREE.Mesh(
+        new THREE.TorusGeometry(spec.radius, spec.tube, 5, 28, spec.arc),
+        foamMaterial.clone(),
+      )
+      crest.rotation.x = Math.PI / 2
+      crest.rotation.z = spec.angle
+      crest.position.y = spec.y
+      ;(crest.material as THREE.MeshBasicMaterial).opacity = spec.opacity
+      this.foamGroup.add(crest)
+    })
+    this.group.add(this.foamGroup)
+
+    const wreckWood = new THREE.MeshLambertMaterial({ color: '#4b342a', flatShading: true })
+    const wreckDark = new THREE.MeshLambertMaterial({ color: '#261d1b', flatShading: true })
+    for (let i = 0; i < 14; i++) {
+      const isBeam = i % 3 !== 0
+      const mesh = new THREE.Mesh(
+        isBeam ? new THREE.BoxGeometry(.12, .12, .72 + i % 4 * .17) : new THREE.DodecahedronGeometry(.13 + i % 3 * .06, 0),
+        i % 2 ? wreckWood : wreckDark,
+      )
+      const radius = 2.7 + i % 5 * .7
+      const angle = i * 2.399
+      mesh.position.set(Math.cos(angle) * radius, .22 + i % 3 * .11, Math.sin(angle) * radius)
+      mesh.rotation.set(i * .31, angle, i * .17)
+      this.debris.push({ mesh, radius, angle, height: mesh.position.y, speed: .18 + i % 4 * .035 })
+      this.group.add(mesh)
+    }
+
+    const sprayPositions = new Float32Array(110 * 3)
+    for (let i = 0; i < 110; i++) {
+      const angle = i * 2.399
+      const radius = 2.5 + i % 17 * .27
+      sprayPositions[i * 3] = Math.cos(angle) * radius
+      sprayPositions[i * 3 + 1] = .12 + i % 9 * .08
+      sprayPositions[i * 3 + 2] = Math.sin(angle) * radius
+    }
+    const sprayGeometry = new THREE.BufferGeometry()
+    sprayGeometry.setAttribute('position', new THREE.BufferAttribute(sprayPositions, 3))
+    this.spray = new THREE.Points(sprayGeometry, new THREE.PointsMaterial({
+      map: glowTexture('#d9fbf8'),
+      color: '#b8e5e4',
+      size: .13,
+      transparent: true,
+      opacity: .68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }))
+    this.group.add(this.spray)
+
+    this.preyShip = new Ship()
+    this.preyShip.group.name = 'CharybdisPreyShip'
+    this.preyShip.arrow.visible = false
+    this.preyShip.group.scale.setScalar(.23)
+    this.preyShip.group.position.set(5.85, .68, 0)
+    this.group.add(this.preyShip.group)
+
+    const mistTexture = glowTexture('#9ad1d0')
+    for (let i = 0; i < 9; i++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: mistTexture,
+        color: '#779fa5',
+        transparent: true,
+        opacity: .12,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }))
+      const angle = i / 9 * Math.PI * 2
+      sprite.position.set(Math.cos(angle) * (3.1 + i % 3 * 1.4), .4 + i % 2 * .18, Math.sin(angle) * (3.1 + i % 3 * 1.4))
+      sprite.scale.set(2.6 + i % 3 * .5, 1.1 + i % 2 * .3, 1)
+      sprite.userData.phase = i * .81
+      sprite.userData.baseScaleX = sprite.scale.x
+      sprite.userData.baseScaleY = sprite.scale.y
+      this.mist.push(sprite)
+      this.group.add(sprite)
+    }
+
+    this.group.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      if (mesh.isMesh && !((mesh.material as THREE.Material).transparent)) {
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+      }
+    })
+  }
+
+  update(time: number): void {
+    this.waterMaterial.uniforms.uTime.value = time
+    this.foamGroup.rotation.y = time * .23
+    this.throat.rotation.y = -time * .11
+    const feedingCycle = time % 12 / 12
+    const bite = THREE.MathUtils.smoothstep(feedingCycle, .67, .75) * (1 - THREE.MathUtils.smoothstep(feedingCycle, .82, .93))
+    const breath = 1 + Math.sin(time * .92) * .065 - bite * .17
+    this.throat.scale.set(breath, 1 + Math.sin(time * .92 + .8) * .025, breath)
+
+    this.throatRings.forEach((ring, index) => {
+      const contraction = 1 + Math.sin(time * 1.7 - index * 1.08) * (.055 + index * .012) - bite * (.08 + index * .025)
+      ring.scale.set(ring.userData.baseScaleX * contraction, ring.userData.baseScaleY * contraction, 1)
+      ring.position.y = ring.userData.baseY + Math.sin(time * 1.35 + ring.userData.phase) * .08
+      ring.rotation.z = index * .31 + Math.sin(time * .58 + index) * .08
+    })
+    this.mouthLobes.forEach((part) => {
+      const pulse = 1 + Math.sin(time * 1.45 + part.phase) * .08 - bite * .12
+      const radius = part.radius * breath
+      part.mesh.position.set(Math.cos(part.angle) * radius, part.baseY + Math.sin(time * 1.45 + part.phase) * .06, Math.sin(part.angle) * radius)
+      part.mesh.scale.set(1.35 * pulse, .72 * (1 + Math.sin(time * 1.2 + part.phase) * .12), .9 * pulse)
+    })
+    this.gulletTendrils.forEach((part, index) => {
+      part.mesh.rotation.y = Math.sin(time * .75 + part.phase) * .24 + time * (index % 2 ? -.05 : .045)
+      part.mesh.scale.y = 1 + Math.sin(time * 1.8 + part.phase) * .08 + bite * .14
+    })
+
+    this.outerTeeth.forEach((part) => {
+      const pulse = part.baseScale * (1 + Math.sin(time * 1.35 + part.phase) * .04 + bite * .08)
+      part.mesh.scale.setScalar(pulse)
+      const radius = part.radius * (1 - bite * .19 + Math.sin(time * .92) * .018)
+      part.mesh.position.set(Math.cos(part.angle) * radius, part.baseY + Math.sin(time * 1.35 + part.phase) * .05, Math.sin(part.angle) * radius)
+    })
+    this.innerTeeth.forEach((part) => {
+      const pulse = part.baseScale * (1 + Math.sin(time * 1.5 + part.phase) * .05 + bite * .11)
+      part.mesh.scale.setScalar(pulse)
+      const radius = part.radius * (1 - bite * .24)
+      part.mesh.position.set(Math.cos(part.angle) * radius, part.baseY + Math.sin(time * 1.5 + part.phase) * .035, Math.sin(part.angle) * radius)
+    })
+
+    const pull = THREE.MathUtils.smoothstep(feedingCycle, .04, .84)
+    const pullCurve = Math.pow(pull, 1.35)
+    const shipAngle = -.7 + pull * Math.PI * 4.35
+    const shipRadius = THREE.MathUtils.lerp(5.85, .2, pullCurve)
+    const shipY = .7 + Math.sin(time * 2.5) * .09 - Math.pow(pull, 2.45) * 5
+    const swallowed = THREE.MathUtils.smoothstep(feedingCycle, .72, .9)
+    this.preyShip.group.visible = feedingCycle < .92
+    this.preyShip.group.position.set(Math.cos(shipAngle) * shipRadius, shipY, Math.sin(shipAngle) * shipRadius)
+    this.preyShip.group.scale.setScalar(.23 * THREE.MathUtils.lerp(1, .12, swallowed))
+    this.preyShip.group.rotation.y = -shipAngle + Math.PI * .5
+    this.preyShip.group.rotation.x = .34 + pull * .66 + Math.sin(time * 2.3) * .08
+    this.preyShip.group.rotation.z = Math.sin(time * 3.6) * (.06 + pull * .28) + pull * .82
+
+    this.debris.forEach((part, index) => {
+      const angle = part.angle + time * part.speed
+      const pull = .12 * (1 + Math.sin(time * .35 + index) * .5)
+      const radius = part.radius - pull
+      part.mesh.position.set(Math.cos(angle) * radius, part.height + Math.sin(time * 1.2 + index) * .12, Math.sin(angle) * radius)
+      part.mesh.rotation.x = time * (.25 + index * .012)
+      part.mesh.rotation.z = time * (.18 + index * .009)
+    })
+    this.spray.rotation.y = time * .42
+    const sprayMaterial = this.spray.material as THREE.PointsMaterial
+    sprayMaterial.opacity = .55 + Math.sin(time * 1.7) * .13 + bite * .2
+    this.mist.forEach((sprite) => {
+      const pulse = 1 + Math.sin(time * .72 + sprite.userData.phase) * .13
+      sprite.scale.set(sprite.userData.baseScaleX * pulse, sprite.userData.baseScaleY * pulse, 1)
+      ;(sprite.material as THREE.SpriteMaterial).opacity = .08 + Math.sin(time * .9 + sprite.userData.phase) * .035
+    })
+  }
+
+  dispose(): void {
+    this.preyShip.wake.traverse((object) => {
+      const mesh = object as THREE.Mesh
+      mesh.geometry?.dispose()
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      materials.forEach((material) => material?.dispose())
+    })
+  }
+
+  private createTeeth(
+    count: number,
+    radius: number,
+    y: number,
+    baseLength: number,
+    material: THREE.Material,
+    target: ToothPart[],
+    angleOffset: number,
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const angle = i / count * Math.PI * 2 + angleOffset + Math.sin(i * 2.17) * .045
+      const length = baseLength * (.76 + i % 5 * .08)
+      const mesh = new THREE.Mesh(new THREE.ConeGeometry(.24 + i % 3 * .045, length, 4), material)
+      const direction = new THREE.Vector3(-Math.cos(angle), -.2 - i % 3 * .045, -Math.sin(angle))
+      orientToDirection(mesh, direction)
+      mesh.position.set(Math.cos(angle) * radius, y + i % 2 * .055, Math.sin(angle) * radius)
+      mesh.rotation.y += i * .37
+      const baseScale = .9 + i % 4 * .055
+      mesh.scale.setScalar(baseScale)
+      target.push({ mesh, baseScale, phase: i * .43, angle, radius, baseY: y + i % 2 * .055 })
+      this.group.add(mesh)
+    }
+  }
+}

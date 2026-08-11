@@ -22,11 +22,10 @@ import { WorldControls } from './world-controls'
 import { WorldNavigation } from './world-navigation'
 import { updateSailing } from './world-sailing'
 import { WorldCameraRig } from './world-camera'
-import { requestReturnToHost } from '../host-bridge'
-import { AncientJunglePortal } from './ancient-jungle-portal'
-import { VoxelNetherPortal } from './voxel-nether-portal'
-import { TidepoolArenaPortal } from './tidepool-arena-portal'
-import { getWorldUrlParam, WORLD_NAMING, WORLD_QUERY_PARAM } from '../../../../src/worlds/worlds.config'
+import { requestReturnToHost, requestWorldPreload } from '../host-bridge'
+import { ArchipelagoMaelstrom } from './archipelago-maelstrom'
+import { CharybdisWhirlpool } from './charybdis-whirlpool'
+import { getWorldUrlParam, WORLD_NAMING, WORLD_QUERY_PARAM, type KnownWorldId } from '../../../../src/worlds/worlds.config'
 
 // 渲染路线（Bruno Simon / Madbox 式）：直渲无后期、Lambert 扁平材质、MSAA 抗锯齿——
 // 全场景开销压到核显/老笔记本都能满帧的水平。
@@ -100,6 +99,7 @@ export class World {
   private stars!: THREE.Points
   private rings!: RingFX
   private jianghuPortals = new JianghuPortalLayer()
+  private maelstrom = new ArchipelagoMaelstrom()
   private tod!: TimeOfDay // 全天时段系统（相位/主题/夜色/调色/缓动过渡/URL钩子）
   simTime = 0
   paused = false
@@ -169,6 +169,17 @@ export class World {
     this.cameraRig = new WorldCameraRig(this.camera)
 
     this.scene.add(this.sky, this.ocean, this.ship.group, this.ship.wake, this.jianghuPortals.group, this.sun, this.fill, this.hemi)
+    // 大漩涡只拥有岛内捕获演出；跨 World 预加载和提交仍由 Host Portal 负责。
+    this.maelstrom.group.name = 'ArchipelagoMaelstrom'
+    this.maelstrom.group.position.set(-270, .9, 220)
+    this.maelstrom.group.scale.setScalar(3.6)
+    // 全局海面本身不透明；只挖开被漩涡外缘覆盖的内圈，才能看到真实下沉的水坡与深井。
+    ;(this.ocean.material as THREE.ShaderMaterial).uniforms.uMaelstrom.value.set(
+      this.maelstrom.group.position.x,
+      this.maelstrom.group.position.z,
+      6.55 * this.maelstrom.group.scale.x,
+    )
+    this.scene.add(this.maelstrom.group)
     this.scene.add(this.fireflies.points, this.plankton.points, this.jellies.group) // 夜晚魔法
     this.scene.add(this.splash.points) // 船头溅水
     this.ship.group.scale.setScalar(SHIP_SCALE)
@@ -299,7 +310,7 @@ export class World {
       openProject: (projectId) => {
         if (store.dockedId) this.onOpenProject?.(store.dockedId, projectId)
       },
-      requestJianghuPortal: () => this.requestJianghuPortal(),
+      requestJianghuPortal: () => this.requestWorldPortal(WORLD_NAMING.jianghu.id),
     })
     this.navigation = new WorldNavigation({
       getSimTime: () => this.simTime,
@@ -363,6 +374,7 @@ export class World {
     if (this.jianghuPortalRequested) {
       this.jianghuPortalRequested = false
       this.jianghuPortals.resetCapture(this.ship)
+      this.maelstrom.resetCapture(this.ship)
     }
     this.lastClock = performance.now()
     this.startLoop()
@@ -382,15 +394,18 @@ export class World {
     this.navigation.leave()
   }
 
-  private requestJianghuPortal(): void {
+  private requestWorldPortal(targetWorldId: KnownWorldId): void {
     if (this.jianghuPortalRequested) return
     this.jianghuPortalRequested = true
     this.controls.clearMovement()
     this.ship.speed = 0
-    showToast(`传送门正在打开：前往${WORLD_NAMING.jianghu.chineseTitle}。`)
+    showToast(`传送门正在打开：前往${WORLD_NAMING[targetWorldId].chineseTitle}。`)
+    const fallbackHref = targetWorldId === WORLD_NAMING.cosmic.id
+      ? new URL('../', window.location.href).href
+      : new URL(`../?${WORLD_QUERY_PARAM}=${getWorldUrlParam(targetWorldId)}`, window.location.href).href
     requestReturnToHost({
-      targetWorldId: WORLD_NAMING.jianghu.id,
-      fallbackHref: new URL(`../?${WORLD_QUERY_PARAM}=${getWorldUrlParam('jianghu')}`, window.location.href).href,
+      targetWorldId,
+      fallbackHref,
     })
   }
 
@@ -498,17 +513,35 @@ export class World {
       getIslandObject: (id) => this.islands.get(id),
       navigation: this.navigation,
     })
-    const portalApproach = this.jianghuPortals.approach(this.ship, sim, dt)
+    const portalApproach = this.maelstrom.isCapturing
+      ? { speedCap: Infinity, nearId: null, enterId: null, targetWorldId: null, captureActive: false, startedCapture: false }
+      : this.jianghuPortals.approach(this.ship, sim, dt)
     if (portalApproach.startedCapture) {
       this.controls.clearMovement()
-      showToast('传送门锁定了航线，小船正在减速。')
+      if (portalApproach.targetWorldId) requestWorldPreload(portalApproach.targetWorldId)
+      const targetName = portalApproach.targetWorldId ? WORLD_NAMING[portalApproach.targetWorldId].chineseTitle : '目标世界'
+      showToast(`传送门锁定了航线，小船正在减速，准备前往${targetName}。`)
     }
-    const movementSpeedCap = Math.min(speedCap, portalApproach.speedCap)
-    if (portalApproach.enterId) {
-      this.requestJianghuPortal()
+    const maelstromApproach = this.maelstrom.approach(
+      this.ship,
+      sim,
+      dt,
+      store.mode === 'sailing' && !portalApproach.captureActive,
+    )
+    if (maelstromApproach.startedCapture) {
+      this.controls.clearMovement()
+      requestWorldPreload(WORLD_NAMING.jianghu.id)
+      showToast('海流突然失控，小船正在被卷入大漩涡。')
+    }
+    const captureActive = portalApproach.captureActive || maelstromApproach.captureActive
+    const movementSpeedCap = Math.min(speedCap, portalApproach.speedCap, maelstromApproach.speedCap)
+    if (portalApproach.enterId && portalApproach.targetWorldId) {
+      this.requestWorldPortal(portalApproach.targetWorldId)
+    } else if (maelstromApproach.entered) {
+      this.requestWorldPortal(WORLD_NAMING.jianghu.id)
     }
 
-    const sailing = store.mode === 'sailing' && !portalApproach.captureActive
+    const sailing = store.mode === 'sailing' && !captureActive
     this.ship.update(dt, sim, sailing ? throttle : 0, sailing ? steer : 0, sailing ? sprint : false, movementSpeedCap)
 
     // ?island=id 自动登岛
@@ -521,7 +554,7 @@ export class World {
     this.navigation.pickAutoTarget(this.islandDefs, this.ship.pos)
     const targetDef = store.targetId ? islandById(store.targetId) : undefined
     this.ship.pointArrowAt(
-      targetDef && store.mode === 'sailing' && !portalApproach.captureActive
+      targetDef && store.mode === 'sailing' && !captureActive
         ? new THREE.Vector3(targetDef.position[0], 0, targetDef.position[1])
         : null,
       sim,
@@ -549,6 +582,12 @@ export class World {
     const highlightId = store.mode === 'landed' ? null : store.dockedId ?? nearId
     const shipX = this.ship.pos.x
     const shipZ = this.ship.pos.z
+    const maelstromDx = this.maelstrom.group.position.x - shipX
+    const maelstromDz = this.maelstrom.group.position.z - shipZ
+    this.maelstrom.group.visible = maelstromDx * maelstromDx + maelstromDz * maelstromDz < 420 * 420
+    if (this.maelstrom.group.visible) {
+      this.maelstrom.update(sim, this.tod.theme, this.tod.nightK, this.ship)
+    }
     const CULL2 = 300 * 300 // 超出此半径且非生长/登岛的岛，屏外看不见 → 跳过更新
     for (const def of this.islandDefs) {
       const obj = this.islands.get(def.id)!
@@ -611,6 +650,9 @@ export class World {
       ship: this.ship,
       getDockedIslandObject: () => (store.dockedId ? this.islands.get(store.dockedId) : undefined),
     })
+    if (maelstromApproach.captureActive) {
+      this.cameraRig.applyShake(sim, .08 + maelstromApproach.pullK * .92)
+    }
     this.postfx.render({
       focusK,
       time: sim,
@@ -641,6 +683,7 @@ export class World {
     window.removeEventListener('resize', this.updateSizes)
     this.controls.detach()
     this.jianghuPortals.dispose()
+    this.maelstrom.dispose()
     this.renderer.dispose()
   }
 }
@@ -653,9 +696,10 @@ interface JianghuPortal {
 interface JianghuPortalEntry {
   id: string
   portal: JianghuPortal
+  targetWorldId: KnownWorldId
   radius: number
-  highlightRing: THREE.Mesh
-  highlightK: number
+  baseScale: number
+  activationK: number
 }
 
 interface JianghuPortalCapture {
@@ -671,9 +715,13 @@ interface JianghuPortalApproach {
   speedCap: number
   nearId: string | null
   enterId: string | null
+  targetWorldId: KnownWorldId | null
   captureActive: boolean
   startedCapture: boolean
 }
+
+const CHARYBDIS_WATERLINE_LOCAL_Y = 0.32
+const PORTAL_WATERLINE_WORLD_Y = 0.12
 
 class JianghuPortalLayer {
   readonly group = new THREE.Group()
@@ -681,25 +729,21 @@ class JianghuPortalLayer {
   private capture: JianghuPortalCapture | null = null
 
   constructor() {
-    this.group.name = 'JianghuPortalLayer'
-    this.addAncientJunglePortal()
-    this.addVoxelNetherPortal()
-    this.addTidepoolArenaPortal()
+    this.group.name = 'JianghuWhirlpoolLayer'
+    this.addCharybdisWhirlpools()
   }
 
   update(time: number, dt: number, nearId: string | null, ship: Ship): void {
     for (const entry of this.portals) {
       entry.portal.update(time)
-      entry.portal.group.rotation.y += Math.sin(time * 0.55 + entry.portal.group.position.x * 0.01) * 0.0007
       const activeCapture = this.capture?.entry.id === entry.id ? this.capture : null
       const pullK = activeCapture
         ? smoothstep(0, 2.4, time - activeCapture.startedAt - 2)
         : 0
-      const wantHighlight = entry.id === nearId || activeCapture ? 1 : 0
-      entry.highlightK += (wantHighlight - entry.highlightK) * (1 - Math.exp(-5 * dt))
-      const material = entry.highlightRing.material as THREE.MeshBasicMaterial
-      material.opacity = Math.min(1, entry.highlightK * (0.5 + 0.26 * Math.sin(time * (3.2 + pullK * 8))))
-      entry.highlightRing.scale.setScalar(1 + 0.04 * Math.sin(time * (3.2 + pullK * 8)))
+      const wantActive = entry.id === nearId || Boolean(activeCapture)
+      entry.activationK += ((wantActive ? 1 : 0) - entry.activationK) * (1 - Math.exp(-5 * dt))
+      const pulse = Math.sin(time * (1.35 + pullK * 4) + entry.radius * 0.03)
+      entry.portal.group.scale.setScalar(entry.baseScale * (1 + entry.activationK * 0.08 + pullK * 0.12 + pulse * entry.activationK * 0.015))
     }
 
     if (this.capture) {
@@ -722,7 +766,7 @@ class JianghuPortalLayer {
     let captureCandidate: JianghuPortalEntry | null = null
     if (this.capture) return this.advanceCapture(ship, sim, dt, false)
     if (store.mode !== 'sailing') {
-      return { speedCap, nearId, enterId: null, captureActive: false, startedCapture: false }
+      return { speedCap, nearId, enterId: null, targetWorldId: null, captureActive: false, startedCapture: false }
     }
 
     for (const entry of this.portals) {
@@ -753,7 +797,7 @@ class JianghuPortalLayer {
     }
 
     if (!captureCandidate) {
-      return { speedCap, nearId, enterId: null, captureActive: false, startedCapture: false }
+      return { speedCap, nearId, enterId: null, targetWorldId: null, captureActive: false, startedCapture: false }
     }
 
     this.capture = {
@@ -805,6 +849,7 @@ class JianghuPortalLayer {
         speedCap: Math.max(0.75, capture.startSpeed * Math.exp(-2.5 * elapsed)),
         nearId: capture.entry.id,
         enterId: null,
+        targetWorldId: capture.entry.targetWorldId,
         captureActive: true,
         startedCapture,
       }
@@ -825,6 +870,7 @@ class JianghuPortalLayer {
       speedCap: 0,
       nearId: capture.entry.id,
       enterId: entered ? capture.entry.id : null,
+      targetWorldId: capture.entry.targetWorldId,
       captureActive: true,
       startedCapture,
     }
@@ -833,6 +879,7 @@ class JianghuPortalLayer {
   private register(
     id: string,
     portal: JianghuPortal,
+    targetWorldId: KnownWorldId,
     position: [number, number, number],
     scale: number,
     rotationY: number,
@@ -846,39 +893,20 @@ class JianghuPortalLayer {
       object.userData.jianghuPortalId = id
     })
     const bounds = new THREE.Box3().setFromObject(portal.group)
-    if (Number.isFinite(bounds.min.y) && bounds.min.y < 0.24) {
-      portal.group.position.y += 0.24 - bounds.min.y
-    }
-    const liftedBounds = new THREE.Box3().setFromObject(portal.group)
-    const size = liftedBounds.getSize(new THREE.Vector3())
+    const size = bounds.getSize(new THREE.Vector3())
     const radius = Math.max(size.x, size.z) * 0.5
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(radius * 0.88 / scale, radius * 1.18 / scale, 56),
-      new THREE.MeshBasicMaterial({
-        color: '#8eeaff',
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      }),
-    )
-    ring.rotation.x = -Math.PI / 2
-    ring.position.y = (0.72 - portal.group.position.y) / scale
-    portal.group.add(ring)
-    this.portals.push({ id, portal, radius, highlightRing: ring, highlightK: 0 })
+    this.portals.push({ id, portal, targetWorldId, radius, baseScale: scale, activationK: 0 })
     this.group.add(portal.group)
   }
 
-  private addAncientJunglePortal(): void {
-    this.register('ancient-jungle-portal', new AncientJunglePortal(), [-155, 1.7, -72], 4.2, 0.58)
+  private addCharybdisWhirlpools(): void {
+    // 唯一巨口入口保留西侧原航线位置，作为从海岛通向江湖的可见入口。
+    this.register('charybdis-whirlpool-west', new CharybdisWhirlpool(), WORLD_NAMING.jianghu.id, [-155, this.charybdisY(3.2), -72], 3.2, 0.28)
   }
 
-  private addVoxelNetherPortal(): void {
-    this.register('voxel-nether-portal', new VoxelNetherPortal(), [118, 1.45, -168], 4.65, -0.5)
-  }
-
-  private addTidepoolArenaPortal(): void {
-    this.register('tidepool-arena-portal', new TidepoolArenaPortal(), [205, 1.2, 118], 5.1, -0.2)
+  private charybdisY(scale: number): number {
+    // 以资产自己的水面锚点对齐世界海面，避免放大后巨口主体被海盘盖住。
+    return PORTAL_WATERLINE_WORLD_Y - CHARYBDIS_WATERLINE_LOCAL_Y * scale
   }
 }
 
