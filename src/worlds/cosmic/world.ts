@@ -1,5 +1,5 @@
-// Cosmic installs scene behavior into the shared Runtime. It does not create a
-// renderer, RAF loop, resize listener, or global lifecycle of its own.
+// Cosmic World 把太空场景安装到共享 Runtime 中。
+// 它不创建自己的 renderer、RAF、resize listener 或全局生命周期。
 import * as THREE from "three";
 import type {
   ActivityLevel,
@@ -9,6 +9,8 @@ import type {
   WorldModule,
 } from "../../runtime/contracts";
 import { cosmicManifest } from "./manifest";
+import { WORLD_NAMING } from "../worlds.config";
+import { WORLD_PORTALS } from "../portals.config";
 
 type Vector3Tuple = readonly [number, number, number];
 
@@ -128,7 +130,7 @@ export const cosmicWorld: WorldModule = {
     const animatedObjects: THREE.Object3D[] = [];
     const floatingObjects: FloatingObject[] = [];
 
-    // Reusable visual primitives keep the station construction below declarative.
+    // 复用视觉基元，让下面的站点搭建保持接近声明式。
     const material = (
       color: THREE.ColorRepresentation,
       options: MaterialOptions = {},
@@ -288,12 +290,14 @@ export const cosmicWorld: WorldModule = {
       return orbit;
     };
 
-    // Mainline station 01: personal origin.
+    // 主线站点 01：个人起点。
     const origin = new THREE.Group();
     origin.position.set(isMobile ? 1.15 : 3.05, 0.25, 0);
     world.add(origin);
 
-    const avatarTexture = textureLoader.load("assets/avatar.png");
+    const cosmicAsset = (path: string): string => `${WORLD_NAMING.cosmic.assetBasePath}/${path}`;
+
+    const avatarTexture = textureLoader.load(cosmicAsset("avatar.webp"));
     avatarTexture.colorSpace = THREE.SRGBColorSpace;
     const portrait = new THREE.Mesh(
       new THREE.CircleGeometry(1.48, 96),
@@ -329,14 +333,14 @@ export const cosmicWorld: WorldModule = {
     originLabel.position.set(0, -2.3, 0.4);
     origin.add(originLabel);
 
-    // Mainline station 02: overview of the open-source collection.
+    // 主线站点 02：开源作品集合总览。
     const openSourceHub = new THREE.Group();
     openSourceHub.position.set(isMobile ? 0.9 : 2.8, 0.15, -18);
     world.add(openSourceHub);
 
     openSourceHub.add(
       createMediaPanel({
-        path: "assets/isometric-preview.png",
+        path: cosmicAsset("isometric-preview.webp"),
         width: 3.55,
         height: 2.28,
         accent: 0xc8ff36,
@@ -347,7 +351,7 @@ export const cosmicWorld: WorldModule = {
 
     openSourceHub.add(
       createMediaPanel({
-        path: "assets/roadmap-cover.jpg",
+        path: cosmicAsset("roadmap-cover.webp"),
         width: 1.72,
         height: 1.02,
         accent: 0x59e6ff,
@@ -435,14 +439,14 @@ export const cosmicWorld: WorldModule = {
     openSourceLabel.visible = false;
     openSourceHub.add(openSourceLabel);
 
-    // Lateral branch: one station per open-source project.
+    // 横向分支：每个开源项目对应一个站点。
     const nexus = new THREE.Group();
     nexus.position.set(15, 0, -18);
     world.add(nexus);
 
     nexus.add(
       createMediaPanel({
-        path: "assets/claude-nexus-cover.png",
+        path: cosmicAsset("claude-nexus-cover.webp"),
         width: 4.2,
         height: 2.7,
         accent: 0xff654b,
@@ -474,7 +478,7 @@ export const cosmicWorld: WorldModule = {
 
     roadmap.add(
       createMediaPanel({
-        path: "assets/roadmap-cover.jpg",
+        path: cosmicAsset("roadmap-cover.webp"),
         width: 5.6,
         height: 3.25,
         accent: 0x59e6ff,
@@ -516,7 +520,7 @@ export const cosmicWorld: WorldModule = {
 
     lab.add(
       createMediaPanel({
-        path: "assets/isometric-preview.png",
+        path: cosmicAsset("isometric-preview.webp"),
         width: 4.15,
         height: 2.55,
         accent: 0xc8ff36,
@@ -525,7 +529,7 @@ export const cosmicWorld: WorldModule = {
       }),
     );
 
-    const labIconTexture = textureLoader.load("assets/claude-nexus-icon.png");
+    const labIconTexture = textureLoader.load(cosmicAsset("claude-nexus-icon.webp"));
     labIconTexture.colorSpace = THREE.SRGBColorSpace;
     const labIcon = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 1.55), [
       ...Array(4).fill(
@@ -545,14 +549,14 @@ export const cosmicWorld: WorldModule = {
     labRing.rotation.x = 0.9;
     lab.add(labRing);
 
-    // Mainline stations 03-05 resume after the open-source branch.
+    // 主线站点 03-05 在开源分支之后继续。
     const internship = new THREE.Group();
     internship.position.set(isMobile ? -0.6 : -2.3, 0.25, -42);
     world.add(internship);
 
     internship.add(
       createMediaPanel({
-        path: "assets/avatar.png",
+        path: cosmicAsset("avatar.webp"),
         width: 2.75,
         height: 2.75,
         accent: 0x59e6ff,
@@ -591,7 +595,7 @@ export const cosmicWorld: WorldModule = {
 
     life.add(
       createMediaPanel({
-        path: "assets/avatar.png",
+        path: cosmicAsset("avatar.webp"),
         width: 3.05,
         height: 3.05,
         accent: 0xff654b,
@@ -652,7 +656,7 @@ export const cosmicWorld: WorldModule = {
 
     finalWorld.add(
       createMediaPanel({
-        path: "assets/isometric-preview.png",
+        path: cosmicAsset("isometric-preview.webp"),
         width: 4.1,
         height: 2.52,
         accent: 0xc8ff36,
@@ -756,8 +760,7 @@ export const cosmicWorld: WorldModule = {
       finalLabel.visible = false;
     }
 
-    // These lists define the two navigation axes without coupling the scene to
-    // buttons or DOM panels.
+    // 这两组列表定义两条导航轴，避免场景直接耦合按钮或 DOM 面板。
     const overviewStations = [
       origin,
       openSourceHub,
@@ -777,7 +780,7 @@ export const cosmicWorld: WorldModule = {
       finalWorld.position.y = 1.9;
     }
 
-    // Preserve authored opacity so transition fades remain reversible.
+    // 保存作者设定的不透明度，让转场淡入淡出可以无损恢复。
     [...overviewStations, ...detailStations].forEach((station) => {
       station.traverse((child) => {
         materialsOf(child).forEach((childMaterial) => {
@@ -864,8 +867,7 @@ export const cosmicWorld: WorldModule = {
     );
     scene.add(particles);
 
-    // Camera paths are data: the overview moves through depth (Z), while project
-    // details branch sideways (X) from the Open Source station.
+    // 相机路径作为数据维护：总览沿 Z 轴推进，项目详情从开源站点沿 X 轴分叉。
     const overviewPath: CameraPath = {
       positions: [
         new THREE.Vector3(0, 0.2, 10.5),
@@ -907,11 +909,7 @@ export const cosmicWorld: WorldModule = {
     let lastUpdateElapsed = Number.NEGATIVE_INFINITY;
 
     const portalRegistration = scope.portals.register({
-      id: "cosmic-tidal-gate",
-      targetWorldId: "archipelago",
-      eyebrow: "WORLD GATE / TIDAL SIGNAL",
-      label: "ENTER THE TIDAL GATE",
-      targetLabel: "ARCHIPELAGO",
+      ...WORLD_PORTALS.cosmicToArchipelago,
       onStateChange: (state) => {
         portalJourneyState = state;
       },
@@ -983,8 +981,7 @@ export const cosmicWorld: WorldModule = {
       const isDetail = navigation.mode === "detail";
       const frameScale = animationDelta * 60;
       const dampingScale = Math.max(frameScale, 1);
-      // Blend between paths instead of teleporting when entering or leaving the
-      // project collection.
+      // 进入或离开项目集合时在路径间混合，避免相机瞬移。
       detailBlend = THREE.MathUtils.lerp(
         detailBlend,
         isDetail ? 1 : 0,
@@ -1044,8 +1041,7 @@ export const cosmicWorld: WorldModule = {
         particles.position.y = Math.sin(elapsed * 0.12) * 0.12;
       }
 
-      // Only nearby stations remain visible. This is both a visual transition and
-      // a fill-rate reduction on lower-performance devices.
+      // 只显示附近站点：既是视觉转场，也能降低低性能设备的 fill-rate 压力。
       overviewStations.forEach((station, index) => {
         const distance = Math.abs(sceneProgress - index);
         const visibility =
@@ -1091,7 +1087,7 @@ export const cosmicWorld: WorldModule = {
       }
     };
 
-    // Runtime owns the final render pass; Cosmic contributes scene state updates.
+    // Runtime 拥有最终 render phase；Cosmic 只贡献场景状态更新。
     scope.render.publish({ scene, camera });
     const frameRegistration = scope.frame.add("animation", render);
     scope.resources.defer(() => frameRegistration.dispose());
@@ -1105,7 +1101,7 @@ export const cosmicWorld: WorldModule = {
     scope.resources.defer(() => activityRegistration.dispose());
     scope.resources.defer(() => qualityRegistration.dispose());
 
-    // Dispose GPU allocations when this World is replaced or the experience ends.
+    // World 被替换或体验结束时释放 GPU 分配，避免跨 Session 残留。
     scope.resources.defer(() => {
       scene.traverse((object) => {
         (object as GeometryObject).geometry?.dispose();
