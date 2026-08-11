@@ -6,7 +6,7 @@ import {
   type PortfolioProjectId,
 } from "../../content/portfolio";
 
-export type ArchipelagoTheme = "forest" | "volcano" | "snow";
+export type ArchipelagoTheme = "forest" | "volcano" | "snow" | "kame";
 
 export interface ArchipelagoIslandSource {
   id: string;

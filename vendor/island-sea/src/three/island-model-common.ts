@@ -1,3 +1,4 @@
+// 程序化小岛的通用材质与基座工具；这里不决定具体主题，只提供复用积木。
 import * as THREE from 'three'
 import { hash3 } from './rng'
 import type { BuildTree, MaterialFactory } from './island-geometry'
@@ -24,6 +25,22 @@ export function createMaterialFactory(mats: TrackedMat[]): MaterialFactory {
     mats.push({ mat, base, nightBase, baseEmissive: emissiveIntensity })
     return mat
   }
+}
+
+export function trackLambertMaterials(group: THREE.Group, mats: TrackedMat[]): void {
+  const known = new Set(mats.map(item => item.mat))
+  group.traverse(object => {
+    const mesh = object as THREE.Mesh
+    if (!mesh.isMesh) return
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+    for (const material of materials) {
+      if (!(material instanceof THREE.MeshLambertMaterial) || known.has(material)) continue
+      const base = material.color.clone()
+      const nightBase = base.clone().lerp(NIGHT_TINT, 0.42).multiplyScalar(0.6)
+      mats.push({ mat: material, base, nightBase, baseEmissive: material.emissiveIntensity })
+      known.add(material)
+    }
+  })
 }
 
 export function jitter(geo: THREE.BufferGeometry, amp: number, salt: number): void {

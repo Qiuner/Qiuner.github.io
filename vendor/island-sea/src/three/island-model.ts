@@ -18,6 +18,7 @@ import {
   createMaterialFactory,
   createTreeFactory,
   jitter,
+  trackLambertMaterials,
   type TrackedMat,
 } from './island-model-common'
 
@@ -83,10 +84,10 @@ export function createIslandModel(def: IslandDef): IslandModel {
   const mkTree = createTreeFactory(group, rng, salt, mk)
 
   group.position.set(def.position[0], 0, def.position[1])
-  createIslandBase(group, radius, salt, mk)
+  if (def.theme !== 'kame') createIslandBase(group, radius, salt, mk)
 
   // 形态档案（Madbox 式：轮廓各不相同）
-  const topY = buildIslandGeometry({
+  const geometryBuild = buildIslandGeometry({
     def,
     group,
     radius,
@@ -96,12 +97,20 @@ export function createIslandModel(def: IslandDef): IslandModel {
     mkTree,
     jitter,
     applyGrad,
+    trackMaterials: (subject) => trackLambertMaterials(subject, mats),
   })
+  const topY = geometryBuild.topY
 
   const chestDisplay = createChestDisplay(group, def, radius, topY)
   const smoke: SmokeParticle[] = []
   const smokeSrc: SmokeSource[] = []
   const propUpdate = createIslandDecorations(def, group, radius, topY, rng, salt, smokeSrc)
+  const modelUpdate = geometryBuild.update || propUpdate
+    ? (sim: number, nightK: number) => {
+        geometryBuild.update?.(sim)
+        propUpdate?.(sim, nightK)
+      }
+    : null
   const lantern = createPierLantern(group, radius, rng)
   const beacon = createBeacon(group, topY)
   const label = createLabel(group, `${def.builder} · ${def.name}`, topY)
@@ -133,6 +142,6 @@ export function createIslandModel(def: IslandDef): IslandModel {
     highlightRing: chestDisplay.highlightRing,
     smoke,
     smokeSrc,
-    propUpdate,
+    propUpdate: modelUpdate,
   }
 }

@@ -1,5 +1,8 @@
+// 小岛主题几何工厂：根据 IslandDef.theme 生成主体轮廓和可选逐帧动画。
+// 覆盖层、作品宝箱和交互状态由 IslandObject 管，不在这里绑定 UI 行为。
 import * as THREE from 'three'
 import type { IslandDef } from '../data/islands'
+import { KameIslandScene } from './kame-island-scene'
 
 export interface MaterialFactory {
   (hex: string, emissiveHex?: string, emissiveIntensity?: number): THREE.MeshLambertMaterial
@@ -19,13 +22,29 @@ export interface IslandGeometryContext {
   mkTree: BuildTree
   jitter: (geo: THREE.BufferGeometry, amp: number, salt: number) => void
   applyGrad: (mesh: THREE.Mesh, dark?: number, light?: number) => void
+  trackMaterials: (group: THREE.Group) => void
 }
 
-export function buildIslandGeometry(ctx: IslandGeometryContext): number {
-  const { def, group, radius: r, salt, rng, mk, mkTree, jitter, applyGrad } = ctx
+export interface IslandGeometryBuild {
+  topY: number
+  update?: (time: number) => void
+}
+
+export function buildIslandGeometry(ctx: IslandGeometryContext): IslandGeometryBuild {
+  const { def, group, radius: r, salt, rng, mk, mkTree, jitter, applyGrad, trackMaterials } = ctx
 
   let topY = 6
-  if (def.theme === 'forest') {
+  if (def.theme === 'kame') {
+    const kame = new KameIslandScene()
+    const scale = r / 4.72
+    kame.group.scale.setScalar(scale)
+    kame.group.rotation.y = -0.18 + (rng() - 0.5) * 0.3
+    group.add(kame.group)
+    trackMaterials(kame.group)
+    const bounds = new THREE.Box3().setFromObject(kame.group)
+    topY = Number.isFinite(bounds.max.y) ? bounds.max.y + 1.2 : r + 5
+    return { topY, update: (time) => kame.update(time) }
+  } else if (def.theme === 'forest') {
     const roll = rng()
     if (roll < 0.3) {
       const dh = r * 0.55
@@ -224,5 +243,5 @@ export function buildIslandGeometry(ctx: IslandGeometryContext): number {
     }
   }
 
-  return topY
+  return { topY }
 }

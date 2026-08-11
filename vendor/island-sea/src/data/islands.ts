@@ -1,3 +1,5 @@
+// 群岛世界的数据形状与自动布局：这里只给岛屿分配稳定坐标，不创建 Three.js 对象。
+// 正式作品来自 Portfolio Binding，未来岛用于保留海域密度和生长动画入口。
 export interface ProjectRef {
   id: string
   name: string
@@ -17,7 +19,7 @@ export interface IslandSource {
   name: string
   builder: string
   description?: string
-  theme: 'forest' | 'volcano' | 'snow'
+  theme: 'forest' | 'volcano' | 'snow' | 'kame'
   projects: ProjectRef[]
   photos: IslandPhotoRef[]
 }
@@ -27,7 +29,7 @@ export interface IslandDef extends IslandSource {
 }
 
 const FUTURE_ISLAND_COUNT = 12
-const THEMES: IslandSource['theme'][] = ['forest', 'volcano', 'snow']
+const THEMES: IslandSource['theme'][] = ['forest', 'volcano', 'snow', 'kame']
 const FUTURE_ISLANDS: IslandSource[] = Array.from({ length: FUTURE_ISLAND_COUNT }, (_, index) => ({
   id: `future-island-${String(index + 1).padStart(2, '0')}`,
   name: `未命名海域 ${String(index + 1).padStart(2, '0')}`,
