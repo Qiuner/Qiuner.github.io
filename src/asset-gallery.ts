@@ -237,7 +237,7 @@ function attachLandmarkPreview(
   });
 
   runtime.subject.rotation.y = -0.18;
-  runtime.update = (time, dt) => {
+  runtime.update = (time, _dt) => {
     runtime.subject.rotation.y = -0.18 + Math.sin(time * 0.34) * 0.08;
     update?.(time, 0.5);
   };

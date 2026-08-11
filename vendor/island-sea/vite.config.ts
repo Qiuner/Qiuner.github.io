@@ -9,7 +9,8 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    chunkSizeWarningLimit: 550,
+    // three 核心包已单独分块，当前 gzip 体积约 144 kB；600 kB 阈值避免把可接受的 vendor 包误报成待拆问题。
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks(id) {
