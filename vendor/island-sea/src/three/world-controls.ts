@@ -9,9 +9,11 @@ interface WorldControlsDeps {
   leave: () => void
   fastTravelTo: (id: string) => void
   findDockedChestHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
+  findJianghuPortalHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   findIslandHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   resolveIslandId: (object: THREE.Object3D | null) => string | undefined
   openProject: (projectId: string) => void
+  requestJianghuPortal: () => void
 }
 
 export class WorldControls {
@@ -22,9 +24,11 @@ export class WorldControls {
   private readonly leave: () => void
   private readonly fastTravelTo: (id: string) => void
   private readonly findDockedChestHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
+  private readonly findJianghuPortalHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   private readonly findIslandHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   private readonly resolveIslandId: (object: THREE.Object3D | null) => string | undefined
   private readonly openProject: (projectId: string) => void
+  private readonly requestJianghuPortal: () => void
   private readonly keys = new Set<string>()
   private readonly raycaster = new THREE.Raycaster()
   private readonly pointerNdc = new THREE.Vector2()
@@ -40,9 +44,11 @@ export class WorldControls {
     this.leave = deps.leave
     this.fastTravelTo = deps.fastTravelTo
     this.findDockedChestHit = deps.findDockedChestHit
+    this.findJianghuPortalHit = deps.findJianghuPortalHit
     this.findIslandHit = deps.findIslandHit
     this.resolveIslandId = deps.resolveIslandId
     this.openProject = deps.openProject
+    this.requestJianghuPortal = deps.requestJianghuPortal
   }
 
   attach(): void {
@@ -128,6 +134,11 @@ export class WorldControls {
       const hit = this.findDockedChestHit(this.raycaster)
       const projectId = hit?.object.userData.projectId as string | undefined
       if (projectId) this.openProject(projectId)
+      return
+    }
+    const portalHit = this.findJianghuPortalHit(this.raycaster)
+    if (portalHit) {
+      this.requestJianghuPortal()
       return
     }
     const hit = this.findIslandHit(this.raycaster)

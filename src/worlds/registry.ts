@@ -1,14 +1,22 @@
+// 可加载 World 的集中注册表；这里只声明 manifest 和 lazy import 边界。
+// Runtime 通过它解析 Portal 目标和 URL 指定的初始世界。
 import type { WorldRegistry } from "../runtime/contracts";
 import { archipelagoManifest } from "./archipelago/manifest";
 import { cosmicManifest } from "./cosmic/manifest";
+import { jianghuManifest } from "./jianghu/manifest";
+import { WORLD_NAMING } from "./worlds.config";
 
 export const worldRegistry = {
-  cosmic: {
+  [WORLD_NAMING.cosmic.id]: {
     manifest: cosmicManifest,
     load: async () => (await import("./cosmic")).cosmicWorld,
   },
-  archipelago: {
+  [WORLD_NAMING.archipelago.id]: {
     manifest: archipelagoManifest,
     load: async () => (await import("./archipelago")).archipelagoWorld,
+  },
+  [WORLD_NAMING.jianghu.id]: {
+    manifest: jianghuManifest,
+    load: async () => (await import("./jianghu")).jianghuWorld,
   },
 } satisfies WorldRegistry;

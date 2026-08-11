@@ -1,3 +1,5 @@
+// Archipelago World 的 legacy 适配器：暂时保留原 island-sea iframe/Vue 应用。
+// Host 负责跨 World 契约和生命周期，iframe 内部仍保留自己的渲染所有权。
 import * as THREE from "three";
 import type { PortalJourneyState, WorldModule } from "../../runtime/contracts";
 import {
@@ -5,9 +7,9 @@ import {
   isArchipelagoBridgeMessage,
 } from "./messages";
 import { archipelagoManifest } from "./manifest";
+import { WORLD_NAMING } from "../worlds.config";
+import { WORLD_PORTALS } from "../portals.config";
 
-// Temporary legacy adapter: it preserves the original island-sea application
-// intact while the later migration moves renderer and RAF ownership to Runtime.
 export const archipelagoWorld: WorldModule = {
   manifest: archipelagoManifest,
   async install(scope) {
@@ -18,20 +20,18 @@ export const archipelagoWorld: WorldModule = {
 
     const iframe = document.createElement("iframe");
     iframe.className = "archipelago-legacy-frame";
-    iframe.title = "作品群岛";
+    iframe.title = WORLD_NAMING.archipelago.title;
     iframe.tabIndex = 0;
-    const query = new URLSearchParams({ unlock: "all" });
+    const query = new URLSearchParams(WORLD_NAMING.archipelago.legacyQuery);
     if (scope.lifecycle.quality.shadows === "off") query.set("noshadow", "");
-    iframe.src = `${import.meta.env.BASE_URL}archipelago-original/index.html?${query}`;
+    iframe.src = `${import.meta.env.BASE_URL}${WORLD_NAMING.archipelago.assetBasePath}/index.html?${query}`;
     iframe.allow = "fullscreen";
     document.body.append(iframe);
 
     let activity = scope.lifecycle.activity;
     let portalPaused = false;
     const focusChild = () => {
-      // Browser fullscreen can return keyboard focus to the host document.
-      // The legacy island app owns WASD inside its iframe, so the adapter hands
-      // focus back after load/resume/fullscreen transitions.
+      // legacy iframe 拥有 WASD 控制；全屏或恢复后焦点可能回到 host，需要还给子应用。
       if (!iframe.isConnected) return;
       iframe.focus({ preventScroll: true });
       iframe.contentWindow?.focus();
@@ -79,8 +79,7 @@ export const archipelagoWorld: WorldModule = {
           openProject(event.data.href);
           break;
         case "archipelago.focus-island":
-          // The host owns the cross-World contract; focus messages are kept so
-          // future URL state and Portfolio overlays do not need to inspect Vue.
+          // host 保留跨 World 契约，未来 URL 状态和资料浮层不需要读取 Vue 内部状态。
           break;
       }
     };
@@ -102,11 +101,7 @@ export const archipelagoWorld: WorldModule = {
     });
 
     const portal = scope.portals.register({
-      id: "archipelago-cosmic-gate",
-      targetWorldId: "cosmic",
-      eyebrow: "WORLD GATE",
-      label: "RETURN TO COSMIC",
-      targetLabel: "COSMIC",
+      ...WORLD_PORTALS.archipelagoToJianghu,
       onStateChange: handlePortalState,
     });
     portal.setProximity(1);

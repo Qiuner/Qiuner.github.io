@@ -20,6 +20,11 @@ import { WorldControls } from './world-controls'
 import { WorldNavigation } from './world-navigation'
 import { updateSailing } from './world-sailing'
 import { WorldCameraRig } from './world-camera'
+import { requestReturnToHost } from '../host-bridge'
+import { AncientJunglePortal } from './ancient-jungle-portal'
+import { VoxelNetherPortal } from './voxel-nether-portal'
+import { TidepoolArenaPortal } from './tidepool-arena-portal'
+import { getWorldUrlParam, WORLD_NAMING, WORLD_QUERY_PARAM } from '../../../../src/worlds/worlds.config'
 
 // 世界主控：three 管 3D，Vue 管界面，两层只靠 store 和这里的公开方法对接。
 // 渲染路线（Bruno Simon / Madbox 式）：直渲无后期、Lambert 扁平材质、MSAA 抗锯齿——
@@ -93,6 +98,7 @@ export class World {
   private splash = createSplash()
   private stars!: THREE.Points
   private rings!: RingFX
+  private jianghuPortals = new JianghuPortalLayer()
   private tod!: TimeOfDay // 全天时段系统（相位/主题/夜色/调色/缓动过渡/URL钩子）
   simTime = 0
   paused = false
@@ -105,6 +111,7 @@ export class World {
   private snapMode = false // ?snap：相机不做平滑过渡（机器截图定帧用）
   private bootDone = false
   private disposed = false
+  private jianghuPortalRequested = false
   private frameHandle: number | null = null
   private lastClock = performance.now()
   private controls!: WorldControls
@@ -158,7 +165,7 @@ export class World {
     this.postfx = new PostFX(this.renderer, this.scene, this.camera)
     this.cameraRig = new WorldCameraRig(this.camera)
 
-    this.scene.add(this.sky, this.ocean, this.ship.group, this.ship.wake, this.sun, this.fill, this.hemi)
+    this.scene.add(this.sky, this.ocean, this.ship.group, this.ship.wake, this.jianghuPortals.group, this.sun, this.fill, this.hemi)
     this.scene.add(this.fireflies.points, this.plankton.points, this.jellies.group) // 夜晚魔法
     this.scene.add(this.splash.points) // 船头溅水
     this.ship.group.scale.setScalar(SHIP_SCALE)
@@ -283,11 +290,13 @@ export class World {
         const obj = this.islands.get(store.dockedId)
         return obj ? raycaster.intersectObjects(obj.chests, false)[0] : undefined
       },
+      findJianghuPortalHit: (raycaster) => this.jianghuPortals.intersect(raycaster),
       findIslandHit: (raycaster) => raycaster.intersectObjects([...this.islands.values()].map(o => o.group), true)[0],
       resolveIslandId: (object) => object?.userData.islandId as string | undefined,
       openProject: (projectId) => {
         if (store.dockedId) this.onOpenProject?.(store.dockedId, projectId)
       },
+      requestJianghuPortal: () => this.requestJianghuPortal(),
     })
     this.navigation = new WorldNavigation({
       getSimTime: () => this.simTime,
@@ -363,6 +372,15 @@ export class World {
   /** UI 返回按钮使用同一个导航出口，避免 Vue 面板直接触碰 Navigation 内部实现。 */
   leave(): void {
     this.navigation.leave()
+  }
+
+  private requestJianghuPortal(): void {
+    if (this.jianghuPortalRequested) return
+    this.jianghuPortalRequested = true
+    this.controls.clearMovement()
+    this.ship.speed = 0
+    showToast(`传送门正在打开：前往${WORLD_NAMING.jianghu.chineseTitle}。`)
+    requestReturnToHost(new URL(`../?${WORLD_QUERY_PARAM}=${getWorldUrlParam('jianghu')}`, window.location.href).href)
   }
 
   /** 给海豚随机安排下一次跃水的地点/朝向/弧高 */
@@ -469,9 +487,14 @@ export class World {
       getIslandObject: (id) => this.islands.get(id),
       navigation: this.navigation,
     })
+    const portalApproach = this.jianghuPortals.approach(this.ship)
+    const movementSpeedCap = Math.min(speedCap, portalApproach.speedCap)
+    if (portalApproach.enterId) {
+      this.requestJianghuPortal()
+    }
 
     const sailing = store.mode === 'sailing'
-    this.ship.update(dt, sim, sailing ? throttle : 0, sailing ? steer : 0, sailing ? sprint : false, speedCap)
+    this.ship.update(dt, sim, sailing ? throttle : 0, sailing ? steer : 0, sailing ? sprint : false, movementSpeedCap)
 
     // ?island=id 自动登岛
     if (this.navigation.getAutoLandAt() >= 0 && store.mode === 'docked' && sim >= this.navigation.getAutoLandAt()) {
@@ -530,6 +553,7 @@ export class World {
       cl.position.set(Math.cos(dr.a) * dr.r, dr.y, Math.sin(dr.a) * dr.r)
     }
     this.creatures.update(sim, dt, this.ship.pos.x, this.ship.pos.z)
+    this.jianghuPortals.update(sim, dt, portalApproach.nearId)
     this.rings.update(sim)
     // 夜晚魔法：萤火虫 / 船尾荧光拖尾 / 发光水母（都随 nightK 渐显）
     {
@@ -600,6 +624,136 @@ export class World {
     window.removeEventListener('resize', this.updateSizes)
     this.controls.detach()
     this.renderer.dispose()
+  }
+}
+
+interface JianghuPortal {
+  group: THREE.Group
+  update(time: number): void
+}
+
+interface JianghuPortalEntry {
+  id: string
+  portal: JianghuPortal
+  radius: number
+  highlightRing: THREE.Mesh
+  highlightK: number
+}
+
+class JianghuPortalLayer {
+  readonly group = new THREE.Group()
+  private readonly portals: JianghuPortalEntry[] = []
+
+  constructor() {
+    this.group.name = 'JianghuPortalLayer'
+    this.addAncientJunglePortal()
+    this.addVoxelNetherPortal()
+    this.addTidepoolArenaPortal()
+  }
+
+  update(time: number, dt: number, nearId: string | null): void {
+    for (const entry of this.portals) {
+      entry.portal.update(time)
+      entry.portal.group.rotation.y += Math.sin(time * 0.55 + entry.portal.group.position.x * 0.01) * 0.0007
+      const wantHighlight = entry.id === nearId ? 1 : 0
+      entry.highlightK += (wantHighlight - entry.highlightK) * (1 - Math.exp(-5 * dt))
+      const material = entry.highlightRing.material as THREE.MeshBasicMaterial
+      material.opacity = entry.highlightK * (0.5 + 0.26 * Math.sin(time * 3.2))
+      entry.highlightRing.scale.setScalar(1 + 0.04 * Math.sin(time * 3.2))
+    }
+  }
+
+  intersect(raycaster: THREE.Raycaster): THREE.Intersection<THREE.Object3D> | undefined {
+    return raycaster.intersectObject(this.group, true)[0]
+  }
+
+  approach(ship: { pos: THREE.Vector3; speed: number; forward: THREE.Vector3 }): { speedCap: number; nearId: string | null; enterId: string | null } {
+    let speedCap = Infinity
+    let nearId: string | null = null
+    let enterId: string | null = null
+    let nearD = Infinity
+    if (store.mode !== 'sailing') return { speedCap, nearId, enterId }
+
+    for (const entry of this.portals) {
+      const position = entry.portal.group.position
+      const dx = ship.pos.x - position.x
+      const dz = ship.pos.z - position.z
+      const d = Math.hypot(dx, dz)
+      const hardR = entry.radius * 0.74 + 2.5
+      if (d < hardR) {
+        const push = (hardR - d) / Math.max(d, 0.01)
+        ship.pos.x += dx * push
+        ship.pos.z += dz * push
+        ship.speed *= 0.4
+      }
+      if (d < entry.radius + 30 && d < nearD) {
+        nearD = d
+        nearId = entry.id
+      }
+      if (d < entry.radius + 8.5) {
+        enterId = entry.id
+      }
+      if (d < entry.radius + 30) {
+        const tox = (position.x - ship.pos.x) / Math.max(d, 0.01)
+        const toz = (position.z - ship.pos.z) / Math.max(d, 0.01)
+        if (ship.forward.x * tox + ship.forward.z * toz > 0.1) {
+          speedCap = Math.min(speedCap, Math.max(2.6, (d - (entry.radius + 5)) * 0.6))
+        }
+      }
+    }
+
+    return { speedCap, nearId, enterId }
+  }
+
+  private register(
+    id: string,
+    portal: JianghuPortal,
+    position: [number, number, number],
+    scale: number,
+    rotationY: number,
+  ): void {
+    portal.group.name = id
+    portal.group.position.set(...position)
+    portal.group.scale.setScalar(scale)
+    portal.group.rotation.y = rotationY
+    portal.group.userData.jianghuPortalId = id
+    portal.group.traverse(object => {
+      object.userData.jianghuPortalId = id
+    })
+    const bounds = new THREE.Box3().setFromObject(portal.group)
+    if (Number.isFinite(bounds.min.y) && bounds.min.y < 0.24) {
+      portal.group.position.y += 0.24 - bounds.min.y
+    }
+    const liftedBounds = new THREE.Box3().setFromObject(portal.group)
+    const size = liftedBounds.getSize(new THREE.Vector3())
+    const radius = Math.max(size.x, size.z) * 0.5
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 0.88 / scale, radius * 1.18 / scale, 56),
+      new THREE.MeshBasicMaterial({
+        color: '#8eeaff',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    )
+    ring.rotation.x = -Math.PI / 2
+    ring.position.y = (0.72 - portal.group.position.y) / scale
+    portal.group.add(ring)
+    this.portals.push({ id, portal, radius, highlightRing: ring, highlightK: 0 })
+    this.group.add(portal.group)
+  }
+
+  private addAncientJunglePortal(): void {
+    this.register('ancient-jungle-portal', new AncientJunglePortal(), [-155, 1.7, -72], 4.2, 0.58)
+  }
+
+  private addVoxelNetherPortal(): void {
+    this.register('voxel-nether-portal', new VoxelNetherPortal(), [118, 1.45, -168], 4.65, -0.5)
+  }
+
+  private addTidepoolArenaPortal(): void {
+    this.register('tidepool-arena-portal', new TidepoolArenaPortal(), [205, 1.2, 118], 5.1, -0.2)
   }
 }
 

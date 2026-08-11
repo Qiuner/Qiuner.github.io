@@ -18,12 +18,24 @@ export function notifyReady(): void {
   })
 }
 
-export function requestReturnToHost(): void {
+export function requestReturnToHost(fallbackHref?: string): void {
   const delivered = postToHost({
     protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
     type: 'archipelago.request-return',
   })
-  if (!delivered) window.location.href = new URL('../', window.location.href).href
+  const targetHref = fallbackHref ?? new URL('../', window.location.href).href
+  if (!delivered) {
+    window.location.href = targetHref
+    return
+  }
+  if (!fallbackHref) return
+  window.setTimeout(() => {
+    try {
+      window.parent.location.href = targetHref
+    } catch {
+      window.location.href = targetHref
+    }
+  }, 2400)
 }
 
 export function requestProjectOpen(
