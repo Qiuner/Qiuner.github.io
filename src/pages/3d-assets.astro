@@ -1,5 +1,8 @@
 ---
+// 3D 资产墙页面：展示可复用模型资产清单，并为 asset-gallery.ts 提供预览 canvas。
+// 这里维护展示数据；实时 Three.js 预览生命周期由资产墙脚本负责。
 import "../styles.css";
+import { SITE_CONFIG } from "../site.config";
 
 const previewAssets = [
   {
@@ -53,6 +56,28 @@ const previewAssets = [
     likes: "146",
     saves: "38",
     note: "由独立黑曜石方块搭建门框，内部能量面使用像素化 Shader，并配有方形粒子、紫色辉光与草地方块基座。",
+  },
+  {
+    id: "tidepool-arena-portal",
+    title: "星潮竞技场传送池",
+    world: "Arena / Tide",
+    file: "vendor/island-sea/src/three/tidepool-arena-portal.ts",
+    tags: ["独立数字资产", "地面传送池", "漩涡 Shader"],
+    views: "538",
+    likes: "158",
+    saves: "42",
+    note: "浅金沙石围住青蓝漏斗漩涡，断续白浪、泡泡、贝壳、海星与小螃蟹共同营造轻快的竞技场入口。",
+  },
+  {
+    id: "kame-island-scene",
+    title: "龟屋热带小岛",
+    world: "Anime Islands",
+    file: "vendor/island-sea/src/three/kame-island-scene.ts",
+    tags: ["独立场景资产", "粉色木屋", "程序化椰树"],
+    views: "684",
+    likes: "212",
+    saves: "57",
+    note: "粉色木板房、红色人字屋顶、门廊与招牌组成主体，三棵倾斜椰树和极小沙洲还原标志性的热带孤岛剪影。",
   },
   {
     id: "forest-dome",
@@ -186,6 +211,8 @@ const assetMap = [
       ["幽灵荷兰人号 V2", "vendor/island-sea/src/three/flying-dutchman-v2.ts", "深渊版独立资产；以腐木结构、多层破帆、甲板道具和海生附着物强化阴森感。"],
       ["远古丛林传送门", "vendor/island-sea/src/three/ancient-jungle-portal.ts", "独立遗迹资产；石构主体、植物侵蚀、符文粒子和旋涡 Shader 集中在 AncientJunglePortal。"],
       ["像素下界传送门", "vendor/island-sea/src/three/voxel-nether-portal.ts", "独立体素资产；程序化黑曜石纹理、像素能量 Shader、方形粒子和方块地面集中在 VoxelNetherPortal。"],
+      ["星潮竞技场传送池", "vendor/island-sea/src/three/tidepool-arena-portal.ts", "独立地面门户；漏斗水面、破碎浪花、泡泡动画和海滩小物集中在 TidepoolArenaPortal。"],
+      ["龟屋热带小岛", "vendor/island-sea/src/three/kame-island-scene.ts", "独立场景资产；粉色木屋、红色屋顶、招牌、沙洲与程序化椰树集中在 KameIslandScene。"],
       ["岛屿", "vendor/island-sea/src/three/island.ts", "IslandObject 是岛的运行时对象；资产墙现在也直接使用真实 IslandObject。"],
       ["岛屿模型", "vendor/island-sea/src/three/island-model.ts", "模型创建 seam：生成真实岛屿 group、材质、宝箱、灯笼、烟源和动画挂点。"],
       ["岛屿公共部分", "vendor/island-sea/src/three/island-model-common.ts", "沙洲基座、材质追踪、树木工厂、jitter 和手绘 AO 在这里复用。"],
@@ -223,11 +250,11 @@ const assetMap = [
     <meta name="description" content="Qiuner 站点 Three.js 资产图谱。" />
     <meta name="theme-color" content="#05070a" />
     <title>3D Assets · Qiuner</title>
-    <link rel="icon" href="/assets/avatar.png" />
+    <link rel="icon" href={SITE_CONFIG.iconPath} />
   </head>
   <body class="asset-page">
     <header class="asset-header">
-      <a class="brand" href="/" aria-label="返回首页">
+      <a class="brand" href={SITE_CONFIG.homePath} aria-label="返回首页">
         <span class="brand-mark">Q</span>
         <span class="brand-name">资产社区</span>
       </a>

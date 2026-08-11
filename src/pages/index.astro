@@ -1,5 +1,8 @@
 ---
+// 静态首页宿主：提供可读 Portfolio DOM、Portal shell 和 Runtime 挂载点。
+// 具体 3D 体验由 entry.ts 和 World 模块接管，页面本身不拥有渲染生命周期。
 import "../styles.css";
+import { SITE_CONFIG } from "../site.config";
 import {
   portfolio,
   portfolioCollectionById,
@@ -39,11 +42,11 @@ const routes = [
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta property="og:title" content={metadata.title} />
     <meta property="og:description" content={metadata.ogDescription} />
-    <meta property="og:image" content="/assets/avatar.png" />
+    <meta property="og:image" content={SITE_CONFIG.ogImagePath} />
     <meta property="og:type" content="website" />
     <title>{metadata.title}</title>
-    <link rel="icon" href="/assets/avatar.png" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href={SITE_CONFIG.iconPath} />
+    <link rel="manifest" href={SITE_CONFIG.manifestPath} />
   </head>
   <body>
     <a class="skip-link" href="#story">跳到主要内容</a>
@@ -67,11 +70,11 @@ const routes = [
       </a>
       <nav aria-label="主要导航">
         {navigation.map((item) => <a href={`#${item.id}`}>{item.label}</a>)}
-        <a href="/3d-assets/">3D资产</a>
+        <a href={SITE_CONFIG.assetGalleryPath}>3D资产</a>
       </nav>
       <a
         class="github-link"
-        href="https://github.com/Qiuner"
+        href={SITE_CONFIG.githubUrl}
         target="_blank"
         rel="noreferrer"
         aria-label="打开 Qiuner 的 GitHub"
