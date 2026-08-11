@@ -1,3 +1,5 @@
+// 海岛世界主控：拥有 legacy Three.js 场景、小船航行与岛内传送演出。
+// 跨 World 的提交仍交给 Host Runtime，本文件只在演出完成后发送导航意图。
 import * as THREE from 'three'
 import { WORLD_RADIUS, SPAWN, type IslandDef } from '../data/islands'
 import { store, statusOf, islandById, showToast, detectGrowth } from '../store'
@@ -11,7 +13,7 @@ import { ringTexture } from './sprites'
 import { mulberry32 } from './rng'
 import { createFireflies, createPlankton, createJellies } from './nightmagic'
 import { createSplash } from './shipfx'
-import { smoothstep, easeOutCubic } from './ease'
+import { damp, easeOutCubic, smoothstep, wrapAngle } from './ease'
 import { FRUSTUM, SHIP_SCALE } from './config'
 import { CreatureManager } from './creatures'
 import { TimeOfDay } from './timeofday'
@@ -26,7 +28,6 @@ import { VoxelNetherPortal } from './voxel-nether-portal'
 import { TidepoolArenaPortal } from './tidepool-arena-portal'
 import { getWorldUrlParam, WORLD_NAMING, WORLD_QUERY_PARAM } from '../../../../src/worlds/worlds.config'
 
-// 世界主控：three 管 3D，Vue 管界面，两层只靠 store 和这里的公开方法对接。
 // 渲染路线（Bruno Simon / Madbox 式）：直渲无后期、Lambert 扁平材质、MSAA 抗锯齿——
 // 全场景开销压到核显/老笔记本都能满帧的水平。
 // 验证钩子：?ship=x,z ?heading=deg ?unlock=all ?island=id ?grow=id ?theme=dusk ?t=N ?snap ?debug
@@ -356,6 +357,11 @@ export class World {
       }
       return
     }
+    // Portal 失败后 Host 会恢复来源 World；船必须回到捕获前位置，才能再次尝试。
+    if (this.jianghuPortalRequested) {
+      this.jianghuPortalRequested = false
+      this.jianghuPortals.resetCapture(this.ship)
+    }
     this.lastClock = performance.now()
     this.startLoop()
   }
@@ -490,13 +496,17 @@ export class World {
       getIslandObject: (id) => this.islands.get(id),
       navigation: this.navigation,
     })
-    const portalApproach = this.jianghuPortals.approach(this.ship)
+    const portalApproach = this.jianghuPortals.approach(this.ship, sim, dt)
+    if (portalApproach.startedCapture) {
+      this.controls.clearMovement()
+      showToast('传送门锁定了航线，小船正在减速。')
+    }
     const movementSpeedCap = Math.min(speedCap, portalApproach.speedCap)
     if (portalApproach.enterId) {
       this.requestJianghuPortal()
     }
 
-    const sailing = store.mode === 'sailing'
+    const sailing = store.mode === 'sailing' && !portalApproach.captureActive
     this.ship.update(dt, sim, sailing ? throttle : 0, sailing ? steer : 0, sailing ? sprint : false, movementSpeedCap)
 
     // ?island=id 自动登岛
@@ -509,7 +519,7 @@ export class World {
     this.navigation.pickAutoTarget(this.islandDefs, this.ship.pos)
     const targetDef = store.targetId ? islandById(store.targetId) : undefined
     this.ship.pointArrowAt(
-      targetDef && store.mode === 'sailing'
+      targetDef && store.mode === 'sailing' && !portalApproach.captureActive
         ? new THREE.Vector3(targetDef.position[0], 0, targetDef.position[1])
         : null,
       sim,
@@ -556,7 +566,7 @@ export class World {
       cl.position.set(Math.cos(dr.a) * dr.r, dr.y, Math.sin(dr.a) * dr.r)
     }
     this.creatures.update(sim, dt, this.ship.pos.x, this.ship.pos.z)
-    this.jianghuPortals.update(sim, dt, portalApproach.nearId)
+    this.jianghuPortals.update(sim, dt, portalApproach.nearId, this.ship)
     this.rings.update(sim)
     // 夜晚魔法：萤火虫 / 船尾荧光拖尾 / 发光水母（都随 nightK 渐显）
     {
@@ -626,6 +636,7 @@ export class World {
     }
     window.removeEventListener('resize', this.updateSizes)
     this.controls.detach()
+    this.jianghuPortals.dispose()
     this.renderer.dispose()
   }
 }
@@ -643,9 +654,27 @@ interface JianghuPortalEntry {
   highlightK: number
 }
 
+interface JianghuPortalCapture {
+  entry: JianghuPortalEntry
+  startedAt: number
+  startSpeed: number
+  startPosition: THREE.Vector3
+  startHeading: number
+  pullSpeed: number
+}
+
+interface JianghuPortalApproach {
+  speedCap: number
+  nearId: string | null
+  enterId: string | null
+  captureActive: boolean
+  startedCapture: boolean
+}
+
 class JianghuPortalLayer {
   readonly group = new THREE.Group()
   private readonly portals: JianghuPortalEntry[] = []
+  private capture: JianghuPortalCapture | null = null
 
   constructor() {
     this.group.name = 'JianghuPortalLayer'
@@ -654,15 +683,27 @@ class JianghuPortalLayer {
     this.addTidepoolArenaPortal()
   }
 
-  update(time: number, dt: number, nearId: string | null): void {
+  update(time: number, dt: number, nearId: string | null, ship: Ship): void {
     for (const entry of this.portals) {
       entry.portal.update(time)
       entry.portal.group.rotation.y += Math.sin(time * 0.55 + entry.portal.group.position.x * 0.01) * 0.0007
-      const wantHighlight = entry.id === nearId ? 1 : 0
+      const activeCapture = this.capture?.entry.id === entry.id ? this.capture : null
+      const pullK = activeCapture
+        ? smoothstep(0, 2.4, time - activeCapture.startedAt - 2)
+        : 0
+      const wantHighlight = entry.id === nearId || activeCapture ? 1 : 0
       entry.highlightK += (wantHighlight - entry.highlightK) * (1 - Math.exp(-5 * dt))
       const material = entry.highlightRing.material as THREE.MeshBasicMaterial
-      material.opacity = entry.highlightK * (0.5 + 0.26 * Math.sin(time * 3.2))
-      entry.highlightRing.scale.setScalar(1 + 0.04 * Math.sin(time * 3.2))
+      material.opacity = Math.min(1, entry.highlightK * (0.5 + 0.26 * Math.sin(time * (3.2 + pullK * 8))))
+      entry.highlightRing.scale.setScalar(1 + 0.04 * Math.sin(time * (3.2 + pullK * 8)))
+    }
+
+    if (this.capture) {
+      const pullK = smoothstep(0, 2.4, time - this.capture.startedAt - 2)
+      const scale = THREE.MathUtils.lerp(1, 0.16, pullK * pullK)
+      ship.group.scale.setScalar(SHIP_SCALE * scale)
+      ship.group.position.y += pullK * Math.min(this.capture.entry.radius * 0.34, 6)
+      ship.group.rotation.z += Math.sin(time * 15) * pullK * 0.08
     }
   }
 
@@ -670,12 +711,15 @@ class JianghuPortalLayer {
     return raycaster.intersectObject(this.group, true)[0]
   }
 
-  approach(ship: { pos: THREE.Vector3; speed: number; forward: THREE.Vector3 }): { speedCap: number; nearId: string | null; enterId: string | null } {
+  approach(ship: Ship, sim: number, dt: number): JianghuPortalApproach {
     let speedCap = Infinity
     let nearId: string | null = null
-    let enterId: string | null = null
     let nearD = Infinity
-    if (store.mode !== 'sailing') return { speedCap, nearId, enterId }
+    let captureCandidate: JianghuPortalEntry | null = null
+    if (this.capture) return this.advanceCapture(ship, sim, dt, false)
+    if (store.mode !== 'sailing') {
+      return { speedCap, nearId, enterId: null, captureActive: false, startedCapture: false }
+    }
 
     for (const entry of this.portals) {
       const position = entry.portal.group.position
@@ -693,19 +737,93 @@ class JianghuPortalLayer {
         nearD = d
         nearId = entry.id
       }
-      if (d < entry.radius + 8.5) {
-        enterId = entry.id
-      }
       if (d < entry.radius + 30) {
         const tox = (position.x - ship.pos.x) / Math.max(d, 0.01)
         const toz = (position.z - ship.pos.z) / Math.max(d, 0.01)
-        if (ship.forward.x * tox + ship.forward.z * toz > 0.1) {
+        const facingPortal = ship.forward.x * tox + ship.forward.z * toz > 0.1
+        if (facingPortal) {
           speedCap = Math.min(speedCap, Math.max(2.6, (d - (entry.radius + 5)) * 0.6))
+          if (d < nearD + 0.01) captureCandidate = entry
         }
       }
     }
 
-    return { speedCap, nearId, enterId }
+    if (!captureCandidate) {
+      return { speedCap, nearId, enterId: null, captureActive: false, startedCapture: false }
+    }
+
+    this.capture = {
+      entry: captureCandidate,
+      startedAt: sim,
+      startSpeed: Math.max(Math.abs(ship.speed), 6),
+      startPosition: ship.pos.clone(),
+      startHeading: ship.heading,
+      pullSpeed: 0,
+    }
+    return this.advanceCapture(ship, sim, dt, true)
+  }
+
+  resetCapture(ship: Ship): void {
+    if (!this.capture) return
+    ship.pos.copy(this.capture.startPosition)
+    ship.heading = this.capture.startHeading
+    ship.speed = 0
+    ship.group.scale.setScalar(SHIP_SCALE)
+    this.capture = null
+  }
+
+  dispose(): void {
+    // 销毁不同于 Journey 回滚：World 已终止，不再为不可见的船恢复演出前状态。
+    this.capture = null
+  }
+
+  private advanceCapture(ship: Ship, sim: number, dt: number, startedCapture: boolean): JianghuPortalApproach {
+    const capture = this.capture!
+    const position = capture.entry.portal.group.position
+    const dx = position.x - ship.pos.x
+    const dz = position.z - ship.pos.z
+    const d = Math.hypot(dx, dz)
+    const tox = dx / Math.max(d, 0.01)
+    const toz = dz / Math.max(d, 0.01)
+    const elapsed = sim - capture.startedAt
+    const targetHeading = Math.atan2(tox, toz)
+
+    // 前两秒只减速和对准门口，不施加位移吸力，让玩家能看清控制权交接。
+    if (elapsed < 2) {
+      const slowK = smoothstep(0, 2, elapsed)
+      ship.heading += wrapAngle(targetHeading - ship.heading) * damp(dt, 1.2 + slowK * 2.6)
+      const holdRadius = capture.entry.radius + 5.5
+      if (d < holdRadius) {
+        ship.pos.set(position.x - tox * holdRadius, 0, position.z - toz * holdRadius)
+        ship.speed *= 0.35
+      }
+      return {
+        speedCap: Math.max(0.75, capture.startSpeed * Math.exp(-2.5 * elapsed)),
+        nearId: capture.entry.id,
+        enterId: null,
+        captureActive: true,
+        startedCapture,
+      }
+    }
+
+    // 吸力从轻微牵引加速到强拉拽；直接推进位置，避免 Ship 自身阻力抵消演出。
+    const pullK = smoothstep(0, 2.4, elapsed - 2)
+    capture.pullSpeed = Math.min(58, capture.pullSpeed + (4 + 38 * pullK * pullK) * dt)
+    ship.heading += wrapAngle(targetHeading - ship.heading) * damp(dt, 3 + pullK * 7)
+    ship.speed = 0
+    const step = Math.min(d, capture.pullSpeed * dt)
+    ship.pos.x += tox * step
+    ship.pos.z += toz * step
+    const coreRadius = Math.max(2.5, capture.entry.radius * 0.16)
+    const entered = d <= coreRadius || elapsed >= 5.4
+
+    return {
+      speedCap: 0,
+      nearId: capture.entry.id,
+      enterId: entered ? capture.entry.id : null,
+      captureActive: true,
+      startedCapture,
+    }
   }
 
   private register(
