@@ -23,8 +23,8 @@ npm run dev
 - `src/runtime/`：渲染器、帧调度与世界生命周期
 - `src/worlds/`：视觉世界适配器
 - `public/assets/`：本地托管的个人资料和项目媒体
-- `CONTEXT.md` / `CONTEXT.zh-CN.md`：多世界个人作品集的共享领域语言
-- `docs/ARCHITECTURE.md` / `docs/ARCHITECTURE.zh-CN.md`：已实现架构与迁移计划
+- `CONTEXT.zh-CN.md`：多世界个人作品集的共享领域语言；`CONTEXT.md` 仅保留英文入口
+- `docs/ARCHITECTURE.zh-CN.md`：已实现架构与迁移计划；`docs/ARCHITECTURE.md` 仅保留英文入口
 - `docs/MIGRATION-DEBT.md`：剩余迁移债与偿还顺序
 - `docs/adr/`：已接受的架构决策，包含 Portal Journey 的原子事务规则
 

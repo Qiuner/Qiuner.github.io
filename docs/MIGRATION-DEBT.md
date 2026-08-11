@@ -52,7 +52,7 @@ Archipelago 通过 iframe 启动自己的 Vue 应用。这个应用拥有自己�
 canvas、`WebGLRenderer`、浏览器 RAF、resize listener、keyboard listener
 和 GPU 资源。
 
-这违反 [ADR-0002](adr/0002-runtime-owns-rendering-and-lifecycle.md)：
+这违反 [ADR-0002](adr/0002-runtime-owns-rendering-and-lifecycle.zh-CN.md)：
 Runtime 应该是 canvas、renderer、帧循环、输入和 World Session 的唯一所有者。
 
 暂时保留原因：
@@ -185,7 +185,7 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 - `src/runtime/experience-runtime.ts`
 - `src/worlds/cosmic/`
 - `src/worlds/archipelago/`
-- `docs/ARCHITECTURE.md`
+- `docs/ARCHITECTURE.zh-CN.md`
 
 已完成：
 
@@ -259,7 +259,7 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 
 - `vendor/island-sea/`
 - `package.json`
-- `docs/ARCHITECTURE.md`
+- `docs/ARCHITECTURE.zh-CN.md`
 
 当前问题：
 
