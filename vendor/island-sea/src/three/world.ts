@@ -31,6 +31,11 @@ import { getWorldUrlParam, WORLD_NAMING, WORLD_QUERY_PARAM, type KnownWorldId } 
 // 全场景开销压到核显/老笔记本都能满帧的水平。
 // 验证钩子：?ship=x,z ?heading=deg ?unlock=all ?island=id ?grow=id ?theme=dusk ?t=N ?snap ?debug
 
+const CHARYBDIS_POSITION: [number, number] = [-155, -72]
+const CHARYBDIS_SCALE = 3.2
+const CHARYBDIS_WATERLINE_LOCAL_Y = 0.32
+const CHARYBDIS_OCEAN_CUT_LOCAL_RADIUS = 6.55
+const PORTAL_WATERLINE_WORLD_Y = 0.12
 
 class RingFX {
   private items: { mesh: THREE.Mesh; t0: number }[] = []
@@ -173,11 +178,17 @@ export class World {
     this.maelstrom.group.name = 'ArchipelagoMaelstrom'
     this.maelstrom.group.position.set(-270, .9, 220)
     this.maelstrom.group.scale.setScalar(3.6)
-    // 全局海面本身不透明；只挖开被漩涡外缘覆盖的内圈，才能看到真实下沉的水坡与深井。
-    ;(this.ocean.material as THREE.ShaderMaterial).uniforms.uMaelstrom.value.set(
+    // 全局海面本身不透明；孔位收在各自水坡内侧，既露出深井又不在波浪边缘留下裂缝。
+    const oceanUniforms = (this.ocean.material as THREE.ShaderMaterial).uniforms
+    oceanUniforms.uMaelstrom.value.set(
       this.maelstrom.group.position.x,
       this.maelstrom.group.position.z,
       6.55 * this.maelstrom.group.scale.x,
+    )
+    oceanUniforms.uPortalWhirlpool.value.set(
+      CHARYBDIS_POSITION[0],
+      CHARYBDIS_POSITION[1],
+      CHARYBDIS_OCEAN_CUT_LOCAL_RADIUS * CHARYBDIS_SCALE,
     )
     this.scene.add(this.maelstrom.group)
     this.scene.add(this.fireflies.points, this.plankton.points, this.jellies.group) // 夜晚魔法
@@ -720,9 +731,6 @@ interface JianghuPortalApproach {
   startedCapture: boolean
 }
 
-const CHARYBDIS_WATERLINE_LOCAL_Y = 0.32
-const PORTAL_WATERLINE_WORLD_Y = 0.12
-
 class JianghuPortalLayer {
   readonly group = new THREE.Group()
   private readonly portals: JianghuPortalEntry[] = []
@@ -901,7 +909,14 @@ class JianghuPortalLayer {
 
   private addCharybdisWhirlpools(): void {
     // 唯一巨口入口保留西侧原航线位置，作为从海岛通向江湖的可见入口。
-    this.register('charybdis-whirlpool-west', new CharybdisWhirlpool(), WORLD_NAMING.jianghu.id, [-155, this.charybdisY(3.2), -72], 3.2, 0.28)
+    this.register(
+      'charybdis-whirlpool-west',
+      new CharybdisWhirlpool(),
+      WORLD_NAMING.jianghu.id,
+      [CHARYBDIS_POSITION[0], this.charybdisY(CHARYBDIS_SCALE), CHARYBDIS_POSITION[1]],
+      CHARYBDIS_SCALE,
+      0.28,
+    )
   }
 
   private charybdisY(scale: number): number {
