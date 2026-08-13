@@ -125,6 +125,8 @@ export const archipelagoWorld: WorldModule = {
     window.addEventListener("message", handleMessage);
     iframe.addEventListener("load", syncActivity);
     document.body.append(iframe);
+    // Legacy 子应用有自己的首屏加载页；Host loader 继续覆盖只会隐藏真实的海岛加载进度。
+    scope.loader.hide();
     document.addEventListener("fullscreenchange", focusChild);
     scope.resources.defer(() => {
       window.clearTimeout(readyTimeout);

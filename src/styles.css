@@ -133,7 +133,8 @@ html[data-world="archipelago"] body {
 html[data-world="archipelago"] .site-header,
 html[data-world="archipelago"] .route-rail,
 html[data-world="archipelago"] .story,
-html[data-world="archipelago"] .contact {
+html[data-world="archipelago"] .contact,
+html[data-world="archipelago"] .collection-detail {
   opacity: 0;
   pointer-events: none;
 }
