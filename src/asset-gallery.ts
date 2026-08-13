@@ -518,7 +518,10 @@ function attachIslandPreview(
 }
 
 function attachBoostPreview(canvas: HTMLCanvasElement): void {
-  const boost = createMobileBoostModel(canvas);
+  const runtime = createRuntime(canvas);
+  const boost = createMobileBoostModel();
+  runtime.subject.add(boost.group);
+  previews.push(runtime);
   let active = false;
   const onEnter = () => {
     active = true;
@@ -538,6 +541,7 @@ function attachBoostPreview(canvas: HTMLCanvasElement): void {
     canvas.removeEventListener("pointerenter", onEnter);
     canvas.removeEventListener("pointerleave", onLeave);
     boost.dispose();
+    runtime.renderer.dispose();
   });
 }
 

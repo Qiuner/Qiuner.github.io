@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { getWorld } from "../scene/world/island-world";
-import {
-  createMobileBoostModel,
-  type MobileBoostModel,
-} from "../scene/ship/mobile-boost-model";
+import { renderArchipelagoBoostPreview } from "../ui-actions";
 
 type Direction = "up" | "down" | "left" | "right";
 
 const boostCanvas = ref<HTMLCanvasElement | null>(null);
 const sprinting = ref(false);
-let boostModel: MobileBoostModel | null = null;
+let disposeBoostPreview: (() => void) | null = null;
 const activeDirections = new Set<Direction>();
 
 function commitMovement() {
@@ -38,25 +35,32 @@ function onDirectionDown(event: PointerEvent, direction: Direction) {
 function onSprintDown(event: PointerEvent) {
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   sprinting.value = true;
-  boostModel?.setActive(true);
+  renderBoostPreview(true);
   commitMovement();
 }
 
 function clearSprint() {
   sprinting.value = false;
-  boostModel?.setActive(false);
+  renderBoostPreview(false);
   commitMovement();
 }
 
-onMounted(() => {
-  if (boostCanvas.value) boostModel = createMobileBoostModel(boostCanvas.value);
-});
+function renderBoostPreview(active: boolean) {
+  if (!boostCanvas.value) return;
+  disposeBoostPreview?.();
+  disposeBoostPreview = renderArchipelagoBoostPreview(
+    boostCanvas.value,
+    active,
+  );
+}
+
+onMounted(() => renderBoostPreview(false));
 
 onBeforeUnmount(() => {
   activeDirections.clear();
   getWorld()?.setTouchMovement(0, 0, false);
-  boostModel?.dispose();
-  boostModel = null;
+  disposeBoostPreview?.();
+  disposeBoostPreview = null;
 });
 </script>
 

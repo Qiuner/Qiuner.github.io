@@ -14,8 +14,11 @@ import { loadPortfolioIslands } from "./portfolio-islands";
 import { createWorld } from "./scene/world/island-world";
 import { islandById, setIslands } from "./store";
 import { installArchipelagoUiActions } from "./ui-actions";
+import { publishArchipelagoFrame } from "./ui-actions";
 import App from "./ui/App.vue";
 import "./ui/style.css";
+import { renderShipCardPreview } from "./scene/ship/ship-card-preview";
+import { renderMobileBoostPreview } from "./scene/ship/mobile-boost-model";
 import { WORLD_PORTALS } from "../portals.config";
 import {
   WORLD_NAMING,
@@ -105,6 +108,20 @@ export const archipelagoWorld: WorldModule = {
       requestPortal(targetWorldId) {
         setPortal(targetWorldId)?.request();
       },
+      renderShipPreview(canvas, variant) {
+        return renderShipCardPreview(
+          scope.rendering.renderer,
+          canvas,
+          variant,
+        );
+      },
+      renderBoostPreview(canvas, active) {
+        return renderMobileBoostPreview(
+          scope.rendering.renderer,
+          canvas,
+          active,
+        );
+      },
     });
 
     const activityRegistration = scope.lifecycle.onActivity((level) => {
@@ -134,6 +151,7 @@ export const archipelagoWorld: WorldModule = {
           : Math.min(frame.elapsed - lastUpdateElapsed, 0.05);
       lastUpdateElapsed = frame.elapsed;
       world.update(delta);
+      publishArchipelagoFrame(frame.elapsed);
     });
 
     scope.resources.defer(() => {

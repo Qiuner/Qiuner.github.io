@@ -6,12 +6,13 @@ import { getWorld } from "../scene/world/island-world";
 import { store } from "../store";
 import { WORLD_RADIUS } from "../islands";
 import { BABEL_TOWER_LANDMARK } from "../landmarks";
+import { subscribeArchipelagoFrame } from "../ui-actions";
 
 const cv = ref<HTMLCanvasElement | null>(null);
 const SIZE = 230;
 const MAP_R = 100;
 const SCALE = MAP_R / (WORLD_RADIUS + 40);
-let raf = 0;
+let unsubscribeFrame: (() => void) | null = null;
 
 const THEME_DOT: Record<string, string> = {
   forest: "#5db874",
@@ -54,8 +55,7 @@ function drawBabelTowerMarker(
   ctx.restore();
 }
 
-function draw() {
-  raf = requestAnimationFrame(draw);
+function draw(elapsed = performance.now() / 1000) {
   const canvas = cv.value;
   const world = getWorld();
   if (!canvas || !world) return;
@@ -67,7 +67,7 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, SIZE, SIZE);
   const c = SIZE / 2;
-  const now = performance.now() / 1000;
+  const now = elapsed;
   const night = store.todLabel === "夜晚";
 
   ctx.save();
@@ -245,9 +245,13 @@ function onClick(e: MouseEvent) {
 }
 
 onMounted(() => {
-  raf = requestAnimationFrame(draw);
+  draw();
+  unsubscribeFrame = subscribeArchipelagoFrame(draw);
 });
-onUnmounted(() => cancelAnimationFrame(raf));
+onUnmounted(() => {
+  unsubscribeFrame?.();
+  unsubscribeFrame = null;
+});
 </script>
 
 <template>

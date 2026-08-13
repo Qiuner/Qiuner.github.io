@@ -6,19 +6,16 @@ import { BABEL_TOWER_LANDMARK } from "../landmarks";
 import { setShipVariant, store, type ShipVariant } from "../store";
 import { installDeferredDocumentClick } from "./deferred-document-click";
 import { getWorld } from "../scene/world/island-world";
-import {
-  createShipCardPreview,
-  type ShipCardPreview,
-} from "../scene/ship/ship-card-preview";
+import { renderArchipelagoShipPreview } from "../ui-actions";
 
 const isBabelTower = computed(() => store.dockedId === BABEL_TOWER_LANDMARK.id);
 const sloopCanvas = ref<HTMLCanvasElement | null>(null);
 const arkCanvas = ref<HTMLCanvasElement | null>(null);
-let previews: ShipCardPreview[] = [];
+let previews: Array<() => void> = [];
 let disposeDocumentClick: (() => void) | undefined;
 
 function disposePreviews() {
-  previews.forEach((preview) => preview.dispose());
+  previews.forEach((dispose) => dispose());
   previews = [];
 }
 
@@ -26,9 +23,9 @@ async function mountPreviews() {
   await nextTick();
   disposePreviews();
   if (sloopCanvas.value)
-    previews.push(createShipCardPreview(sloopCanvas.value, "sloop"));
+    previews.push(renderArchipelagoShipPreview(sloopCanvas.value, "sloop"));
   if (arkCanvas.value)
-    previews.push(createShipCardPreview(arkCanvas.value, "ark"));
+    previews.push(renderArchipelagoShipPreview(arkCanvas.value, "ark"));
 }
 
 onMounted(() => {

@@ -1,7 +1,7 @@
 <!-- 海岛 HUD：展示航线进度、天色控制、船型切换和全局 toast。 -->
 <!-- 它只调用 World 暴露的窄接口，不直接读写 Three.js 场景对象。 -->
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { store, foundCount, discoverableCount } from "../store";
 import { getWorld } from "../scene/world/island-world";
 
@@ -15,6 +15,11 @@ watch(
     toastTimer = setTimeout(() => (toastVisible.value = false), 4200);
   },
 );
+
+onBeforeUnmount(() => {
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = null;
+});
 
 function skipTime() {
   getWorld()?.skipTimeOfDay();
