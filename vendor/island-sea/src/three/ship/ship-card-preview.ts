@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { Ship } from './ship'
 import { NoahsArk } from './noahs-ark'
-import type { ShipVariant } from '../store'
+import type { ShipVariant } from '../../store'
 
 interface PreviewModel {
   group: THREE.Group

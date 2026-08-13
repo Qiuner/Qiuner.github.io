@@ -1,6 +1,6 @@
 // 程序化小岛的通用材质与基座工具；这里不决定具体主题，只提供复用积木。
 import * as THREE from 'three'
-import { hash3 } from './rng'
+import { hash3 } from '../core/rng'
 import type { BuildTree, MaterialFactory } from './island-geometry'
 
 const NIGHT_TINT = new THREE.Color('#6a5aa8') // 紫夜滤镜：白天色 → 夜色的统一染色

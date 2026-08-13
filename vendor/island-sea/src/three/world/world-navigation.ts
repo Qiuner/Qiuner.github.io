@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { store, statusOf, markVisited, islandById, showToast, foundCount, discoverableCount } from '../store'
-import type { IslandDef } from '../data/islands'
-import type { BABEL_TOWER_LANDMARK } from '../data/landmarks'
-import type { IslandObject } from './island'
+import { store, statusOf, markVisited, islandById, showToast, foundCount, discoverableCount } from '../../store'
+import type { IslandDef } from '../../data/islands'
+import type { BABEL_TOWER_LANDMARK } from '../../data/landmarks'
+import type { IslandObject } from '../island/island'
 
 // 世界航行交互的状态边界：负责靠近、登岛、离岛和快速旅行，不负责具体 3D 造型。
 // 地标和作品岛共用航行状态，但地标没有 docked 停靠面板，因此离开后需要单独防止原地重开。

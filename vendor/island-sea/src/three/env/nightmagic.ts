@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import type { IslandDef } from '../data/islands'
-import { mulberry32 } from './rng'
-import { glowTexture } from './sprites'
+import type { IslandDef } from '../../data/islands'
+import { mulberry32 } from '../core/rng'
+import { glowTexture } from '../core/sprites'
 
 // 夜晚魔法：萤火虫 / 船尾荧光浮游拖尾 / 发光水母。都由 nightK 控制强度，Bloom 让它们发光。
 // 白天 nightK≈0 → 全部隐去；入夜渐显。

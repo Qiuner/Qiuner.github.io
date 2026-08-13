@@ -1,8 +1,8 @@
 // 卡律布狄斯独立环境资产：负责活体巨口、深咽喉和内置小船吞食循环。
 // 展示船只属于模型演出；外部船只碰撞、吸附和导航仍由挂载它的 World 决定。
 import * as THREE from 'three'
-import { glowTexture } from './sprites'
-import { Ship } from './ship'
+import { glowTexture } from '../core/sprites'
+import { Ship } from '../ship/ship'
 
 interface ToothPart {
   mesh: THREE.Mesh

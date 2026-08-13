@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import type { IslandDef } from '../data/islands'
-import { mulberry32, hashString } from './rng'
+import type { IslandDef } from '../../data/islands'
+import { mulberry32, hashString } from '../core/rng'
 import {
   createBeacon,
   createChestDisplay,

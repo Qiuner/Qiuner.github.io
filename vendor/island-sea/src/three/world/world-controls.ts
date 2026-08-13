@@ -1,8 +1,8 @@
 // 海岛世界输入控制：把键鼠/触控转换为航行、登岛和传送入口意图。
 // 它只做命中解析和意图分发，不直接修改 Three.js 世界状态。
 import * as THREE from 'three'
-import { store } from '../store'
-import type { KnownWorldId } from '../../../../src/worlds/worlds.config'
+import { store } from '../../store'
+import type { KnownWorldId } from '../../../../../src/worlds/worlds.config'
 
 interface WorldControlsDeps {
   canvas: HTMLCanvasElement

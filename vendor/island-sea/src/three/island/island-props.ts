@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { glowTexture } from './sprites'
+import { glowTexture } from '../core/sprites'
 
 export type PropUpdate = (sim: number, nightK: number) => void
 

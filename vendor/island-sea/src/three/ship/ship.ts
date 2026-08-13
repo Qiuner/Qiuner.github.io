@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { waveHeight } from './waves'
-import { glowTexture } from './sprites'
+import { waveHeight } from '../core/waves'
+import { glowTexture } from '../core/sprites'
 import { SHIP_MOTION } from './ship-config'
 import { NoahsArk } from './noahs-ark'
-import type { ShipVariant } from '../store'
+import type { ShipVariant } from '../../store'
 
 // 探险小帆船（冲奖版）：条纹帆布 + 三角旗 + 拉索 + 护舷板 + 甲板道具。
 // 造型原则：主角红船身是全场唯一高饱和红；细节讲"有人生活在这条船上"的故事

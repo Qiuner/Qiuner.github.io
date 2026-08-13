@@ -106,7 +106,7 @@ Archipelago World Module
 - `src/worlds/archipelago/world.ts`
 - `src/runtime/portal-director.ts`
 - `vendor/island-sea/src/components/IslandPanel.vue`
-- `vendor/island-sea/src/three/world-navigation.ts`
+- `vendor/island-sea/src/three/world/world-navigation.ts`
 
 已完成：
 
@@ -152,7 +152,7 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 - `vendor/island-sea/index.html`
 - `vendor/island-sea/src/loading-screen.ts`
 - `vendor/island-sea/src/loading-scene.ts`
-- `vendor/island-sea/src/three/ship-card-preview.ts`
+- `vendor/island-sea/src/three/ship/ship-card-preview.ts`
 
 当前问题：
 

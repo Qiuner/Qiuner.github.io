@@ -2,8 +2,8 @@
 // 它只提供视觉资产和动画；进入判定、目的地和 World 生命周期由外层场景负责。
 import * as THREE from 'three'
 import { ArchipelagoMaelstrom } from './archipelago-maelstrom'
-import { glowTexture } from './sprites'
-import type { ThemeVals } from './themes'
+import { glowTexture } from '../core/sprites'
+import type { ThemeVals } from '../env/themes'
 
 interface FloatingRock {
   group: THREE.Group

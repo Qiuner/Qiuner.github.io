@@ -4,7 +4,7 @@ import { getWorld } from '../three/world'
 import {
   createMobileBoostModel,
   type MobileBoostModel,
-} from '../three/mobile-boost-model'
+} from '../three/ship/mobile-boost-model'
 
 type Direction = 'up' | 'down' | 'left' | 'right'
 

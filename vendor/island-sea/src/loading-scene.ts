@@ -1,11 +1,11 @@
 import * as THREE from 'three'
-import { createSky } from './three/sky'
-import { createOcean } from './three/ocean'
-import { IslandObject } from './three/island'
-import { Ship } from './three/ship'
-import { DAY } from './three/themes'
+import { createSky } from './three/env/sky'
+import { createOcean } from './three/env/ocean'
+import { IslandObject } from './three/island/island'
+import { Ship } from './three/ship/ship'
+import { DAY } from './three/env/themes'
 import type { IslandDef } from './data/islands'
-import { SHIP_SCALE } from './three/config'
+import { SHIP_SCALE } from './three/core/config'
 
 export function initLoadingScene(canvas: HTMLCanvasElement): () => void {
   const renderer = new THREE.WebGLRenderer({

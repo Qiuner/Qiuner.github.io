@@ -1,9 +1,9 @@
 // 群岛世界的相机跟随与临时震动控制；所有扰动都基于当帧基准机位计算。
 // 本文件不拥有帧循环，也不决定何时触发具体演出。
 import * as THREE from 'three'
-import { store } from '../store'
-import { ISO_DIR, ISO_DIST, FRUSTUM } from './config'
-import type { IslandObject } from './island'
+import { store } from '../../store'
+import { ISO_DIR, ISO_DIST, FRUSTUM } from '../core/config'
+import type { IslandObject } from '../island/island'
 
 interface CameraUpdateContext {
   dt: number

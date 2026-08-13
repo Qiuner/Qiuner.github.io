@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { easeOutCubic } from './ease'
-import { glowTexture } from './sprites'
+import { easeOutCubic } from '../core/ease'
+import { glowTexture } from '../core/sprites'
 import {
   updateBeacon,
   updateChestDisplay,

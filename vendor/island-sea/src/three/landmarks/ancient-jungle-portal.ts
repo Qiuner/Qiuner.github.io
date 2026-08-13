@@ -1,5 +1,7 @@
+// 远古丛林 Portal 的独立视觉资产；当前未接入 Archipelago World，仅供资产预览和后续路线使用。
+// 它不负责目标 World、触发条件或 Portal Journey。
 import * as THREE from 'three'
-import { glowTexture } from './sprites'
+import { glowTexture } from '../core/sprites'
 
 function tube(points: THREE.Vector3[], radius: number, material: THREE.Material): THREE.Mesh {
   return new THREE.Mesh(

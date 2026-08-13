@@ -6,7 +6,7 @@ import { BABEL_TOWER_LANDMARK } from '../data/landmarks'
 import { setShipVariant, store, type ShipVariant } from '../store'
 import { installDeferredDocumentClick } from '../deferred-document-click'
 import { getWorld } from '../three/world'
-import { createShipCardPreview, type ShipCardPreview } from '../three/ship-card-preview'
+import { createShipCardPreview, type ShipCardPreview } from '../three/ship/ship-card-preview'
 
 const isBabelTower = computed(() => store.dockedId === BABEL_TOWER_LANDMARK.id)
 const sloopCanvas = ref<HTMLCanvasElement | null>(null)

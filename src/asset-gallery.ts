@@ -2,23 +2,23 @@
 // 预览按可见范围延迟初始化并集中释放，避免资产页一次性占满 GPU 资源。
 import * as THREE from "three";
 import type { IslandDef } from "../vendor/island-sea/src/data/islands";
-import { IslandObject } from "../vendor/island-sea/src/three/island";
-import { ISLAND_PROPS } from "../vendor/island-sea/src/three/island-props";
-import { createMobileBoostModel } from "../vendor/island-sea/src/three/mobile-boost-model";
-import { Ship } from "../vendor/island-sea/src/three/ship";
-import { FlyingDutchman } from "../vendor/island-sea/src/three/flying-dutchman";
-import { FlyingDutchmanV2 } from "../vendor/island-sea/src/three/flying-dutchman-v2";
-import { AncientJunglePortal } from "../vendor/island-sea/src/three/ancient-jungle-portal";
-import { VoxelNetherPortal } from "../vendor/island-sea/src/three/voxel-nether-portal";
-import { TidepoolArenaPortal } from "../vendor/island-sea/src/three/tidepool-arena-portal";
-import { KameIslandScene } from "../vendor/island-sea/src/three/kame-island-scene";
-import { ArchipelagoMaelstrom } from "../vendor/island-sea/src/three/archipelago-maelstrom";
-import { ArchipelagoMaelstromV2 } from "../vendor/island-sea/src/three/archipelago-maelstrom-v2";
-import { CharybdisWhirlpool } from "../vendor/island-sea/src/three/charybdis-whirlpool";
-import { BabelTower } from "../vendor/island-sea/src/three/babel-tower";
-import { NoahsArk } from "../vendor/island-sea/src/three/noahs-ark";
-import { DAY } from "../vendor/island-sea/src/three/themes";
-import { hashString, mulberry32 } from "../vendor/island-sea/src/three/rng";
+import { IslandObject } from "../vendor/island-sea/src/three/island/island";
+import { ISLAND_PROPS } from "../vendor/island-sea/src/three/island/island-props";
+import { createMobileBoostModel } from "../vendor/island-sea/src/three/ship/mobile-boost-model";
+import { Ship } from "../vendor/island-sea/src/three/ship/ship";
+import { FlyingDutchman } from "../vendor/island-sea/src/three/landmarks/flying-dutchman";
+import { FlyingDutchmanV2 } from "../vendor/island-sea/src/three/landmarks/flying-dutchman-v2";
+import { AncientJunglePortal } from "../vendor/island-sea/src/three/landmarks/ancient-jungle-portal";
+import { VoxelNetherPortal } from "../vendor/island-sea/src/three/landmarks/voxel-nether-portal";
+import { TidepoolArenaPortal } from "../vendor/island-sea/src/three/landmarks/tidepool-arena-portal";
+import { KameIslandScene } from "../vendor/island-sea/src/three/island/kame-island-scene";
+import { ArchipelagoMaelstrom } from "../vendor/island-sea/src/three/landmarks/archipelago-maelstrom";
+import { ArchipelagoMaelstromV2 } from "../vendor/island-sea/src/three/landmarks/archipelago-maelstrom-v2";
+import { CharybdisWhirlpool } from "../vendor/island-sea/src/three/landmarks/charybdis-whirlpool";
+import { BabelTower } from "../vendor/island-sea/src/three/landmarks/babel-tower";
+import { NoahsArk } from "../vendor/island-sea/src/three/ship/noahs-ark";
+import { DAY } from "../vendor/island-sea/src/three/env/themes";
+import { hashString, mulberry32 } from "../vendor/island-sea/src/three/core/rng";
 
 type PreviewDisposer = () => void;
 

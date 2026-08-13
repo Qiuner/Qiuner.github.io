@@ -2,7 +2,7 @@
 // 测试不创建 renderer，只验证 OrthographicCamera 的确定性变换。
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { WorldCameraRig } from "../../vendor/island-sea/src/three/world-camera";
+import { WorldCameraRig } from "../../vendor/island-sea/src/three/world/world-camera";
 
 describe("WorldCameraRig", () => {
   it("applies transient shake without accumulating camera drift", () => {

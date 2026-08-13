@@ -1,5 +1,7 @@
+// 飞翔的荷兰人号第二版视觉资产；当前未接入 Archipelago World，仅保留作资产预览和候选实现。
+// 它不负责船型选择、航行控制或持久化。
 import * as THREE from 'three'
-import { glowTexture } from './sprites'
+import { glowTexture } from '../core/sprites'
 
 function tatteredSailTexture(seed: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas')

@@ -32,7 +32,7 @@ Archipelago UI 应该来自航海图、岛屿志、手绘边注、罗盘、船�
 - 航向：四枚独立的按住方向键，使用透明航迹光环和轻玻璃质感。
 - 加速：顺风帆或鼓风帆徽章，表达“借风加速”，不要使用文字按钮。
 
-交互逻辑仍属于 `vendor/island-sea/src/three/world-controls.ts`；Vue 组件只把
+交互逻辑仍属于 `vendor/island-sea/src/three/world/world-controls.ts`；Vue 组件只把
 触摸输入映射成 `throttle`、`steer` 和 `sprint`。移动端 UI 资产不应该直接
 修改小船、相机或导航状态。
 

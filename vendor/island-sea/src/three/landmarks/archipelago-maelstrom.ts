@@ -1,10 +1,10 @@
 // 海岛世界的大漩涡：负责主题同步、环境表现和船体捕获演出。
 // 它只报告进入完成，不直接预加载或提交跨 World Journey。
 import * as THREE from 'three'
-import { glowTexture } from './sprites'
-import { SHIP_SCALE } from './config'
-import { damp, smoothstep, wrapAngle } from './ease'
-import type { ThemeVals } from './themes'
+import { glowTexture } from '../core/sprites'
+import { SHIP_SCALE } from '../core/config'
+import { damp, smoothstep, wrapAngle } from '../core/ease'
+import type { ThemeVals } from '../env/themes'
 
 interface MistSprite {
   sprite: THREE.Sprite

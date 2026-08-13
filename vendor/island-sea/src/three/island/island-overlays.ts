@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import type { IslandDef } from '../data/islands'
-import { glowTexture, fogTexture, labelTexture } from './sprites'
+import type { IslandDef } from '../../data/islands'
+import { glowTexture, fogTexture, labelTexture } from '../core/sprites'
 
 let _glowTex: THREE.CanvasTexture | null = null
 let _fogTex: THREE.CanvasTexture | null = null

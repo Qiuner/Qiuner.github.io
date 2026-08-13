@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { DAY, DUSK, NIGHT, DAWN, blendThemes, cloneTheme, type ThemeVals } from './themes'
-import { DAY_CYCLE_SEC } from './config'
-import { smoothstep, easeInOutQuad } from './ease'
-import { store } from '../store'
+import { DAY_CYCLE_SEC } from '../core/config'
+import { smoothstep, easeInOutQuad } from '../core/ease'
+import { store } from '../../store'
 
 // 全天时段系统：白天→黄昏→夜晚→黎明→…，随真实时间自然流转；点击切换走 ~1.7s 缓动过渡。
 // night = 夜色程度（喂给岛屿灯火/泡沫收敛/云自发光/Bloom）；tint/tintAmt = 分时段专属调色。

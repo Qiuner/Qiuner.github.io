@@ -1,7 +1,7 @@
 // 小岛主题几何工厂：根据 IslandDef.theme 生成主体轮廓和可选逐帧动画。
 // 覆盖层、作品宝箱和交互状态由 IslandObject 管，不在这里绑定 UI 行为。
 import * as THREE from 'three'
-import type { IslandDef } from '../data/islands'
+import type { IslandDef } from '../../data/islands'
 import { KameIslandScene } from './kame-island-scene'
 
 export interface MaterialFactory {

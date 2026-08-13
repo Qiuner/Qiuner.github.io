@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { store, statusOf } from '../store'
-import { wrapAngle } from './ease'
-import type { IslandDef } from '../data/islands'
-import type { IslandObject } from './island'
+import { store, statusOf } from '../../store'
+import { wrapAngle } from '../core/ease'
+import type { IslandDef } from '../../data/islands'
+import type { IslandObject } from '../island/island'
 import type { WorldNavigation } from './world-navigation'
 
 interface SailingContext {

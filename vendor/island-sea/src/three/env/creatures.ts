@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { DOLPHIN_SCALE, WHALE_SCALE, CREATURE_BOUND } from './config'
+import { DOLPHIN_SCALE, WHALE_SCALE, CREATURE_BOUND } from '../core/config'
 
 // 海洋生物：海鸥(绕船飞) / 海豚(跃水+水下阴影) / 鲸(拱背喷水+阴影预告) / 鱼群(暗色群影)。
 // 原先散在 world.ts 的构造/place/update，整体内聚到这里；World 只 new 一个、每帧 update() 一行。
