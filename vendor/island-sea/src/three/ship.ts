@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { waveHeight } from './waves'
 import { glowTexture } from './sprites'
 import { SHIP_MOTION } from './ship-config'
+import { NoahsArk } from './noahs-ark'
+import type { ShipVariant } from '../store'
 
 // 探险小帆船（冲奖版）：条纹帆布 + 三角旗 + 拉索 + 护舷板 + 甲板道具。
 // 造型原则：主角红船身是全场唯一高饱和红；细节讲"有人生活在这条船上"的故事
@@ -30,6 +32,8 @@ export class Ship {
   group = new THREE.Group()
   /** 船尾迹（世界坐标，不随船动；由 world 挂进 scene） */
   wake = new THREE.Group()
+  private readonly sloopGroup = new THREE.Group()
+  private ark: NoahsArk | null = null
   private wakePool: { mesh: THREE.Mesh; t0: number }[] = []
   private lastWakeAt = -1
   pos = new THREE.Vector3()
@@ -77,7 +81,7 @@ export class Ship {
     rubrail.position.y = 1.24
     const deck = mkHullLayer(0.82, 0.22, new THREE.MeshLambertMaterial({ color: '#e8d4b0', flatShading: true }))
     deck.position.y = 1.1
-    this.group.add(hull, strake, rubrail, deck)
+    this.sloopGroup.add(hull, strake, rubrail, deck)
 
     // 艏柱与船尾舵
     const stem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.34), darkWood)
@@ -88,7 +92,7 @@ export class Ship {
     const tiller = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.1, 5), midWood)
     tiller.position.set(0, 1.45, -2.35)
     tiller.rotation.x = -0.9
-    this.group.add(stem, rudder, tiller)
+    this.sloopGroup.add(stem, rudder, tiller)
 
     // ---- 桅杆 / 帆桁 / 条纹帆 / 三角旗 ----
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 6.4, 7), midWood)
@@ -96,7 +100,7 @@ export class Ship {
     const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.5, 6), midWood)
     boom.rotation.z = Math.PI / 2
     boom.position.set(0, 2.25, -0.5)
-    this.group.add(mast, boom)
+    this.sloopGroup.add(mast, boom)
 
     const sailGeo = new THREE.PlaneGeometry(3.6, 4.1, 8, 8)
     {
@@ -120,7 +124,7 @@ export class Ship {
       }),
     )
     this.sail.position.set(0, 4.45, -0.5)
-    this.group.add(this.sail)
+    this.sloopGroup.add(this.sail)
 
     // 三角旗（比方旗多一倍神气）
     const penShape = new THREE.Shape()
@@ -132,7 +136,7 @@ export class Ship {
       new THREE.MeshLambertMaterial({ color: '#ff6b57', emissive: '#ff6b57', emissiveIntensity: 0.25, side: THREE.DoubleSide }),
     )
     this.pennant.position.set(0.1, 7.15, -0.5)
-    this.group.add(this.pennant)
+    this.sloopGroup.add(this.pennant)
 
     // 拉索：桅顶 → 艏 / 艉（细绳，手作感的关键一笔）
     const mkRope = (a: THREE.Vector3, b: THREE.Vector3): THREE.Mesh => {
@@ -143,7 +147,7 @@ export class Ship {
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize())
       return m
     }
-    this.group.add(
+    this.sloopGroup.add(
       mkRope(new THREE.Vector3(0, 7.2, -0.5), new THREE.Vector3(0, 1.7, 3.35)),
       mkRope(new THREE.Vector3(0, 7.2, -0.5), new THREE.Vector3(0, 1.6, -2.75)),
     )
@@ -156,7 +160,7 @@ export class Ship {
     const coil = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 5, 10), rope)
     coil.rotation.x = -Math.PI / 2
     coil.position.set(-0.62, 1.3, -1.7)
-    this.group.add(barrel, barrelBand, coil)
+    this.sloopGroup.add(barrel, barrelBand, coil)
 
     const chest = new THREE.Group()
     const chestBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.62, 0.72), new THREE.MeshLambertMaterial({ color: '#7a4a26', flatShading: true }))
@@ -170,7 +174,7 @@ export class Ship {
     band.position.y = 0.05
     chest.add(chestBody, chestLid, band)
     chest.position.set(0, 1.7, 2.2)
-    this.group.add(chest)
+    this.sloopGroup.add(chest)
 
     const glowMat = new THREE.SpriteMaterial({
       map: glowTexture('#ffd98a'),
@@ -183,7 +187,7 @@ export class Ship {
     this.chestGlow = new THREE.Sprite(glowMat)
     this.chestGlow.position.set(0, 2.0, 2.2)
     this.chestGlow.scale.setScalar(2.2)
-    this.group.add(this.chestGlow)
+    this.sloopGroup.add(this.chestGlow)
 
     // 船头灯笼：夜航的暖橙光核
     const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.1, 5), darkWood)
@@ -205,7 +209,7 @@ export class Ship {
     )
     lampGlow.position.set(0, 2.55, 3.05)
     lampGlow.scale.setScalar(3.2)
-    this.group.add(lampPole, lampHead, lampGlow)
+    this.sloopGroup.add(lampPole, lampHead, lampGlow)
 
     // 船尾小灯：追尾视角里一直能看到的暖光
     const sternLamp = new THREE.Mesh(
@@ -225,7 +229,7 @@ export class Ship {
     )
     sternGlow.position.set(0, 2.0, -2.55)
     sternGlow.scale.setScalar(2.6)
-    this.group.add(sternLamp, sternGlow)
+    this.sloopGroup.add(sternLamp, sternGlow)
 
     // ---- 指路金箭（挂桅顶上方，不会被帆挡）----
     const arrowGeo = new THREE.ConeGeometry(0.42, 1.5, 4)
@@ -246,7 +250,7 @@ export class Ship {
     arrowGlow.scale.setScalar(2.6)
     this.arrowGroup.add(this.arrow, arrowGlow)
     this.arrowGroup.position.set(0, 8.5, -0.5)
-    this.group.add(this.arrowGroup)
+    this.group.add(this.sloopGroup, this.arrowGroup)
 
     // ---- 尾迹泡沫池 ----
     const wakeTex = glowTexture('#ffffff')
@@ -273,6 +277,21 @@ export class Ship {
 
   get forward(): THREE.Vector3 {
     return new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading))
+  }
+
+  setVariant(variant: ShipVariant): void {
+    const useArk = variant === 'ark'
+    this.sloopGroup.visible = !useArk
+    if (useArk && !this.ark) {
+      this.ark = new NoahsArk()
+      this.ark.group.name = 'PlayerNoahsArk'
+      // 方舟作为可驾驶外观时缩到小船碰撞壳内，避免靠岸与漩涡捕获半径失真。
+      this.ark.group.scale.set(.51, .51, .51)
+      this.ark.group.rotation.y = Math.PI
+      this.ark.group.position.set(0, -.28, .2)
+      this.group.add(this.ark.group)
+    }
+    if (this.ark) this.ark.group.visible = useArk
   }
 
   /**
@@ -319,6 +338,7 @@ export class Ship {
     this.sail.scale.set(sailScale, 1, sailScale)
     this.pennant.rotation.y = Math.sin(sim * 5.5) * 0.45 + Math.sin(sim * 9.1) * 0.15
     this.chestGlow.material.opacity = 0.35 + 0.15 * Math.sin(sim * 2.4)
+    this.ark?.update(sim)
 
     // 尾迹：够快才吐泡沫
     if (this.speed > 3.5 && sim - this.lastWakeAt > 0.13) {

@@ -170,10 +170,18 @@ export class CharybdisWhirlpool {
           float sourceRadius = length(position.xy) / 8.2;
           float angle = atan(position.y, position.x);
           float outerK = smoothstep(.28, 1.0, sourceRadius);
+
+          // 多层不规则边缘扰动：让外圈轮廓产生波浪状凹凸（模拟资产墙的有机边缘）
           float boundaryWave = sin(angle * 3.0 + uTime * .11) * .052
             + sin(angle * 7.0 - uTime * .075 + .8) * .031
             + sin(angle * 12.0 + 2.1) * .014;
-          p.xy *= 1.0 + boundaryWave * outerK;
+          // 追加大尺度不对称变形（让整体不是完美圆形）
+          float asymmetry = sin(angle * 1.8 + uTime * .08) * .095
+            + sin(angle * 4.2 - uTime * .06 + 1.3) * .068
+            + sin(angle * 9.5 + 2.7) * .038;
+
+          p.xy *= 1.0 + (boundaryWave + asymmetry) * outerK;
+
           float radius = length(p.xy) / 8.2;
           float funnel = 1.0 - smoothstep(.14, .98, radius);
           p.z -= pow(funnel, 1.42) * 3.72;
@@ -194,16 +202,43 @@ export class CharybdisWhirlpool {
             + sin(angle * 7.0 - uTime * .075 + .8) * .031
             + sin(angle * 12.0 + 2.1) * .014;
           float warpedRadius = radius - edgeWarp * smoothstep(.24, 1.0, radius);
+
+          // 径向分层色阶：从中心深色向外过渡到浅青色（模拟资产墙效果）
+          float layerK = smoothstep(.08, .38, radius);
+          layerK += smoothstep(.38, .62, radius) * .4;
+          layerK += smoothstep(.62, .82, radius) * .3;
+          vec3 deepCore = vec3(.012, .04, .055);     // 深渊中心
+          vec3 innerSea = vec3(.035, .13, .18);      // 内圈深青
+          vec3 midSea = vec3(.08, .24, .28);         // 中圈
+          vec3 outerSea = vec3(.18, .42, .48);       // 外圈浅青
+          vec3 shallowRim = vec3(.42, .68, .72);     // 边缘最浅
+
+          vec3 sea = mix(deepCore, innerSea, smoothstep(.05, .22, radius));
+          sea = mix(sea, midSea, smoothstep(.22, .48, radius));
+          sea = mix(sea, outerSea, smoothstep(.48, .72, radius));
+          sea = mix(sea, shallowRim, smoothstep(.72, .88, radius));
+
+          // 螺旋纹理（保留原逻辑但降低强度）
           float spiral = sin(angle * 3.15 - warpedRadius * 27.0 + uTime * 2.25 + sin(angle * 5.0) * 1.05);
           float crossWave = sin(angle * 1.7 - warpedRadius * 16.0 + uTime * 1.35 + sin(angle * 7.0) * .72);
           float tear = sin(angle * 9.0 + warpedRadius * 18.0 - uTime * .82) * .5 + .5;
-          float foam = smoothstep(.62, .95, spiral * .5 + .5) * smoothstep(.23, .52, warpedRadius) * mix(.18, 1.0, smoothstep(.28, .72, tear));
-          foam += smoothstep(.75, .98, crossWave * .5 + .5) * .24 * mix(.2, 1.0, smoothstep(.4, .76, 1.0 - tear));
+
+          // 环状泡沫分层推进（取代原来的叠加式 foam）
+          float ring1 = 1.0 - smoothstep(.0, .12, abs(warpedRadius - .28 - sin(uTime * 1.8) * .05));
+          float ring2 = 1.0 - smoothstep(.0, .15, abs(warpedRadius - .52 - sin(uTime * 1.5 + .8) * .06));
+          float ring3 = 1.0 - smoothstep(.0, .18, abs(warpedRadius - .74 - sin(uTime * 1.2 + 1.6) * .07));
+          float foamNoise = smoothstep(.3, .85, sin(angle * 8.0 + warpedRadius * 12.0 - uTime * 2.1) * .5 + .5);
+          float foam = (ring1 + ring2 * .7 + ring3 * .5) * foamNoise * .6;
+          foam += smoothstep(.68, .92, spiral * .5 + .5) * smoothstep(.35, .65, warpedRadius) * .18;
+
           float mouth = smoothstep(.54, .16, radius);
-          vec3 sea = mix(vec3(.035, .13, .18), vec3(.12, .32, .38), radius);
-          vec3 color = mix(sea, vec3(.012, .04, .055), vFunnel * .88 + mouth * .75);
-          color = mix(color, vec3(.62, .79, .79), min(foam, 1.0) * .29);
-          float alpha = (1.0 - smoothstep(.83 + edgeWarp, 1.03 + edgeWarp, radius)) * mix(.96, .34, mouth);
+          vec3 color = mix(sea, deepCore, vFunnel * .88 + mouth * .82);
+          color = mix(color, vec3(.72, .88, .89), clamp(foam, 0.0, 1.0));
+
+          // 边缘雾化：外圈半透明柔化（模拟资产墙白色雾边）
+          float edgeFade = 1.0 - smoothstep(.78, .95, radius);
+          float alpha = (1.0 - smoothstep(.83 + edgeWarp, 1.03 + edgeWarp, radius)) * mix(.96, .28, mouth) * edgeFade;
+
           gl_FragColor = vec4(color, alpha);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -211,7 +246,8 @@ export class CharybdisWhirlpool {
       `,
     })
     // 中心开孔让相机直接看到咽喉竖井，径向细分则负责真正下沉的水坡。
-    const water = new THREE.Mesh(new THREE.RingGeometry(1.08, 8.2, 128, 24), this.waterMaterial)
+    // 环向细分提高到 256 让边缘扰动更平滑，径向 32 层让漏斗下沉更自然
+    const water = new THREE.Mesh(new THREE.RingGeometry(1.08, 8.2, 256, 32), this.waterMaterial)
     water.rotation.x = -Math.PI / 2
     water.position.y = .32
     water.renderOrder = 2

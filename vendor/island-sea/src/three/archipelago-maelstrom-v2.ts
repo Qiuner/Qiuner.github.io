@@ -1,5 +1,5 @@
 // 大漩涡奥术版：在原版海洋漏斗上叠加紫蓝能量、闪电与悬浮岩群。
-// 它是独立展示资产，不接管原版的大漩涡捕获、导航或 World 生命周期。
+// 它只提供视觉资产和动画；进入判定、目的地和 World 生命周期由外层场景负责。
 import * as THREE from 'three'
 import { ArchipelagoMaelstrom } from './archipelago-maelstrom'
 import { glowTexture } from './sprites'
@@ -33,7 +33,8 @@ function createJaggedCurve(start: THREE.Vector3, end: THREE.Vector3, phase: numb
 
 export class ArchipelagoMaelstromV2 {
   readonly group = new THREE.Group()
-  private readonly base = new ArchipelagoMaelstrom()
+  // 奥术入口会在 World 中整体放大，因此基础漏斗采用紧凑构图，避免礁峰和能量柱变成高墙。
+  private readonly base = new ArchipelagoMaelstrom('compact')
   private readonly arcaneCore = new THREE.Group()
   private readonly arcaneMaterials: THREE.MeshBasicMaterial[] = []
   private readonly lightning: LightningBolt[] = []
@@ -63,7 +64,7 @@ export class ArchipelagoMaelstromV2 {
         const radius = .18 + Math.sin(t * Math.PI) * (1.05 + i % 2 * .36)
         points.push(new THREE.Vector3(
           Math.cos(angle) * radius,
-          -.15 + t * (6.4 + i % 3 * .7),
+          -.7 + t * (4.8 + i % 3 * .45),
           Math.sin(angle) * radius,
         ))
       }
@@ -83,7 +84,7 @@ export class ArchipelagoMaelstromV2 {
       )
       ring.rotation.x = Math.PI / 2 + (i % 2 ? .18 : -.12)
       ring.rotation.z = i * 1.37
-      ring.position.y = .2 + i * 1.28
+      ring.position.y = -.1 + i * .85
       ring.userData.baseScale = 1 + i * .06
       this.arcaneCore.add(ring)
     }
@@ -96,8 +97,8 @@ export class ArchipelagoMaelstromV2 {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }))
-    this.coreGlow.position.set(0, 3.05, 0)
-    this.coreGlow.scale.set(2.4, 8.8, 1)
+    this.coreGlow.position.set(0, 1.45, 0)
+    this.coreGlow.scale.set(2.5, 6.2, 1)
     this.arcaneCore.add(this.coreGlow)
     this.group.add(this.arcaneCore)
 
@@ -126,7 +127,7 @@ export class ArchipelagoMaelstromV2 {
       }
       const radius = 1.35 + i % 6 * .42
       const angle = i * 2.399
-      const baseY = 1.1 + i % 7 * .73
+      const baseY = .45 + i % 7 * .43
       rockGroup.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius)
       this.floatingRocks.push({ group: rockGroup, radius, baseY, angle, speed: .12 + i % 4 * .026, phase: i * .73 })
       this.group.add(rockGroup)
@@ -135,8 +136,8 @@ export class ArchipelagoMaelstromV2 {
     // 两组闪电分别连接外圈岩壁与能量柱，轮流闪现，形成雷暴而不是常亮霓虹线。
     for (let i = 0; i < 9; i++) {
       const angle = i / 9 * Math.PI * 2 + .25
-      const start = new THREE.Vector3(Math.cos(angle) * (i % 2 ? .5 : 1.05), .6 + i % 4 * 1.15, Math.sin(angle) * (i % 2 ? .5 : 1.05))
-      const end = new THREE.Vector3(Math.cos(angle + .28) * (3.6 + i % 3 * .75), .35 + i % 3 * .7, Math.sin(angle + .28) * (3.6 + i % 3 * .75))
+      const start = new THREE.Vector3(Math.cos(angle) * (i % 2 ? .5 : 1.05), .25 + i % 4 * .7, Math.sin(angle) * (i % 2 ? .5 : 1.05))
+      const end = new THREE.Vector3(Math.cos(angle + .28) * (3.6 + i % 3 * .75), .18 + i % 3 * .4, Math.sin(angle + .28) * (3.6 + i % 3 * .75))
       const bolt = new THREE.Mesh(
         new THREE.TubeGeometry(createJaggedCurve(start, end, i * .67), 22, .04 + i % 3 * .012, 4, false),
         (i % 3 === 0 ? pale : blue).clone(),
@@ -163,7 +164,7 @@ export class ArchipelagoMaelstromV2 {
       const angle = i * 2.399
       const radius = .25 + i % 17 * .13
       particlePositions[i * 3] = Math.cos(angle) * radius
-      particlePositions[i * 3 + 1] = .15 + i % 25 * .27
+      particlePositions[i * 3 + 1] = -.2 + i % 25 * .18
       particlePositions[i * 3 + 2] = Math.sin(angle) * radius
     }
     const particleGeometry = new THREE.BufferGeometry()
@@ -180,7 +181,7 @@ export class ArchipelagoMaelstromV2 {
     this.group.add(this.particles)
 
     this.arcaneLight = new THREE.PointLight('#7860ff', 7.2, 30, 1.4)
-    this.arcaneLight.position.set(0, 2.2, 0)
+    this.arcaneLight.position.set(0, .6, 0)
     this.group.add(this.arcaneLight)
 
     this.group.traverse((object) => {
@@ -225,7 +226,7 @@ export class ArchipelagoMaelstromV2 {
     this.particles.rotation.y = time * .38
     ;(this.particles.material as THREE.PointsMaterial).opacity = .68 + Math.sin(time * 2.4) * .14
     const energyPulse = 1 + Math.sin(time * 2.15) * .12
-    this.coreGlow.scale.set(2.4 * energyPulse, 8.8 * energyPulse, 1)
+    this.coreGlow.scale.set(2.5 * energyPulse, 6.2 * energyPulse, 1)
     ;(this.coreGlow.material as THREE.SpriteMaterial).opacity = (.22 + Math.sin(time * 2.8) * .08) * THREE.MathUtils.lerp(1, .72, nightK)
     this.arcaneLight.intensity = THREE.MathUtils.lerp(7.2, 5.4, nightK) * energyPulse
   }

@@ -86,6 +86,7 @@ function createRidgeGeometry(width: number, height: number, depth: number, varia
 
 export class ArchipelagoMaelstrom {
   readonly group = new THREE.Group()
+  private readonly compact: boolean
   private readonly waterMaterial: THREE.ShaderMaterial
   private readonly foamSpirals: THREE.Mesh[] = []
   private readonly foamMaterials: THREE.MeshBasicMaterial[] = []
@@ -99,14 +100,27 @@ export class ArchipelagoMaelstrom {
   private capture: MaelstromCapture | null = null
   private readonly foamColor = new THREE.Color()
   private readonly white = new THREE.Color(1, 1, 1)
+  private readonly arcaneFoam = new THREE.Color('#7b9eff')
 
   get isCapturing(): boolean {
     return this.capture !== null
   }
 
-  constructor() {
-    const rock = new THREE.MeshLambertMaterial({ color: '#263c40', flatShading: true })
-    const rockEdge = new THREE.MeshLambertMaterial({ color: '#38545a', flatShading: true })
+  constructor(composition: 'standard' | 'compact' = 'standard') {
+    const compact = composition === 'compact'
+    this.compact = compact
+    const rock = new THREE.MeshLambertMaterial({
+      color: compact ? '#303b60' : '#263c40',
+      emissive: compact ? '#11162f' : '#000000',
+      emissiveIntensity: compact ? .3 : 0,
+      flatShading: true,
+    })
+    const rockEdge = new THREE.MeshLambertMaterial({
+      color: compact ? '#50648c' : '#38545a',
+      emissive: compact ? '#17213f' : '#000000',
+      emissiveIntensity: compact ? .26 : 0,
+      flatShading: true,
+    })
     const lava = new THREE.MeshBasicMaterial({ color: '#ff5638', transparent: true, opacity: .86, blending: THREE.AdditiveBlending, depthWrite: false })
     const foam = new THREE.MeshBasicMaterial({ color: '#d8f9f4', transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false })
 
@@ -148,6 +162,7 @@ export class ArchipelagoMaelstrom {
           uSeaA: { value: new THREE.Color('#2f8ba0') },
           uSeaB: { value: new THREE.Color('#57c3cf') },
           uNightK: { value: 0 },
+          uArcaneK: { value: compact ? 1 : 0 },
         },
       ]),
       vertexShader: /* glsl */ `
@@ -181,6 +196,7 @@ export class ArchipelagoMaelstrom {
         uniform vec3 uSeaA;
         uniform vec3 uSeaB;
         uniform float uNightK;
+        uniform float uArcaneK;
         varying vec2 vUv;
         varying float vFunnel;
         void main() {
@@ -200,7 +216,12 @@ export class ArchipelagoMaelstrom {
           float heat = smoothstep(.2, .035, r) * (.76 + sin(uTime * 5.0) * .12);
           vec3 outerSea = mix(uSeaA, uSeaB, .44);
           vec3 stormSea = mix(uSeaA * .32, uSeaB * .16, .28);
-          vec3 foamTint = mix(uSeaB, vec3(1.0), mix(.58, .42, uNightK));
+          float arcaneNightK = uArcaneK * uNightK;
+          outerSea = mix(outerSea, vec3(.10, .13, .3), arcaneNightK * .48);
+          stormSea = mix(stormSea, vec3(.018, .026, .11), arcaneNightK * .62);
+          vec3 neutralFoamTint = mix(uSeaB, vec3(1.0), mix(.58, .42, uNightK));
+          vec3 arcaneFoamTint = mix(uSeaB, vec3(.48, .62, 1.0), .68);
+          vec3 foamTint = mix(neutralFoamTint, arcaneFoamTint, arcaneNightK);
           vec3 color = mix(outerSea, stormSea, min(1.0, vFunnel * .96 + core * .72));
           color *= 1.0 - pow(vFunnel, 1.3) * .36;
           float abyssShade = smoothstep(.46, .12, r);
@@ -259,7 +280,8 @@ export class ArchipelagoMaelstrom {
       { angle: 5.57, radius: 7.42, height: 7.3, width: 1.62, depth: .76, lean: -.08, faces: 5, sides: 3, seam: true },
     ]
     cragSpecs.forEach((spec, i) => {
-      const { angle, radius, height } = spec
+      const { angle, radius } = spec
+      const height = spec.height * (compact ? .58 : 1)
       const crag = new THREE.Group()
       const useRidge = spec.width > 1.3 || spec.sides >= 3
       const body = new THREE.Mesh(
@@ -311,8 +333,8 @@ export class ArchipelagoMaelstrom {
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     }))
-    this.energyGlow.position.set(0, 1.6, 0)
-    this.energyGlow.scale.set(1.5, 12.5, 1)
+    this.energyGlow.position.set(0, compact ? -.25 : 1.6, 0)
+    this.energyGlow.scale.set(compact ? 1.65 : 1.5, compact ? 7.2 : 12.5, 1)
     this.group.add(this.energyGlow)
     const coreRing = new THREE.Mesh(
       new THREE.TorusGeometry(.82, .07, 6, 48),
@@ -329,7 +351,7 @@ export class ArchipelagoMaelstrom {
         const radius = .16 + Math.sin(t * Math.PI) * (.28 + i * .13)
         points.push(new THREE.Vector3(
           Math.cos(angle) * radius,
-          -4.04 + t * (11.56 + i * .75),
+          -4.04 + t * (compact ? 7.6 + i * .35 : 11.56 + i * .75),
           Math.sin(angle) * radius,
         ))
       }
@@ -344,7 +366,11 @@ export class ArchipelagoMaelstrom {
     for (let i = 0; i < 9; i++) {
       const shard = new THREE.Mesh(new THREE.DodecahedronGeometry(.12 + i % 3 * .08, 0), i % 2 ? rockEdge : rock)
       const angle = i / 9 * Math.PI * 2
-      shard.position.set(Math.cos(angle) * (1.2 + i % 3 * .35), 2.1 + i % 4 * .85, Math.sin(angle) * (1.2 + i % 3 * .35))
+      shard.position.set(
+        Math.cos(angle) * (1.2 + i % 3 * .35),
+        compact ? .8 + i % 4 * .45 : 2.1 + i % 4 * .85,
+        Math.sin(angle) * (1.2 + i % 3 * .35),
+      )
       shard.userData.baseY = shard.position.y
       shard.userData.phase = i * .73
       this.shards.add(shard)
@@ -367,7 +393,7 @@ export class ArchipelagoMaelstrom {
       const angle = i * 2.399
       const radius = .18 + (i % 9) * .075
       sparkPositions[i * 3] = Math.cos(angle) * radius
-      sparkPositions[i * 3 + 1] = -3.82 + (i % 18) * .58
+      sparkPositions[i * 3 + 1] = -3.82 + (i % 18) * (compact ? .36 : .58)
       sparkPositions[i * 3 + 2] = Math.sin(angle) * radius
     }
     const sparkGeometry = new THREE.BufferGeometry()
@@ -393,7 +419,11 @@ export class ArchipelagoMaelstrom {
     this.waterMaterial.uniforms.uSeaA.value.copy(theme.seaA)
     this.waterMaterial.uniforms.uSeaB.value.copy(theme.seaB)
     this.waterMaterial.uniforms.uNightK.value = nightK
-    this.foamColor.copy(theme.seaB).lerp(this.white, THREE.MathUtils.lerp(.58, .42, nightK))
+    const foamTarget = this.compact && nightK > 0 ? this.arcaneFoam : this.white
+    const foamMix = this.compact
+      ? THREE.MathUtils.lerp(.58, .68, nightK)
+      : THREE.MathUtils.lerp(.58, .42, nightK)
+    this.foamColor.copy(theme.seaB).lerp(foamTarget, foamMix)
     const captureK = this.capture?.pullK ?? 0
     const nightEnergy = THREE.MathUtils.lerp(1, .68, nightK)
     this.foamSpirals.forEach((spiral, index) => {

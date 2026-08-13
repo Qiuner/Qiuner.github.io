@@ -7,8 +7,11 @@ import type { IslandDef } from './data/islands'
 const LS_VISITED = 'island-sea:visited'
 const LS_KNOWN = 'island-sea:known-projects'
 const LS_THEME = 'island-sea:theme'
+const LS_ARK_UNLOCKED = 'island-sea:ark-unlocked'
+const LS_SHIP_VARIANT = 'island-sea:ship-variant'
 
 export type Mode = 'sailing' | 'docked' | 'landed'
+export type ShipVariant = 'sloop' | 'ark'
 
 function loadVisited(): string[] {
   try {
@@ -16,6 +19,12 @@ function loadVisited(): string[] {
   } catch {
     return []
   }
+}
+
+function loadShipVariant(): ShipVariant {
+  return localStorage.getItem(LS_ARK_UNLOCKED) === '1' && localStorage.getItem(LS_SHIP_VARIANT) === 'ark'
+    ? 'ark'
+    : 'sloop'
 }
 
 export const store = reactive({
@@ -31,6 +40,8 @@ export const store = reactive({
   targetId: null as string | null,
   /** 等待播放生长动画的岛（播完前对外仍视为迷雾） */
   pendingGrow: new Set<string>(),
+  arkUnlocked: localStorage.getItem(LS_ARK_UNLOCKED) === '1',
+  shipVariant: loadShipVariant(),
   toast: '',
   toastKey: 0,
   debug: false,
@@ -66,6 +77,19 @@ export function markVisited(id: string): void {
 export function setTheme(t: 'day' | 'night'): void {
   store.theme = t
   localStorage.setItem(LS_THEME, t)
+}
+
+export function unlockArk(): boolean {
+  if (store.arkUnlocked) return false
+  store.arkUnlocked = true
+  localStorage.setItem(LS_ARK_UNLOCKED, '1')
+  return true
+}
+
+export function setShipVariant(variant: ShipVariant): void {
+  if (variant === 'ark' && !store.arkUnlocked) return
+  store.shipVariant = variant
+  localStorage.setItem(LS_SHIP_VARIANT, variant)
 }
 
 export function showToast(msg: string): void {

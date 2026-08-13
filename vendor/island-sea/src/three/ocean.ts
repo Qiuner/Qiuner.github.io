@@ -1,3 +1,5 @@
+// 海岛海面负责全局波浪、昼夜色板与下沉入口挖孔。
+// 各漩涡自身的几何、动画和交互仍由对应场景资产拥有。
 import * as THREE from 'three'
 
 // 浅滩/拍岸浪只对离船最近的 N 座“已浮现”的岛在片元里计算距离场：
@@ -71,9 +73,10 @@ export function createOcean(): THREE.Mesh {
         uSeaShallow: { value: new THREE.Color('#8ff0dc') }, // 岛周浅滩
         uSunDir: { value: new THREE.Vector3(0.45, 0.72, -0.52).normalize() },
         uSunColor: { value: new THREE.Color('#fff2cd') },
-        // [x, z, 挖空半径]；两个入口各自保留孔位，避免不透明海面盖住下沉漏斗。
+        // [x, z, 挖空半径]；每个下沉入口各自保留孔位，避免不透明海面盖住漏斗。
         uMaelstrom: { value: new THREE.Vector3(0, 0, 0) },
         uPortalWhirlpool: { value: new THREE.Vector3(0, 0, 0) },
+        uArcaneWhirlpool: { value: new THREE.Vector3(0, 0, 0) },
         // [x, z, 泡沫半径]；只装离船最近的 OCEAN_NEAR 座（world 每帧筛选写入），半径 0 = 空槽/迷雾岛
         uIslands: { value: Array.from({ length: OCEAN_NEAR }, () => new THREE.Vector3(0, 0, 0)) },
       },
@@ -109,6 +112,7 @@ export function createOcean(): THREE.Mesh {
       uniform vec3 uSunColor;
       uniform vec3 uMaelstrom;
       uniform vec3 uPortalWhirlpool;
+      uniform vec3 uArcaneWhirlpool;
       uniform vec3 uIslands[${OCEAN_NEAR}];
       varying vec3 vWorldPos;
       varying vec3 vNormal;
@@ -117,6 +121,7 @@ export function createOcean(): THREE.Mesh {
         vec2 p = vWorldPos.xz;
         if (uMaelstrom.z > .5 && distance(p, uMaelstrom.xy) < uMaelstrom.z) discard;
         if (uPortalWhirlpool.z > .5 && distance(p, uPortalWhirlpool.xy) < uPortalWhirlpool.z) discard;
+        if (uArcaneWhirlpool.z > .5 && distance(p, uArcaneWhirlpool.xy) < uArcaneWhirlpool.z) discard;
         const vec3 FOAM = vec3(0.97, 0.995, 1.0);
 
         // ---- 基色：远深近亮 + 大尺度斑块 ----

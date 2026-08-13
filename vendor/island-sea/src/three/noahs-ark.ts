@@ -127,22 +127,14 @@ function createRoof(width: number, length: number, baseY: number, pitch: number,
   return roof
 }
 
-function deterministic(index: number, salt: number): number {
-  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453
-  return value - Math.floor(value)
-}
-
 export class NoahsArk {
   readonly group = new THREE.Group()
   private readonly vessel = new THREE.Group()
-  private readonly water = new THREE.Group()
-  private readonly waves: AnimatedMesh[] = []
   private readonly lanterns: AnimatedMesh[] = []
 
   constructor() {
     this.group.name = 'NoahsArk'
     this.vessel.name = 'NoahsArkVessel'
-    this.water.name = 'NoahsArkFloodWater'
 
     const cedar = new THREE.MeshLambertMaterial({ color: '#a66b38', flatShading: true })
     const cedarLight = new THREE.MeshLambertMaterial({ color: '#cf9450', flatShading: true })
@@ -298,50 +290,8 @@ export class NoahsArk {
       this.vessel.add(lantern)
     }
 
-    const flood = new THREE.Mesh(
-      new THREE.CircleGeometry(9.1, 64),
-      new THREE.MeshBasicMaterial({ color: '#276f80', transparent: true, opacity: .76, side: THREE.DoubleSide, depthWrite: false }),
-    )
-    flood.rotation.x = -Math.PI / 2
-    flood.scale.x = .57
-    flood.position.y = .52
-    this.water.add(flood)
-
-    const foamMaterial = new THREE.MeshBasicMaterial({ color: '#bce0d7', transparent: true, opacity: .48, depthWrite: false })
-    for (let waveIndex = 0; waveIndex < 7; waveIndex++) {
-      const side = waveIndex % 2 === 0 ? -1 : 1
-      const baseX = side * (2.7 + waveIndex % 3 * .28)
-      const points: THREE.Vector3[] = []
-      for (let pointIndex = 0; pointIndex < 12; pointIndex++) {
-        const t = pointIndex / 11
-        points.push(new THREE.Vector3(
-          baseX + Math.sin(t * Math.PI * 3 + waveIndex) * .16,
-          .59 + Math.sin(t * Math.PI * 4 + waveIndex) * .035,
-          THREE.MathUtils.lerp(-6.7, 6.7, t),
-        ))
-      }
-      const wave = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 28, .045 + waveIndex % 2 * .018, 5, false),
-        foamMaterial.clone(),
-      )
-      this.waves.push({ mesh: wave, phase: waveIndex * .72 })
-      this.water.add(wave)
-    }
-
-    for (let debrisIndex = 0; debrisIndex < 12; debrisIndex++) {
-      const angle = deterministic(debrisIndex, 1) * Math.PI * 2
-      const radius = 6.2 + deterministic(debrisIndex, 2) * 1.9
-      const debris = new THREE.Mesh(
-        new THREE.BoxGeometry(.22 + deterministic(debrisIndex, 3) * .35, .08, .06),
-        debrisIndex % 3 === 0 ? rope : cedarDark,
-      )
-      debris.position.set(Math.cos(angle) * radius * .58, .61, Math.sin(angle) * radius)
-      debris.rotation.y = angle + deterministic(debrisIndex, 4)
-      this.water.add(debris)
-    }
-
     this.vessel.position.y = .18
-    this.group.add(this.water, this.vessel)
+    this.group.add(this.vessel)
     this.group.traverse((object) => {
       const mesh = object as THREE.Mesh
       if (mesh.isMesh && mesh.material instanceof THREE.MeshLambertMaterial) {
@@ -355,11 +305,6 @@ export class NoahsArk {
     this.vessel.position.y = .18 + Math.sin(time * .62) * .075
     this.vessel.rotation.z = Math.sin(time * .43) * .012
     this.vessel.rotation.x = Math.sin(time * .31 + .8) * .008
-    this.water.rotation.y = Math.sin(time * .11) * .025
-    this.waves.forEach(({ mesh, phase }, index) => {
-      mesh.position.x = Math.sin(time * .72 + phase) * .08
-      ;(mesh.material as THREE.MeshBasicMaterial).opacity = .34 + Math.sin(time * 1.1 + phase) * .13 + index % 2 * .04
-    })
     this.lanterns.forEach(({ mesh, phase }) => {
       const pulse = 1 + Math.sin(time * 3.4 + phase) * .15
       mesh.scale.setScalar(pulse)

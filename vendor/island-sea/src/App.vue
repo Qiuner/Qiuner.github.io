@@ -17,6 +17,8 @@ import MobileControls from './components/MobileControls.vue'
 import Minimap from './components/Minimap.vue'
 import IslandList from './components/IslandList.vue'
 import IslandPanel from './components/IslandPanel.vue'
+import LandmarkPanel from './components/LandmarkPanel.vue'
+import { BABEL_TOWER_LANDMARK } from './data/landmarks'
 import { islandById, setIslands, store } from './store'
 
 const glCanvas = ref<HTMLCanvasElement | null>(null)
@@ -104,7 +106,8 @@ onBeforeUnmount(() => {
         <small>WORLD GATE</small>
         <strong>返回 Cosmic</strong>
       </button>
-      <IslandPanel v-if="store.mode === 'landed'" />
+      <IslandPanel v-if="store.mode === 'landed' && store.dockedId !== BABEL_TOWER_LANDMARK.id" />
+      <LandmarkPanel v-if="store.mode === 'landed' && store.dockedId === BABEL_TOWER_LANDMARK.id" />
       <div v-if="empty" class="empty-world">海面正在等待第一座岛</div>
     </template>
   </div>

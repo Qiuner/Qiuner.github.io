@@ -1,10 +1,11 @@
+<!-- 海岛小地图：用 2D canvas 显示作品岛、特殊地标和玩家船位。 -->
+<!-- 它只读取 World 快照与静态地标配置，不参与 3D 场景生命周期。 -->
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { getWorld } from '../three/world'
 import { store } from '../store'
 import { WORLD_RADIUS } from '../data/islands'
-
-// 小地图：独立 2D canvas，每帧直接读 world（不走 Vue 响应式，避免每帧重渲染）
+import { BABEL_TOWER_LANDMARK } from '../data/landmarks'
 
 const cv = ref<HTMLCanvasElement | null>(null)
 const SIZE = 230
@@ -16,6 +17,35 @@ const THEME_DOT: Record<string, string> = {
   forest: '#5db874',
   volcano: '#ef7a4a',
   snow: '#cfeaff',
+}
+
+function drawBabelTowerMarker(ctx: CanvasRenderingContext2D, x: number, y: number, now: number, night: boolean): void {
+  const pulse = 0.65 + 0.35 * Math.sin(now * 2.2)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.shadowColor = night ? 'rgba(255,220,150,0.9)' : 'rgba(255,238,180,0.9)'
+  ctx.shadowBlur = 9 + pulse * 5
+  ctx.fillStyle = `rgba(244, 197, 97, ${0.34 + pulse * 0.18})`
+  ctx.beginPath()
+  ctx.arc(0, 0, 11 + pulse * 2.5, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.fillStyle = '#322417'
+  ctx.strokeStyle = '#fff1bd'
+  ctx.lineWidth = 1.4
+  for (let level = 0; level < 4; level++) {
+    const width = 13 - level * 2.4
+    const yy = 5 - level * 4
+    ctx.beginPath()
+    ctx.roundRect(-width * .5, yy - 3, width, 3.4, 1.2)
+    ctx.fill()
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#ffcf6e'
+  ctx.beginPath()
+  ctx.arc(0, -11, 2.3 + pulse, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
 }
 
 function draw() {
@@ -125,6 +155,9 @@ function draw() {
     }
   }
 
+  const [babelX, babelZ] = BABEL_TOWER_LANDMARK.position
+  drawBabelTowerMarker(ctx, c + babelX * SCALE, c + babelZ * SCALE, now, night)
+
   // 船：小帆船 glyph + 朝向 + 暖光
   const s = world.ship
   const sx = c + s.pos.x * SCALE
@@ -188,6 +221,11 @@ function onClick(e: MouseEvent) {
       bestD = d
       best = isl.id
     }
+  }
+  const [babelX, babelZ] = BABEL_TOWER_LANDMARK.position
+  const landmarkD = Math.hypot(mx - (c + babelX * SCALE), my - (c + babelZ * SCALE))
+  if (landmarkD < bestD) {
+    best = BABEL_TOWER_LANDMARK.id
   }
   if (best) world.fastTravelTo(best) // 点小地图上的岛 → 快速跳转过去
 }

@@ -10,6 +10,7 @@ interface CameraUpdateContext {
   snapMode: boolean
   ship: { pos: THREE.Vector3; forward: THREE.Vector3 }
   getDockedIslandObject: () => IslandObject | undefined
+  getDockedLandmarkFocus?: () => { position: THREE.Vector3; radius: number; topY: number } | undefined
 }
 
 export class WorldCameraRig {
@@ -49,6 +50,12 @@ export class WorldCameraRig {
         const c = obj.group.position
         look.set(c.x, c.y + obj.topY * 0.34 + 2, c.z)
         zoom = THREE.MathUtils.clamp((FRUSTUM * 0.62) / (obj.radius + 6), 1.5, 4.5)
+      } else {
+        const landmark = ctx.getDockedLandmarkFocus?.()
+        if (landmark) {
+          look.set(landmark.position.x, landmark.position.y + landmark.topY * 0.34 + 2, landmark.position.z)
+          zoom = THREE.MathUtils.clamp((FRUSTUM * 0.62) / (landmark.radius + 6), 1.5, 4.5)
+        }
       }
     } else {
       const fwd = ctx.ship.forward

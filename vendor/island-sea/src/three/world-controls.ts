@@ -1,5 +1,8 @@
+// 海岛世界输入控制：把键鼠/触控转换为航行、登岛和传送入口意图。
+// 它只做命中解析和意图分发，不直接修改 Three.js 世界状态。
 import * as THREE from 'three'
 import { store } from '../store'
+import type { KnownWorldId } from '../../../../src/worlds/worlds.config'
 
 interface WorldControlsDeps {
   canvas: HTMLCanvasElement
@@ -9,11 +12,12 @@ interface WorldControlsDeps {
   leave: () => void
   fastTravelTo: (id: string) => void
   findDockedChestHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
-  findJianghuPortalHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
+  findWhirlpoolPortalHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
+  findLandmarkHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   findIslandHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   resolveIslandId: (object: THREE.Object3D | null) => string | undefined
   openProject: (projectId: string) => void
-  requestJianghuPortal: () => void
+  requestWorldPortal: (worldId: KnownWorldId) => void
 }
 
 export class WorldControls {
@@ -24,11 +28,12 @@ export class WorldControls {
   private readonly leave: () => void
   private readonly fastTravelTo: (id: string) => void
   private readonly findDockedChestHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
-  private readonly findJianghuPortalHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
+  private readonly findWhirlpoolPortalHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
+  private readonly findLandmarkHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   private readonly findIslandHit: (raycaster: THREE.Raycaster) => THREE.Intersection<THREE.Object3D> | undefined
   private readonly resolveIslandId: (object: THREE.Object3D | null) => string | undefined
   private readonly openProject: (projectId: string) => void
-  private readonly requestJianghuPortal: () => void
+  private readonly requestWorldPortal: (worldId: KnownWorldId) => void
   private readonly keys = new Set<string>()
   private readonly raycaster = new THREE.Raycaster()
   private readonly pointerNdc = new THREE.Vector2()
@@ -44,11 +49,12 @@ export class WorldControls {
     this.leave = deps.leave
     this.fastTravelTo = deps.fastTravelTo
     this.findDockedChestHit = deps.findDockedChestHit
-    this.findJianghuPortalHit = deps.findJianghuPortalHit
+    this.findWhirlpoolPortalHit = deps.findWhirlpoolPortalHit
+    this.findLandmarkHit = deps.findLandmarkHit
     this.findIslandHit = deps.findIslandHit
     this.resolveIslandId = deps.resolveIslandId
     this.openProject = deps.openProject
-    this.requestJianghuPortal = deps.requestJianghuPortal
+    this.requestWorldPortal = deps.requestWorldPortal
   }
 
   attach(): void {
@@ -136,9 +142,16 @@ export class WorldControls {
       if (projectId) this.openProject(projectId)
       return
     }
-    const portalHit = this.findJianghuPortalHit(this.raycaster)
+    const portalHit = this.findWhirlpoolPortalHit(this.raycaster)
     if (portalHit) {
-      this.requestJianghuPortal()
+      const targetWorldId = this.resolvePortalTargetWorldId(portalHit.object)
+      if (targetWorldId) this.requestWorldPortal(targetWorldId)
+      return
+    }
+    const landmarkHit = this.findLandmarkHit(this.raycaster)
+    if (landmarkHit) {
+      const landmarkId = this.resolveLandmarkId(landmarkHit.object)
+      if (landmarkId) this.fastTravelTo(landmarkId)
       return
     }
     const hit = this.findIslandHit(this.raycaster)
@@ -149,5 +162,23 @@ export class WorldControls {
     if (!islandId) return
     if (store.mode === 'docked' && store.dockedId === islandId) this.land()
     else this.fastTravelTo(islandId)
+  }
+
+  private resolveLandmarkId(object: THREE.Object3D | null): string | undefined {
+    while (object) {
+      const landmarkId = object.userData.landmarkId as string | undefined
+      if (landmarkId) return landmarkId
+      object = object.parent
+    }
+    return undefined
+  }
+
+  private resolvePortalTargetWorldId(object: THREE.Object3D | null): KnownWorldId | undefined {
+    while (object) {
+      const targetWorldId = object.userData.targetWorldId as KnownWorldId | undefined
+      if (targetWorldId) return targetWorldId
+      object = object.parent
+    }
+    return undefined
   }
 }

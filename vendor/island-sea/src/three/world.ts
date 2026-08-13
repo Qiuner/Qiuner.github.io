@@ -2,14 +2,16 @@
 // 跨 World 的提交仍交给 Host Runtime，本文件只在演出完成后发送导航意图。
 import * as THREE from 'three'
 import { WORLD_RADIUS, SPAWN, type IslandDef } from '../data/islands'
-import { store, statusOf, islandById, showToast, detectGrowth } from '../store'
+import { BABEL_TOWER_LANDMARK } from '../data/landmarks'
+import { store, statusOf, islandById, showToast, detectGrowth, unlockArk } from '../store'
 import { createSky } from './sky'
 import { createOcean, OCEAN_NEAR } from './ocean'
 import { IslandObject } from './island'
 import type { IslandStatus } from './island-types'
 import { Ship } from './ship'
 import { NIGHT } from './themes'
-import { ringTexture } from './sprites'
+import type { ThemeVals } from './themes'
+import { glowTexture, labelTexture, ringTexture } from './sprites'
 import { mulberry32 } from './rng'
 import { createFireflies, createPlankton, createJellies } from './nightmagic'
 import { createSplash } from './shipfx'
@@ -24,7 +26,10 @@ import { updateSailing } from './world-sailing'
 import { WorldCameraRig } from './world-camera'
 import { requestReturnToHost, requestWorldPreload } from '../host-bridge'
 import { ArchipelagoMaelstrom } from './archipelago-maelstrom'
+import { ArchipelagoMaelstromV2 } from './archipelago-maelstrom-v2'
+import { BabelTower } from './babel-tower'
 import { CharybdisWhirlpool } from './charybdis-whirlpool'
+import { NoahsArk } from './noahs-ark'
 import { getWorldUrlParam, WORLD_NAMING, WORLD_QUERY_PARAM, type KnownWorldId } from '../../../../src/worlds/worlds.config'
 
 // 渲染路线（Bruno Simon / Madbox 式）：直渲无后期、Lambert 扁平材质、MSAA 抗锯齿——
@@ -36,6 +41,22 @@ const CHARYBDIS_SCALE = 3.2
 const CHARYBDIS_WATERLINE_LOCAL_Y = 0.32
 const CHARYBDIS_OCEAN_CUT_LOCAL_RADIUS = 6.55
 const PORTAL_WATERLINE_WORLD_Y = 0.12
+const ARCANE_WHIRLPOOL_POSITION: [number, number] = [146, -188]
+// 奥术入口与江湖巨口保持近似外径；海面开孔和交互半径都从该缩放同步推导。
+const ARCANE_WHIRLPOOL_SCALE = 3.6
+const ARCANE_WHIRLPOOL_CUT_LOCAL_RADIUS = 6.55
+const BABEL_TOWER_FOAM_RADIUS = 21
+const WORLD_LABEL_HEIGHT = 5.5
+const WORLD_LABEL_TOP_GAP = 9.5
+function createDestinationLabel(targetWorldId: KnownWorldId, worldY: number, parentScale = 1): THREE.Sprite {
+  const { tex, aspect } = labelTexture(`通向${WORLD_NAMING[targetWorldId].chineseTitle}`)
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }))
+  label.position.y = worldY / parentScale
+  label.scale.set(WORLD_LABEL_HEIGHT * aspect / parentScale, WORLD_LABEL_HEIGHT / parentScale, 1)
+  label.userData.aspect = aspect
+  label.userData.worldY = worldY
+  return label
+}
 
 class RingFX {
   private items: { mesh: THREE.Mesh; t0: number }[] = []
@@ -103,8 +124,9 @@ export class World {
   private splash = createSplash()
   private stars!: THREE.Points
   private rings!: RingFX
-  private jianghuPortals = new JianghuPortalLayer()
+  private whirlpoolPortals = new WhirlpoolPortalLayer()
   private maelstrom = new ArchipelagoMaelstrom()
+  private babelReward = new BabelArkReward()
   private tod!: TimeOfDay // 全天时段系统（相位/主题/夜色/调色/缓动过渡/URL钩子）
   simTime = 0
   paused = false
@@ -119,7 +141,7 @@ export class World {
   private snapMode = false // ?snap：相机不做平滑过渡（机器截图定帧用）
   private bootDone = false
   private disposed = false
-  private jianghuPortalRequested = false
+  private worldPortalRequested = false
   private frameHandle: number | null = null
   private lastClock = performance.now()
   private controls!: WorldControls
@@ -173,11 +195,14 @@ export class World {
     this.postfx = new PostFX(this.renderer, this.scene, this.camera)
     this.cameraRig = new WorldCameraRig(this.camera)
 
-    this.scene.add(this.sky, this.ocean, this.ship.group, this.ship.wake, this.jianghuPortals.group, this.sun, this.fill, this.hemi)
+    this.scene.add(this.sky, this.ocean, this.ship.group, this.ship.wake, this.whirlpoolPortals.group, this.babelReward.group, this.sun, this.fill, this.hemi)
     // 大漩涡只拥有岛内捕获演出；跨 World 预加载和提交仍由 Host Portal 负责。
     this.maelstrom.group.name = 'ArchipelagoMaelstrom'
     this.maelstrom.group.position.set(-270, .9, 220)
     this.maelstrom.group.scale.setScalar(3.6)
+    const maelstromBounds = new THREE.Box3().setFromObject(this.maelstrom.group)
+    const maelstromLabelY = maelstromBounds.max.y - this.maelstrom.group.position.y + WORLD_LABEL_TOP_GAP
+    this.maelstrom.group.add(createDestinationLabel(WORLD_NAMING.jianghu.id, maelstromLabelY, 3.6))
     // 全局海面本身不透明；孔位收在各自水坡内侧，既露出深井又不在波浪边缘留下裂缝。
     const oceanUniforms = (this.ocean.material as THREE.ShaderMaterial).uniforms
     oceanUniforms.uMaelstrom.value.set(
@@ -190,10 +215,16 @@ export class World {
       CHARYBDIS_POSITION[1],
       CHARYBDIS_OCEAN_CUT_LOCAL_RADIUS * CHARYBDIS_SCALE,
     )
+    oceanUniforms.uArcaneWhirlpool.value.set(
+      ARCANE_WHIRLPOOL_POSITION[0],
+      ARCANE_WHIRLPOOL_POSITION[1],
+      ARCANE_WHIRLPOOL_CUT_LOCAL_RADIUS * ARCANE_WHIRLPOOL_SCALE,
+    )
     this.scene.add(this.maelstrom.group)
     this.scene.add(this.fireflies.points, this.plankton.points, this.jellies.group) // 夜晚魔法
     this.scene.add(this.splash.points) // 船头溅水
     this.ship.group.scale.setScalar(SHIP_SCALE)
+    this.ship.setVariant(store.shipVariant)
     this.sun.position.copy(NIGHT.sunDir).multiplyScalar(500)
 
     for (const def of this.islandDefs) {
@@ -315,23 +346,31 @@ export class World {
         const obj = this.islands.get(store.dockedId)
         return obj ? raycaster.intersectObjects(obj.chests, false)[0] : undefined
       },
-      findJianghuPortalHit: (raycaster) => this.jianghuPortals.intersect(raycaster),
+      findWhirlpoolPortalHit: (raycaster) => this.whirlpoolPortals.intersect(raycaster),
+      findLandmarkHit: (raycaster) => this.babelReward.intersect(raycaster),
       findIslandHit: (raycaster) => raycaster.intersectObjects([...this.islands.values()].map(o => o.group), true)[0],
       resolveIslandId: (object) => object?.userData.islandId as string | undefined,
       openProject: (projectId) => {
         if (store.dockedId) this.onOpenProject?.(store.dockedId, projectId)
       },
-      requestJianghuPortal: () => this.requestWorldPortal(WORLD_NAMING.jianghu.id),
+      requestWorldPortal: (worldId) => this.requestWorldPortal(worldId),
     })
     this.navigation = new WorldNavigation({
       getSimTime: () => this.simTime,
       clearControls: () => this.controls.clearMovement(),
       getShipState: () => this.ship,
       getIslandObject: (id) => this.islands.get(id),
+      getLandmark: (id) => (id === BABEL_TOWER_LANDMARK.id ? BABEL_TOWER_LANDMARK : undefined),
       spawnUnlockRing: (x, z, sim, color) => this.rings.spawn(x, z, sim, color),
       setLandAnchor: (sim, baseAngle) => {
         this.landStart = sim
         this.landBaseAngle = baseAngle
+      },
+      enterLandmark: (id) => {
+        if (id === BABEL_TOWER_LANDMARK.id) this.babelReward.enter()
+      },
+      leaveLandmark: (id) => {
+        if (id === BABEL_TOWER_LANDMARK.id) this.babelReward.leave()
       },
     })
 
@@ -382,9 +421,9 @@ export class World {
       return
     }
     // Portal 失败后 Host 会恢复来源 World；船必须回到捕获前位置，才能再次尝试。
-    if (this.jianghuPortalRequested) {
-      this.jianghuPortalRequested = false
-      this.jianghuPortals.resetCapture(this.ship)
+    if (this.worldPortalRequested) {
+      this.worldPortalRequested = false
+      this.whirlpoolPortals.resetCapture(this.ship)
       this.maelstrom.resetCapture(this.ship)
     }
     this.lastClock = performance.now()
@@ -393,6 +432,10 @@ export class World {
 
   setTouchMovement(throttle: number, steer: number, sprint = false): void {
     this.controls.setTouchMovement(throttle, steer, sprint)
+  }
+
+  setShipVariant(): void {
+    this.ship.setVariant(store.shipVariant)
   }
 
   /** Hud 点击：平滑过渡到下一个时段（委托给 TimeOfDay） */
@@ -406,8 +449,8 @@ export class World {
   }
 
   private requestWorldPortal(targetWorldId: KnownWorldId): void {
-    if (this.jianghuPortalRequested) return
-    this.jianghuPortalRequested = true
+    if (this.worldPortalRequested) return
+    this.worldPortalRequested = true
     this.controls.clearMovement()
     this.ship.speed = 0
     showToast(`传送门正在打开：前往${WORLD_NAMING[targetWorldId].chineseTitle}。`)
@@ -526,7 +569,7 @@ export class World {
     })
     const portalApproach = this.maelstrom.isCapturing
       ? { speedCap: Infinity, nearId: null, enterId: null, targetWorldId: null, captureActive: false, startedCapture: false }
-      : this.jianghuPortals.approach(this.ship, sim, dt)
+      : this.whirlpoolPortals.approach(this.ship, sim, dt)
     if (portalApproach.startedCapture) {
       this.controls.clearMovement()
       if (portalApproach.targetWorldId) requestWorldPreload(portalApproach.targetWorldId)
@@ -564,10 +607,14 @@ export class World {
     // ---- 宝箱指引 ----
     this.navigation.pickAutoTarget(this.islandDefs, this.ship.pos)
     const targetDef = store.targetId ? islandById(store.targetId) : undefined
+    const targetLandmark = store.targetId === BABEL_TOWER_LANDMARK.id ? BABEL_TOWER_LANDMARK : null
+    const targetPosition = targetDef
+      ? new THREE.Vector3(targetDef.position[0], 0, targetDef.position[1])
+      : targetLandmark
+        ? new THREE.Vector3(targetLandmark.position[0], 0, targetLandmark.position[1])
+        : null
     this.ship.pointArrowAt(
-      targetDef && store.mode === 'sailing' && !captureActive
-        ? new THREE.Vector3(targetDef.position[0], 0, targetDef.position[1])
-        : null,
+      store.mode === 'sailing' && !captureActive ? targetPosition : null,
       sim,
       dt,
     )
@@ -612,13 +659,17 @@ export class World {
         obj.update(sim, dt, st, suppress, this.tod.nightK)
       }
     }
+    const [babelX, babelZ] = BABEL_TOWER_LANDMARK.position
+    const babelD = Math.hypot(this.ship.pos.x - babelX, this.ship.pos.z - babelZ)
+    this.navigation.releaseSuppressedLandmark(BABEL_TOWER_LANDMARK.id, babelD)
+    this.navigation.tryDockLandmark(BABEL_TOWER_LANDMARK.id, babelD, sim)
     for (const cl of this.clouds) {
       const dr = cl.userData.drift
       dr.a += dr.speed * dt
       cl.position.set(Math.cos(dr.a) * dr.r, dr.y, Math.sin(dr.a) * dr.r)
     }
     this.creatures.update(sim, dt, this.ship.pos.x, this.ship.pos.z)
-    this.jianghuPortals.update(sim, dt, portalApproach.nearId, this.ship)
+    this.whirlpoolPortals.update(sim, dt, portalApproach.nearId, this.ship, this.tod.theme, this.tod.nightK)
     this.rings.update(sim)
     // 夜晚魔法：萤火虫 / 船尾荧光拖尾 / 发光水母（都随 nightK 渐显）
     {
@@ -631,6 +682,7 @@ export class World {
       const fwd = this.ship.forward
       this.splash.update(dt, dpr, this.ship.pos.x + fwd.x * 5, this.ship.pos.z + fwd.z * 5, fwd.x, fwd.z, this.ship.speed)
     }
+    this.babelReward.update(sim, dt)
     const oceanU = (this.ocean.material as THREE.ShaderMaterial).uniforms
     oceanU.uTime.value = sim
     // 贴岸泡沫/浅滩：只把离船最近的 OCEAN_NEAR 座“已浮现”的岛喂给水面
@@ -653,6 +705,17 @@ export class World {
         islandVecs[worst].set(def.position[0], def.position[1], r)
       }
     }
+    {
+      const [x, z] = BABEL_TOWER_LANDMARK.position
+      const dx = x - sx, dz = z - sz
+      const d = dx * dx + dz * dz
+      let worst = 0
+      for (let k = 1; k < OCEAN_NEAR; k++) if (oceanD[k] > oceanD[worst]) worst = k
+      if (d < oceanD[worst]) {
+        oceanD[worst] = d
+        islandVecs[worst].set(x, z, BABEL_TOWER_FOAM_RADIUS)
+      }
+    }
     this.ocean.position.set(this.ship.pos.x, 0, this.ship.pos.z) // 海盘几何跟着船，始终铺满视野
 
     const focusK = this.cameraRig.update({
@@ -660,6 +723,7 @@ export class World {
       snapMode: this.snapMode,
       ship: this.ship,
       getDockedIslandObject: () => (store.dockedId ? this.islands.get(store.dockedId) : undefined),
+      getDockedLandmarkFocus: () => (store.dockedId === BABEL_TOWER_LANDMARK.id ? this.babelReward.focus() : undefined),
     })
     if (maelstromApproach.captureActive) {
       this.cameraRig.applyShake(sim, .08 + maelstromApproach.pullK * .92)
@@ -693,28 +757,128 @@ export class World {
     }
     window.removeEventListener('resize', this.updateSizes)
     this.controls.detach()
-    this.jianghuPortals.dispose()
+    this.whirlpoolPortals.dispose()
     this.maelstrom.dispose()
+    this.babelReward.dispose()
     this.renderer.dispose()
   }
 }
 
-interface JianghuPortal {
-  group: THREE.Group
-  update(time: number): void
+class BabelArkReward {
+  readonly group = new THREE.Group()
+  private readonly tower = new BabelTower()
+  private readonly arkPrize = new NoahsArk()
+  private readonly glow: THREE.Sprite
+  private readonly ring: THREE.Mesh
+  private unlockShown = false
+
+  constructor() {
+    this.group.name = 'BabelArkReward'
+    const [x, z] = BABEL_TOWER_LANDMARK.position
+    this.group.position.set(x, 0.36, z)
+    this.group.scale.setScalar(BABEL_TOWER_LANDMARK.scale)
+
+    this.tower.group.name = 'BabelTowerLandmark'
+    this.tower.group.rotation.y = -.42
+    this.group.add(this.tower.group)
+
+    // 奖励物挂在塔顶，不写进 BabelTower 资产本身，避免资产墙里的独立模型携带游戏状态。
+    this.arkPrize.group.name = 'BabelArkPrize'
+    this.arkPrize.group.scale.set(.13, .13, .13)
+    this.arkPrize.group.position.set(0, 22.8, 0)
+    this.arkPrize.group.rotation.y = Math.PI * .72
+    this.group.add(this.arkPrize.group)
+
+    this.glow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture('#ffd98a'),
+      color: '#ffcf6e',
+      transparent: true,
+      opacity: .58,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }))
+    this.glow.position.set(0, 22.8, 0)
+    this.glow.scale.setScalar(6.4)
+    this.group.add(this.glow)
+
+    this.ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.8, .08, 5, 42),
+      new THREE.MeshBasicMaterial({ color: '#ffcf6e', transparent: true, opacity: .72, blending: THREE.AdditiveBlending, depthWrite: false }),
+    )
+    this.ring.rotation.x = Math.PI / 2
+    this.ring.position.y = 22.1
+    this.group.add(this.ring)
+    this.group.traverse(object => {
+      object.userData.landmarkId = BABEL_TOWER_LANDMARK.id
+    })
+  }
+
+  update(time: number, dt: number): void {
+    this.tower.update(time)
+    this.arkPrize.update(time)
+    this.arkPrize.group.rotation.y += dt * .42
+    this.arkPrize.group.position.y = 22.8 + Math.sin(time * 1.4) * .28
+    this.glow.position.y = this.arkPrize.group.position.y
+    this.glow.scale.setScalar(6.4 + Math.sin(time * 2.7) * .75)
+    ;(this.glow.material as THREE.SpriteMaterial).opacity = store.arkUnlocked ? .18 : .58 + Math.sin(time * 3.2) * .1
+    this.ring.rotation.z = time * .42
+    ;(this.ring.material as THREE.MeshBasicMaterial).opacity = store.arkUnlocked ? .2 : .72
+  }
+
+  enter(): void {
+    if (unlockArk()) {
+      this.unlockShown = true
+      showToast('你在巴别塔顶发现了诺亚方舟。现在可以把小船切换为方舟外观。')
+      this.ring.scale.setScalar(1.18)
+      this.glow.scale.setScalar(8.4)
+      return
+    }
+    if (!this.unlockShown) {
+      this.unlockShown = true
+      showToast('你在巴别塔顶发现了诺亚方舟。现在可以把小船切换为方舟外观。')
+    }
+  }
+
+  leave(): void {
+    this.ring.scale.setScalar(1)
+  }
+
+  focus(): { position: THREE.Vector3; radius: number; topY: number } {
+    return {
+      position: this.group.position,
+      radius: BABEL_TOWER_LANDMARK.radius,
+      topY: 22.8 * BABEL_TOWER_LANDMARK.scale,
+    }
+  }
+
+  intersect(raycaster: THREE.Raycaster): THREE.Intersection<THREE.Object3D> | undefined {
+    return raycaster.intersectObject(this.group, true)[0]
+  }
+
+  dispose(): void {
+    // 资产对象由 World 生命周期整体释放；这里保留空方法以匹配其他场景层的所有权边界。
+  }
 }
 
-interface JianghuPortalEntry {
+interface WhirlpoolPortal {
+  group: THREE.Group
+  update(time: number, theme: ThemeVals, nightK: number): void
+}
+
+interface WhirlpoolPortalEntry {
   id: string
-  portal: JianghuPortal
+  portal: WhirlpoolPortal
   targetWorldId: KnownWorldId
   radius: number
   baseScale: number
   activationK: number
+  label: THREE.Sprite
+  labelAspect: number
+  labelWorldY: number
 }
 
-interface JianghuPortalCapture {
-  entry: JianghuPortalEntry
+interface WhirlpoolPortalCapture {
+  entry: WhirlpoolPortalEntry
   startedAt: number
   startSpeed: number
   startPosition: THREE.Vector3
@@ -722,7 +886,7 @@ interface JianghuPortalCapture {
   pullSpeed: number
 }
 
-interface JianghuPortalApproach {
+interface WhirlpoolPortalApproach {
   speedCap: number
   nearId: string | null
   enterId: string | null
@@ -731,19 +895,19 @@ interface JianghuPortalApproach {
   startedCapture: boolean
 }
 
-class JianghuPortalLayer {
+class WhirlpoolPortalLayer {
   readonly group = new THREE.Group()
-  private readonly portals: JianghuPortalEntry[] = []
-  private capture: JianghuPortalCapture | null = null
+  private readonly portals: WhirlpoolPortalEntry[] = []
+  private capture: WhirlpoolPortalCapture | null = null
 
   constructor() {
-    this.group.name = 'JianghuWhirlpoolLayer'
-    this.addCharybdisWhirlpools()
+    this.group.name = 'WhirlpoolPortalLayer'
+    this.addWhirlpoolPortals()
   }
 
-  update(time: number, dt: number, nearId: string | null, ship: Ship): void {
+  update(time: number, dt: number, nearId: string | null, ship: Ship, theme: ThemeVals, nightK: number): void {
     for (const entry of this.portals) {
-      entry.portal.update(time)
+      entry.portal.update(time, theme, nightK)
       const activeCapture = this.capture?.entry.id === entry.id ? this.capture : null
       const pullK = activeCapture
         ? smoothstep(0, 2.4, time - activeCapture.startedAt - 2)
@@ -751,7 +915,16 @@ class JianghuPortalLayer {
       const wantActive = entry.id === nearId || Boolean(activeCapture)
       entry.activationK += ((wantActive ? 1 : 0) - entry.activationK) * (1 - Math.exp(-5 * dt))
       const pulse = Math.sin(time * (1.35 + pullK * 4) + entry.radius * 0.03)
-      entry.portal.group.scale.setScalar(entry.baseScale * (1 + entry.activationK * 0.08 + pullK * 0.12 + pulse * entry.activationK * 0.015))
+      const portalScale = entry.baseScale * (1 + entry.activationK * 0.08 + pullK * 0.12 + pulse * entry.activationK * 0.015)
+      entry.portal.group.scale.setScalar(portalScale)
+      const labelK = 1 + entry.activationK * .08
+      // 标签保持稳定的世界尺寸，避免继承大型入口缩放后在窄屏越界。
+      entry.label.position.y = entry.labelWorldY / portalScale
+      entry.label.scale.set(
+        WORLD_LABEL_HEIGHT * entry.labelAspect * labelK / portalScale,
+        WORLD_LABEL_HEIGHT * labelK / portalScale,
+        1,
+      )
     }
 
     if (this.capture) {
@@ -767,11 +940,11 @@ class JianghuPortalLayer {
     return raycaster.intersectObject(this.group, true)[0]
   }
 
-  approach(ship: Ship, sim: number, dt: number): JianghuPortalApproach {
+  approach(ship: Ship, sim: number, dt: number): WhirlpoolPortalApproach {
     let speedCap = Infinity
     let nearId: string | null = null
     let nearD = Infinity
-    let captureCandidate: JianghuPortalEntry | null = null
+    let captureCandidate: WhirlpoolPortalEntry | null = null
     if (this.capture) return this.advanceCapture(ship, sim, dt, false)
     if (store.mode !== 'sailing') {
       return { speedCap, nearId, enterId: null, targetWorldId: null, captureActive: false, startedCapture: false }
@@ -833,7 +1006,7 @@ class JianghuPortalLayer {
     this.capture = null
   }
 
-  private advanceCapture(ship: Ship, sim: number, dt: number, startedCapture: boolean): JianghuPortalApproach {
+  private advanceCapture(ship: Ship, sim: number, dt: number, startedCapture: boolean): WhirlpoolPortalApproach {
     const capture = this.capture!
     const position = capture.entry.portal.group.position
     const dx = position.x - ship.pos.x
@@ -886,7 +1059,7 @@ class JianghuPortalLayer {
 
   private register(
     id: string,
-    portal: JianghuPortal,
+    portal: WhirlpoolPortal,
     targetWorldId: KnownWorldId,
     position: [number, number, number],
     scale: number,
@@ -896,19 +1069,34 @@ class JianghuPortalLayer {
     portal.group.position.set(...position)
     portal.group.scale.setScalar(scale)
     portal.group.rotation.y = rotationY
-    portal.group.userData.jianghuPortalId = id
+    portal.group.userData.whirlpoolPortalId = id
+    portal.group.userData.targetWorldId = targetWorldId
     portal.group.traverse(object => {
-      object.userData.jianghuPortalId = id
+      object.userData.whirlpoolPortalId = id
+      object.userData.targetWorldId = targetWorldId
     })
     const bounds = new THREE.Box3().setFromObject(portal.group)
     const size = bounds.getSize(new THREE.Vector3())
     const radius = Math.max(size.x, size.z) * 0.5
-    this.portals.push({ id, portal, targetWorldId, radius, baseScale: scale, activationK: 0 })
+    const labelY = bounds.max.y - portal.group.position.y + WORLD_LABEL_TOP_GAP
+    const label = createDestinationLabel(targetWorldId, labelY, scale)
+    portal.group.add(label)
+    this.portals.push({
+      id,
+      portal,
+      targetWorldId,
+      radius,
+      baseScale: scale,
+      activationK: 0,
+      label,
+      labelAspect: label.userData.aspect,
+      labelWorldY: label.userData.worldY,
+    })
     this.group.add(portal.group)
   }
 
-  private addCharybdisWhirlpools(): void {
-    // 唯一巨口入口保留西侧原航线位置，作为从海岛通向江湖的可见入口。
+  private addWhirlpoolPortals(): void {
+    // 漩涡入口分散在海岛外环：视觉资产在本层管理，目标世界从统一命名索引取。
     this.register(
       'charybdis-whirlpool-west',
       new CharybdisWhirlpool(),
@@ -917,12 +1105,21 @@ class JianghuPortalLayer {
       CHARYBDIS_SCALE,
       0.28,
     )
+    this.register(
+      'arcane-maelstrom-north',
+      new ArchipelagoMaelstromV2(),
+      WORLD_NAMING.cosmic.id,
+      [ARCANE_WHIRLPOOL_POSITION[0], 1.1, ARCANE_WHIRLPOOL_POSITION[1]],
+      ARCANE_WHIRLPOOL_SCALE,
+      -0.36,
+    )
   }
 
   private charybdisY(scale: number): number {
     // 以资产自己的水面锚点对齐世界海面，避免放大后巨口主体被海盘盖住。
     return PORTAL_WATERLINE_WORLD_Y - CHARYBDIS_WATERLINE_LOCAL_Y * scale
   }
+
 }
 
 let world: World | null = null

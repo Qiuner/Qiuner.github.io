@@ -1,3 +1,4 @@
+/* 海岛 Vue 外壳的全局界面样式：负责 HUD、面板和移动控制，不写 Three.js 场景造型。 */
 :root {
   --ink: #fdf3dd; /* 浮在场景上的文字（标题/提示）：浅色 + 阴影，压在亮海上也读得清 */
   --ink2: #4a3a2b; /* 奶油卡片上的深色文字 */
@@ -613,6 +614,136 @@ kbd {
   align-items: center;
   pointer-events: none;
 }
+
+.landmark-panel {
+  position: absolute;
+  inset: 116px 24px 24px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.landmark-dossier {
+  --panel-bg: rgba(4, 28, 39, 0.74);
+  --panel-ink: #fdf3dd;
+  --panel-muted: rgba(238, 247, 239, 0.7);
+  --panel-accent: #f4c561;
+  --panel-line: rgba(231, 245, 238, 0.2);
+  position: relative;
+  width: min(760px, calc(100vw - 48px));
+  padding: 22px;
+  pointer-events: auto;
+  color: var(--panel-ink);
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-line);
+  border-radius: 5px;
+  box-shadow: 0 22px 62px rgba(3, 18, 26, 0.34);
+  backdrop-filter: blur(16px) saturate(1.12);
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  animation: dossierIn 0.38s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.landmark-panel.is-night .landmark-dossier {
+  --panel-bg: rgba(4, 18, 28, 0.84);
+  --panel-line: rgba(224, 178, 91, 0.22);
+}
+.landmark-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  color: rgba(253, 243, 221, 0.68);
+  background: transparent;
+  border: 1px solid rgba(231, 245, 238, 0.16);
+  border-radius: 50%;
+  font-size: 22px;
+  line-height: 1;
+}
+.landmark-close:hover,
+.landmark-close:focus-visible {
+  color: #fff;
+  border-color: rgba(244, 197, 97, 0.54);
+  background: rgba(244, 197, 97, 0.1);
+}
+.landmark-header {
+  padding-right: 42px;
+  margin-bottom: 16px;
+}
+.landmark-header p {
+  margin: 0 0 4px;
+  color: var(--panel-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.landmark-header h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+}
+.ship-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.ship-card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px;
+  cursor: pointer;
+  color: var(--panel-ink);
+  background: rgba(3, 15, 19, 0.48);
+  border: 1px solid rgba(231, 245, 238, 0.16);
+  border-radius: 7px;
+  font-family: inherit;
+  text-align: left;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+.ship-card:hover,
+.ship-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(244, 197, 97, 0.42);
+  background: rgba(244, 197, 97, 0.08);
+}
+.ship-card.active {
+  border-color: rgba(244, 197, 97, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(244, 197, 97, 0.3), 0 14px 36px rgba(244, 197, 97, 0.1);
+}
+.ship-card-stage {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 44%, rgba(73, 111, 130, 0.36), rgba(3, 15, 19, 0.82));
+  border: 1px solid rgba(231, 245, 238, 0.14);
+  border-radius: 5px;
+}
+.ship-card-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ship-card-copy {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ship-card-copy strong {
+  min-width: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+}
+.ship-card-copy small {
+  flex: none;
+  color: var(--panel-muted);
+  font-size: 11px;
+}
 .island-dossier {
   --panel-bg: rgba(4, 28, 39, 0.72);
   --panel-ink: #fdf3dd;
@@ -944,6 +1075,8 @@ kbd {
 .gallery-dots button:focus-visible,
 .back:focus-visible,
 .project-link:focus-visible,
+.landmark-close:focus-visible,
+.ship-card:focus-visible,
 .viewer-close:focus-visible,
 .viewer-nav:focus-visible {
   outline: 3px solid #f4c561;
@@ -1026,13 +1159,13 @@ kbd {
     padding: 7px 9px;
   }
   .voyage-status b { font-size: 17px; }
-  .timeofday-control {
+.timeofday-control {
     width: 94px;
     min-height: 47px;
     padding: 7px 9px;
   }
-  .timeofday-control strong { font-size: 15px; }
-  .timeofday-control i { display: none; }
+.timeofday-control strong { font-size: 15px; }
+.timeofday-control i { display: none; }
   .chip { padding: 7px 11px; font-size: 12px; }
   .island-list { top: 66px; left: 12px; }
   .finder-btn {
@@ -1078,6 +1211,18 @@ kbd {
   .island-panel {
     inset: auto 8px 8px;
   }
+  .landmark-panel {
+    inset: auto 8px 8px;
+    display: block;
+  }
+  .landmark-dossier {
+    width: 100%;
+    max-height: min(64vh, 540px);
+    overflow: auto;
+    padding: 16px;
+  }
+  .ship-card-grid { grid-template-columns: 1fr; }
+  .ship-card-stage { aspect-ratio: 16 / 9; }
   .island-dossier {
     display: block;
     width: 100%;
