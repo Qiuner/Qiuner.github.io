@@ -43,8 +43,7 @@ export type HostToArchipelagoMessage =
     };
 
 export type ArchipelagoBridgeMessage =
-  | ArchipelagoToHostMessage
-  | HostToArchipelagoMessage;
+  ArchipelagoToHostMessage | HostToArchipelagoMessage;
 
 export function isArchipelagoBridgeMessage(
   value: unknown,

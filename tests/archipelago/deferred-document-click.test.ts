@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { installDeferredDocumentClick } from '../../vendor/island-sea/src/deferred-document-click'
+import { installDeferredDocumentClick } from '../../src/worlds/archipelago/ui/deferred-document-click'
 
 describe('installDeferredDocumentClick', () => {
   beforeEach(() => {

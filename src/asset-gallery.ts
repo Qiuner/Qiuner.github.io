@@ -1,24 +1,24 @@
 // 3D 资产墙的独立预览运行时；每个 canvas 拥有自己的轻量 renderer。
 // 预览按可见范围延迟初始化并集中释放，避免资产页一次性占满 GPU 资源。
 import * as THREE from "three";
-import type { IslandDef } from "../vendor/island-sea/src/data/islands";
-import { IslandObject } from "../vendor/island-sea/src/three/island/island";
-import { ISLAND_PROPS } from "../vendor/island-sea/src/three/island/island-props";
-import { createMobileBoostModel } from "../vendor/island-sea/src/three/ship/mobile-boost-model";
-import { Ship } from "../vendor/island-sea/src/three/ship/ship";
-import { FlyingDutchman } from "../vendor/island-sea/src/three/landmarks/flying-dutchman";
-import { FlyingDutchmanV2 } from "../vendor/island-sea/src/three/landmarks/flying-dutchman-v2";
-import { AncientJunglePortal } from "../vendor/island-sea/src/three/landmarks/ancient-jungle-portal";
-import { VoxelNetherPortal } from "../vendor/island-sea/src/three/landmarks/voxel-nether-portal";
-import { TidepoolArenaPortal } from "../vendor/island-sea/src/three/landmarks/tidepool-arena-portal";
-import { KameIslandScene } from "../vendor/island-sea/src/three/island/kame-island-scene";
-import { ArchipelagoMaelstrom } from "../vendor/island-sea/src/three/landmarks/archipelago-maelstrom";
-import { ArchipelagoMaelstromV2 } from "../vendor/island-sea/src/three/landmarks/archipelago-maelstrom-v2";
-import { CharybdisWhirlpool } from "../vendor/island-sea/src/three/landmarks/charybdis-whirlpool";
-import { BabelTower } from "../vendor/island-sea/src/three/landmarks/babel-tower";
-import { NoahsArk } from "../vendor/island-sea/src/three/ship/noahs-ark";
-import { DAY } from "../vendor/island-sea/src/three/env/themes";
-import { hashString, mulberry32 } from "../vendor/island-sea/src/three/core/rng";
+import type { IslandDef } from "./worlds/archipelago/islands";
+import { IslandObject } from "./worlds/archipelago/scene/island/island";
+import { ISLAND_PROPS } from "./worlds/archipelago/scene/island/island-props";
+import { createMobileBoostModel } from "./worlds/archipelago/scene/ship/mobile-boost-model";
+import { Ship } from "./worlds/archipelago/scene/ship/ship";
+import { FlyingDutchman } from "./worlds/archipelago/scene/landmarks/flying-dutchman";
+import { FlyingDutchmanV2 } from "./worlds/archipelago/scene/landmarks/flying-dutchman-v2";
+import { AncientJunglePortal } from "./worlds/archipelago/scene/landmarks/ancient-jungle-portal";
+import { VoxelNetherPortal } from "./worlds/archipelago/scene/landmarks/voxel-nether-portal";
+import { TidepoolArenaPortal } from "./worlds/archipelago/scene/landmarks/tidepool-arena-portal";
+import { KameIslandScene } from "./worlds/archipelago/scene/island/kame-island-scene";
+import { ArchipelagoMaelstrom } from "./worlds/archipelago/scene/landmarks/archipelago-maelstrom";
+import { ArchipelagoMaelstromV2 } from "./worlds/archipelago/scene/landmarks/archipelago-maelstrom-v2";
+import { CharybdisWhirlpool } from "./worlds/archipelago/scene/landmarks/charybdis-whirlpool";
+import { BabelTower } from "./worlds/archipelago/scene/landmarks/babel-tower";
+import { NoahsArk } from "./worlds/archipelago/scene/ship/noahs-ark";
+import { DAY } from "./worlds/archipelago/scene/env/themes";
+import { hashString, mulberry32 } from "./worlds/archipelago/scene/core/rng";
 
 type PreviewDisposer = () => void;
 

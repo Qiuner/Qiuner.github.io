@@ -51,9 +51,7 @@ export function createArchipelagoIslandSources(): ArchipelagoIslandSource[] {
 
   return archipelagoBinding.map((binding) => {
     if (seen.has(binding.portfolioId)) {
-      throw new Error(
-        `Duplicate Archipelago binding: ${binding.portfolioId}`,
-      );
+      throw new Error(`Duplicate Archipelago binding: ${binding.portfolioId}`);
     }
     seen.add(binding.portfolioId);
 

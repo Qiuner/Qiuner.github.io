@@ -99,7 +99,9 @@ export const archipelagoWorld: WorldModule = {
           break;
         case "archipelago.request-return":
           if (event.data.targetWorldId === WORLD_NAMING.cosmic.id) {
-            navigateToSameOrigin(event.data.targetHref ?? import.meta.env.BASE_URL);
+            navigateToSameOrigin(
+              event.data.targetHref ?? import.meta.env.BASE_URL,
+            );
           } else {
             portal?.request();
           }

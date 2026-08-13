@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ArchipelagoMaelstrom,
   type MaelstromShip,
-} from "../../vendor/island-sea/src/three/landmarks/archipelago-maelstrom";
+} from "../../src/worlds/archipelago/scene/landmarks/archipelago-maelstrom";
 import {
   DAY,
   NIGHT,
-} from "../../vendor/island-sea/src/three/env/themes";
-import { SHIP_SCALE } from "../../vendor/island-sea/src/three/core/config";
+} from "../../src/worlds/archipelago/scene/env/themes";
+import { SHIP_SCALE } from "../../src/worlds/archipelago/scene/core/config";
 
 beforeEach(() => {
   const gradient = { addColorStop: vi.fn() };
