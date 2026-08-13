@@ -1,6 +1,5 @@
 node_modules/
 *.log
 dist/
-public/archipelago-original/
 .astro/
 .codex-artifacts/

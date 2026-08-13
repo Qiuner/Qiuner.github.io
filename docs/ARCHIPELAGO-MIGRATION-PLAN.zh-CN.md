@@ -1,7 +1,7 @@
 # Archipelago 所有权迁移方案
 
 更新时间：2026-08-13
-执行状态：已完成（S1 `22114a0`、S2 `04cd633`、S3 `1f0b37e`、S4 `bf4456a`）
+执行状态：已完成（S1 `22114a0`、S2 `04cd633`、S3 `1f0b37e`、S4 `bf4456a`，资源验收补充见 2026-08-13 记录）
 
 本文件保留为迁移过程与验收依据。当前正式实现已经位于
 `src/worlds/archipelago/`；文中“现状”“待删除”等措辞描述的是执行前状态。
@@ -166,12 +166,14 @@ World Session 安装器。
 
 ### S0 归属决策
 
-处理 5 个零引用文件：`ancient-jungle-portal.ts`、`flying-dutchman.ts`、
+处理 5 个主 World 未接线文件：`ancient-jungle-portal.ts`、`flying-dutchman.ts`、
 `flying-dutchman-v2.ts`、`tidepool-arena-portal.ts`、`voxel-nether-portal.ts`。
 它们是做完但没接进 `world.ts` 的程序化场景类，共 51 KB，只依赖 `sprites.ts`。
+这些文件不是零引用：`src/asset-gallery.ts` 和 `src/pages/3d-assets.astro`
+会把它们作为 3D 资产陈列页的独立预览加载。
 
-**这一项需要仓库所有者确认，不要自行决定。** 建议删除（git 历史可恢复），
-要保留就归到 `scene/landmarks/` 并在文件头注明未接线状态。
+**执行结论：保留。** 它们归到 `scene/landmarks/`，所有权属于 Archipelago
+地标资产层；当前只服务资产陈列页，不进入主 World 的航行、Portal 或碰撞逻辑。
 
 在这之后再动手，避免给死代码搬家。
 
@@ -226,6 +228,16 @@ World Session 安装器。
 - 从 Cosmic 进 Archipelago 再回 Cosmic，往返十次，显存和监听器无增长。
 - 漩涡进 Jianghu 的 Journey 成功；人为让它失败时船能回到捕获前位置。
 - 视觉与 S2 逐帧一致。
+
+2026-08-13 补充验收：
+
+- 浏览器脚本通过 `__THREE_DEVTOOLS__` 观察 Runtime 共享 renderer，执行十轮
+  Cosmic ↔ Archipelago 往返；Cosmic 侧从第 2 轮开始稳定在 `geometries=50`、
+  `textures=2`、`programs=13`、`canvas=1`、`archipelago-ui-root=0`。
+- 大漩涡成功路径：船从 `(-270, 270)`、朝向 `Math.PI` 进入捕获，最终提交到
+  `world=jianghu`。
+- 大漩涡失败路径：拦截 `src/worlds/jianghu/index.ts` 后仍停在 `world=archipelago`，
+  船回到 `(-270, 270)`、朝向 `Math.PI`、速度 `0`，Portal 状态回到 `armed`。
 
 ### S4 收尾
 
