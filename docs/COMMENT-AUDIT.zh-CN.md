@@ -42,7 +42,7 @@
 | `src/worlds/worlds.config.ts` | 世界命名索引；集中管理 world id、显示名、目录、URL 参数和提交 scope。 |
 | `src/worlds/registry.ts` | World 注册表；集中声明可加载世界和 lazy import 边界。 |
 | `src/worlds/cosmic/world.ts` | 已有文件头，保留作为参考模板。 |
-| `src/worlds/archipelago/world.ts` | legacy iframe/Vue adapter；说明为什么暂时保留原 island-sea 所有权。 |
+| `src/worlds/archipelago/world.ts` | 原生 Three.js + Vue HUD Adapter；说明共享 renderer、帧任务、Portal 与 Session 回收的所有权。 |
 | `src/worlds/jianghu/world.ts` | Jianghu World 的 Runtime 适配器；DOM 场景挂载到 body，但生命周期由 Runtime 回收。 |
 | `src/worlds/jianghu/jianghu-scene.ts` | Jianghu DOM 场景；负责江湖世界 UI、对话状态、sprite 路径，不拥有 Runtime。 |
 | `src/asset-gallery.ts` | 3D 资产页预览运行时；每个 canvas 独立 renderer，需要手动延迟初始化和释放。 |
@@ -63,7 +63,7 @@
 | `src/runtime/resource-scope.ts` 中 late registration | 为什么 disposed 后立即执行 cleanup，避免异步加载完成后留下资源。 |
 | `src/runtime/portal-director.ts` 中 journey state flow | 解释 hinted/armed/preparing/crossing/rollback 的事务边界。 |
 | `src/runtime/quality-budget.ts` 中档位选择 | 说明 reduced motion、mobile、deviceMemory 对视觉预算的影响。 |
-| `src/worlds/archipelago/world.ts` 中 iframe/message bridge | 说明 host 与 legacy app 的所有权分界，以及为什么使用 postMessage。 |
+| `src/worlds/archipelago/world.ts` 中共享 renderer 与 Vue 挂载 | 说明 Runtime 独占渲染生命周期，Vue 只通过动作接缝表达 UI 意图。 |
 | `src/worlds/jianghu/world.ts` 中空 Three scene + DOM scene | 说明 Jianghu 主要是 DOM world，但仍发布 Render View 以满足 Runtime 契约。 |
 | `src/worlds/jianghu/jianghu-scene.ts` 中对话层点击推进 | 说明为什么取消底部按钮，用整层点击推进并保留右上角低调关闭。 |
 | `src/worlds/jianghu/jianghu-scene.ts` 中字幕遮罩渐变 | 说明为什么不用 `backdrop-filter`，避免矩形模糊边缘形成硬接缝。 |
@@ -84,7 +84,7 @@
 ## 建议落地顺序
 
 1. 先补 `src/runtime/*` 文件头和 P1 边界注释。
-2. 再补 `src/worlds/jianghu/*` 和 `src/worlds/archipelago/world.ts`，因为当前改动集中在第三世界和 legacy 桥接。
+2. 再补 `src/worlds/jianghu/*` 和 `src/worlds/archipelago/world.ts`，因为两者代表 DOM World 与原生 Three.js World 的不同 Adapter。
 3. 然后补 `src/content/*`、`src/worlds/*/binding.ts`、`src/worlds/*/manifest.ts`。
 4. 最后处理页面和样式文件，避免在 CSS 中添加过多显而易见注释。
 

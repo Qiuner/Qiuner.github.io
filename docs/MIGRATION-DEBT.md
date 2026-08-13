@@ -35,19 +35,18 @@
   Cosmic 与 Jianghu 提供可见目的地标签。
 - Runtime 已在目标 World Session 成功安装后同步 `?world=`；安装失败不会
   提前污染当前 URL。
-
-当前最重要的所有权例外是：Archipelago 仍通过 Legacy Adapter 以 iframe
-形式运行。
+- Archipelago 已迁为原生 World Module，场景、Vue HUD、状态和资源所有权均
+  位于 `src/worlds/archipelago/`。
+- Archipelago 主场景、小地图和 HUD 预览不再创建私有 renderer 或浏览器 RAF；
+  一次性预览使用 Runtime 共享 renderer 的离屏 render target。
 
 本次审计确认的未偿还债务：
 
 | 优先级 | 债务 | 当前影响 |
 | --- | --- | --- |
-| `P0` | Archipelago Legacy iframe 与辅助 Renderer | 主场景、Loading 和船型预览可能同时拥有独立 renderer 与 RAF，阻碍 Runtime 单一所有权 |
 | `P0` | Portal URL 与浏览器历史事务未完成 | 成功切换会同步当前 URL，但不会建立历史栈，前进、后退也不能恢复 World Session |
 | `P1` | Quality Budget 缺少运行时闭环 | 当前只根据启动信号选档，不能按真实帧时间动态降级或恢复 |
 | `P1` | 浏览器级 Runtime 验证不足 | 尚未覆盖 GPU 资源增长、context lost、真实 Journey 和视觉回归 |
-| `P2` | Copied Source Ownership | 新能力继续落在 `vendor/island-sea`，正式 Archipelago 所有权尚未迁回 `src/worlds/archipelago` |
 
 ## 偿还顺序
 
@@ -56,122 +55,69 @@ Three.js；那会同时改变视觉、生命周期和所有权，难以判断回
 
 ## 1. Legacy iframe Adapter
 
-状态：`P0 / 暂时保留`
+状态：`已完成 / 2026-08-13`
 
 涉及：
 
 - `src/worlds/archipelago/world.ts`
-- `vendor/island-sea/src/three/world.ts`
+- `src/worlds/archipelago/scene/world/island-world.ts`
 - `src/runtime/experience-runtime.ts`
 
-当前问题：
-
-Archipelago 通过 iframe 启动自己的 Vue 应用。这个应用拥有自己的
-canvas、`WebGLRenderer`、浏览器 RAF、resize listener、keyboard listener
-和 GPU 资源。船型选择面板还会为两个卡片预览各自创建低功耗 renderer 与
-RAF；这些资源能随面板销毁，但仍扩大了同页并行渲染数量。
-
-这违反 [ADR-0002](adr/0002-runtime-owns-rendering-and-lifecycle.zh-CN.md)：
-Runtime 应该是 canvas、renderer、帧循环、输入和 World Session 的唯一所有者。
-
-暂时保留原因：
-
-- 它能完整保留原版海岛视觉效果。
-- 直接拆 renderer 会同时改变海洋、后处理、相机和航行逻辑。
-- 当前 iframe 是一个可回滚的 Legacy Adapter。
-
-偿还目标：
+已完成：
 
 ```text
-Legacy Adapter
-  iframe + Vue + private renderer + private RAF
-        ↓
 Archipelago World Module
   shared renderer + Runtime FramePort + Runtime ResourceScope
 ```
 
-完成标准：
-
 - Archipelago 不再创建自己的 `WebGLRenderer`。
 - Archipelago 不再调用自己的顶层 `requestAnimationFrame`。
-- 所有 listener、timer、GPU resource 都登记到 World Resource Scope。
-- 重复进入和离开 Archipelago 不产生持续的内存或 GPU 资源增长。
+- 主场景、Vue HUD、Portal 和生命周期回调由 World Session 集中回收。
+- Runtime 在安装目标 Session 前重置共享 renderer 状态，失败时恢复来源状态。
+
+仍需由浏览器级测试确认：
+
+- 重复进入和离开 Archipelago 十次后，GPU 资源与监听器回到基线。
 
 ## 2. Parent / Child Message Bridge
 
-状态：`P0 / 第一版已实现，待深化`
+状态：`消息桥已删除 / URL focus 仍待实现`
 
 涉及：
 
 - `src/worlds/archipelago/world.ts`
 - `src/runtime/portal-director.ts`
-- `vendor/island-sea/src/components/IslandPanel.vue`
-- `vendor/island-sea/src/three/world/world-navigation.ts`
+- `src/worlds/archipelago/ui/IslandPanel.vue`
+- `src/worlds/archipelago/scene/world/world-navigation.ts`
 
 已完成：
 
-- iframe 子应用会发送 `archipelago.ready`。
-- 海岛打开作品时发送 `archipelago.project-open`，由宿主打开链接。
-- 海岛可以发送 `archipelago.request-return`，由宿主触发 Portal Journey。
-- 海岛会发送 `archipelago.focus-island`，宿主暂时记录为未来 URL 状态入口。
-- 宿主会发送 `archipelago.pause` / `archipelago.resume`。
-- 子应用单独打开时仍能用原来的方式打开项目链接。
+- `host-bridge.ts` 与 `messages.ts` 已删除。
+- 外链和 Portal 意图通过 `ui-actions.ts` 由 Vue 传给 World Module。
+- Activity Level 与 Portal Journey 状态直接暂停或恢复场景模拟。
 
 剩余问题：
 
-消息桥已经存在，但还没有把 `focus-island` 投射到 URL 状态或宿主层
-Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用自己的 RAF。
-
-偿还目标：
-
-继续深化这个窄的消息 Interface：
-
-- `archipelago.ready`
-- `archipelago.request-return`
-- `archipelago.project-open`
-- `archipelago.focus-island`
-- `archipelago.pause`
-- `archipelago.resume`
-
-消息必须带 World ID、Portfolio Entry ID 和导航 generation，避免取消后的
-异步结果污染当前 World Session。
-
-完成标准：
-
-- 子应用不直接决定跨 World 导航。
-- Runtime 统一处理返回、打开作品和 URL 状态。
-- iframe 隐藏或离开时能暂停更新。
-- Portal Journey 仍然满足原子提交和回滚规则。
+岛屿焦点仍未投射到 URL 状态或宿主层 Portfolio Overlay。这部分归入第 9 项
+Portal URL/history 债务，不再需要恢复消息协议。
 
 ## 3. Archipelago 辅助 Renderer
 
-状态：`P1 / 待迁移`
+状态：`已完成 / 2026-08-13`
 
 涉及：
 
-- `vendor/island-sea/index.html`
-- `vendor/island-sea/src/loading-screen.ts`
-- `vendor/island-sea/src/loading-scene.ts`
-- `vendor/island-sea/src/three/ship/ship-card-preview.ts`
+- `src/worlds/archipelago/scene/ship/ship-card-preview.ts`
+- `src/worlds/archipelago/scene/ship/mobile-boost-model.ts`
+- `src/worlds/archipelago/ui/Minimap.vue`
 
-当前问题：
+已完成：
 
-海岛加载页会短暂创建第二个 renderer 和第二个 RAF。巴别塔船型面板打开时，
-两个船型卡片也各自创建 renderer 和 RAF。它们都能局部销毁，但与 Runtime
-的单一渲染所有权冲突，也增加了低性能设备的启动成本和 GPU context 数量。
-
-偿还目标：
-
-- 第一阶段：保留 loading 画面，但改成静态 poster 或宿主 loader。
-- 第二阶段：使用 Runtime 的 renderer 和 loading pipeline。
-- 船型卡片优先改为预渲染图片、主场景快照或共享的单个预览 pipeline。
-- 加载完成后只切换场景，不再创建第二个渲染循环。
-
-完成标准：
-
-- 页面启动期间最多存在一个浏览器 RAF。
-- 页面启动期间最多存在一个 renderer。
-- loading 资源由对应 Resource Scope 释放。
+- 独立 loading 应用和 renderer 已删除，加载状态由宿主处理。
+- 船型卡片与加速图标使用共享 renderer 的一次性离屏快照。
+- 小地图订阅 Runtime FramePort，不再启动自己的 RAF。
+- 快照会恢复 render target、clear color、clear alpha 和 autoClear，并在
+  `finally` 中释放临时 GPU 资源。
 
 ## 4. Cosmic World 的类型债
 
@@ -275,31 +221,18 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 
 ## 7. Copied Source Ownership
 
-状态：`P2 / 待明确`
+状态：`已完成 / 2026-08-13`
 
 涉及：
 
-- `vendor/island-sea/`
+- `src/worlds/archipelago/`
 - `package.json`
 - `docs/ARCHITECTURE.zh-CN.md`
 
-当前问题：
+已完成：
 
-`vendor/island-sea` 是为了保留原版效果而复制进来的应用。现在它同时承担
-两种角色：视觉原型的保存地，以及最终 Archipelago World 的临时实现。
-如果没有同步规则，未来修改可能不知道应该改原始项目、vendor 副本还是
-正式 World Module。
-
-偿还目标：
-
-- 在完成原版效果确认前，明确 `vendor/island-sea` 只读式保存策略。
-- 迁移模块后，逐步将已迁移代码移出 vendor。
-- 最终让 `src/worlds/archipelago/` 成为唯一正式实现。
-
-完成标准：
-
-- vendor 不再包含已经迁移完成的正式模块。
-- 每次保留或替换原版实现都有明确提交说明。
+- `src/worlds/archipelago/` 是场景、HUD、状态与 Binding 的唯一正式实现。
+- `vendor/island-sea/` 已删除，`build:archipelago` 独立构建脚本已移除。
 - 删除 vendor 不会删除 Archipelago 的正式能力。
 
 ## 8. Archipelago Art Direction Ownership
@@ -308,10 +241,9 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 
 涉及：
 
-- `vendor/island-sea/src/components/Hud.vue`
-- `vendor/island-sea/src/components/IslandList.vue`
-- `vendor/island-sea/src/style.css`
-- 未来的 `src/worlds/archipelago/` UI Binding
+- `src/worlds/archipelago/ui/Hud.vue`
+- `src/worlds/archipelago/ui/IslandList.vue`
+- `src/worlds/archipelago/ui/style.css`
 
 当前问题：
 
@@ -331,8 +263,6 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 
 剩余问题：
 
-- HUD 仍在 `vendor/island-sea` 内完成，后续迁移到正式 World Module 时
-  可能再次丢失视觉意图。
 - 需要为移动端、不同天色、已登陆岛屿状态补一组视觉回归截图。
 
 偿还目标：
@@ -408,22 +338,16 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 - 已实现能力与未来目标分开表述，不把规划中的端口写成当前事实。
 - 新增、删除或重命名 World 时，同步检查世界命名索引、架构图和迁移债。
 
-## 不要提前清理的内容
+## 不要清理的内容
 
-以下内容目前不是垃圾：
-
-- `src/worlds/archipelago/world.ts` 的 iframe：它是当前可回滚的 Legacy Adapter。
-- `vendor/island-sea/src/three/`：其中包含当前海岛的真实视觉实现。
-- `vendor/island-sea/src/loading-scene.ts`：在 loading renderer 迁移前仍负责原版首帧。
 - `public/assets/`：它是 Astro 的正式生产资源目录。
 - `public/.nojekyll`：GitHub Pages 需要它保持静态部署行为。
 
 ## 下一步
 
-优先继续第 1、第 3 和第 9 项：逐步移除 Archipelago Legacy iframe
-Adapter，把 loading 与船型预览 renderer 收进 Runtime 所有的渲染流程，并
-补齐 Portal URL/history 的原子提交与回滚。
+优先继续第 9 项，补齐 Portal URL/history 的原子提交与回滚；同时为原生
+Archipelago 增加十轮真实 Journey 的 GPU/监听器压测和桌面、移动端视觉基线。
 
-第 4 项已经完成；第 5 和第 6 项已有可运行、可测试的第一版，可以为后续
-renderer 与 RAF 所有权迁移提供回归保护。第 10 项已完成本轮同步，后续更新
-仍不得把尚未实现的 Runtime 能力描述成当前事实。
+第 1、2、3、4、7 项已经完成；第 5 和第 6 项已有可运行、可测试的第一版。
+第 10 项已完成本轮同步，后续更新仍不得把尚未实现的 Runtime 能力描述成
+当前事实。

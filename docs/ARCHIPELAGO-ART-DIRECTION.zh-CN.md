@@ -32,7 +32,7 @@ Archipelago UI 应该来自航海图、岛屿志、手绘边注、罗盘、船�
 - 航向：四枚独立的按住方向键，使用透明航迹光环和轻玻璃质感。
 - 加速：顺风帆或鼓风帆徽章，表达“借风加速”，不要使用文字按钮。
 
-交互逻辑仍属于 `vendor/island-sea/src/three/world/world-controls.ts`；Vue 组件只把
+交互逻辑属于 `src/worlds/archipelago/scene/world/world-controls.ts`；Vue 组件只把
 触摸输入映射成 `throttle`、`steer` 和 `sprint`。移动端 UI 资产不应该直接
 修改小船、相机或导航状态。
 
@@ -51,7 +51,7 @@ AI 生成的控件图可以提高质感，但必须经过项目化处理后再�
 2. 如果图片有渐变背景或光晕，自动抠图可能会把光晕识别成主体。
 3. 对规则道具优先使用可控遮罩：例如船舵罗盘可以用主圆盘加握柄的几何遮罩。
 4. 输出成带透明通道的稳定正方形资产，例如 `512x512`。
-5. 保存到 World 自己的资产目录，例如 `vendor/island-sea/src/assets/`。
+5. 保存到 World 的正式资源目录；当前公开媒体统一位于 `public/assets/`。
 6. 让 Vite 通过 CSS 或模块引用打包资产，不要引用仓库根目录里的临时图片。
 
 本次罗盘实验的结论：
@@ -81,9 +81,10 @@ AI 生成的控件图可以提高质感，但必须经过项目化处理后再�
 - 解锁状态和当前船型可以本地持久化，但不能改变 Portfolio Entry 语义。
 - 小地图可以显示地标并支持快速旅行，但地标不计入作品发现进度。
 
-当前船型卡片使用独立 Three.js renderer 和 RAF。它们必须随面板销毁，并被
-视为 Legacy Adapter 阶段的临时实现；后续优先替换为预渲染图片、主场景快照
-或共享的单个预览 pipeline，减少同页 GPU context。
+当前船型卡片和移动端加速图标使用 Runtime 共享 renderer 渲染一次性离屏快照，
+再写回 2D canvas。快照过程会恢复 render target、clear color 和 autoClear，
+并立即释放临时 geometry、material 与 render target，不创建额外 WebGL context
+或 RAF。
 
 ## 验收标准
 
@@ -96,5 +97,6 @@ AI 生成的控件图可以提高质感，但必须经过项目化处理后再�
 - 销毁、登岛、暂停或 Portal 转场时，移动输入会清零。
 - 特殊地标不会进入作品岛计数，退出后也不会在原地立即重新打开面板。
 - 船型切换不会改变航行碰撞、相机跟随和 Portal 捕获语义。
-- 船型预览关闭后会停止 RAF 并释放 renderer、geometry 和 material。
-- `npm run build:archipelago` 能通过，并且构建产物包含所需模型与样式。
+- 船型预览关闭后会清空 2D canvas，临时 geometry、material 和 render target
+  已在快照生成后释放。
+- `npm run build` 能通过，并且静态产物包含所需模型与样式。

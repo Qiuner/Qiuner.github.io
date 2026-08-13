@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md)
 
-状态：Content Kernel、Runtime 与三个 World Module 已接入；Archipelago 仍在偿还 Legacy Adapter 所有权债
+状态：Content Kernel、Runtime 与三个原生 World Module 已接入；Archipelago 所有权迁移已完成
 日期：2026-08-13
 
 ## 1. 目标
@@ -76,16 +76,15 @@ Content Kernel 和 Runtime 是两个深模块：
 | 构建 | Vite | TypeScript、代码分块、哈希资源和 GitHub Pages 构建 |
 | 语言 | TypeScript | 为内容、世界、资源和转场提供稳定契约 |
 | 3D 基线 | Three.js `WebGLRenderer` | 兼容 Cosmic、Archipelago 及自定义 GLSL/后处理 |
-| Archipelago World 表现层 | 暂时保留 iframe + Vue Legacy Adapter | 海岛世界仍拥有私有 renderer、RAF 和输入，属于已记录迁移债 |
+| Archipelago World 表现层 | 原生 Three.js World Module + Vue HUD | 使用 Runtime 共享 renderer、帧调度和 Resource Scope |
 | Jianghu World 表现层 | DOM Adapter | 主要画面由 DOM 驱动，但安装、帧更新和销毁仍服从 Runtime |
 | 部署 | GitHub Actions + GitHub Pages | 账户名仓库中的纯静态托管 |
 
-Astro 是宿主，不是视觉引擎。Vue 是当前 Archipelago World 的表现层技术，
+Astro 是宿主，不是视觉引擎。Vue 是当前 Archipelago World 的局部 HUD 技术，
 Jianghu 则使用 DOM 场景；
 未来其他 World 也可以使用自己的局部 UI runtime，例如 React。这些 runtime
 都应只是 World 内部 Adapter，不拥有整站导航、共享 renderer、浏览器帧循环、
-Portal Journey 或跨世界状态。Archipelago 的私有 renderer 与 RAF 是当前
-Legacy Adapter 的显式例外，不代表目标架构。
+Portal Journey 或跨世界状态。
 
 ## 5. 仓库形态
 
@@ -122,14 +121,13 @@ src/
       manifest.ts
       binding.ts
       world.ts
+      ui/
+      scene/
     jianghu/
       index.ts
       manifest.ts
       world.ts
       jianghu-scene.ts
-
-vendor/
-  island-sea/       # Archipelago Legacy Adapter 的当前实现
 
 tests/
   runtime/
@@ -138,8 +136,8 @@ tests/
 ```
 
 目录表达的是所有权，而不是随意的技术分类。世界特有知识应留在所属 World
-内部；`vendor/island-sea/` 是迁移期间的例外，最终所有权仍应回到
-`src/worlds/archipelago/`。
+内部；Archipelago 的场景、HUD、状态与 Binding 现在都由
+`src/worlds/archipelago/` 唯一拥有。
 
 ## 6. Content Kernel
 
@@ -569,7 +567,7 @@ Resource Scope 释放、Portal Journey 失败与取消、帧暂停和初始
 Quality Budget。目标是继续让每个 World Adapter 都通过同一个测试 harness：
 
 - 安装可以被中止；
-- 不会启动私有帧循环；Archipelago Legacy Adapter 在迁移完成前是已知例外；
+- 不会启动私有帧循环；
 - 已注册任务和回调遵守 Runtime 顺序；
 - 重复质量和活动级别变更是安全的；
 - Scope 销毁是终止且幂等的；
@@ -636,12 +634,11 @@ Quality Budget。目标是继续让每个 World Adapter 都通过同一个测试
 
 ### Phase 4：Archipelago Adapter
 
-- 先通过临时 iframe Adapter 保留原版应用。
-- 通过 Archipelago World Binding，把 Portfolio Project 注入复制后的应用。
-- 对齐 Three.js 版本。
-- 从导入的 Archipelago 实现中移出 renderer、浏览器帧循环、输入所有权和全局 store 访问。
-- 初期保留 Vue HUD 作为内部 UI Adapter。
-- 只有在测量证明有必要时，才加入实例化和活动区域。
+- 已通过 Archipelago World Binding 把 Portfolio Project 注入原生 World Module。
+- 已把场景源码、Vue HUD 和状态所有权迁入 `src/worlds/archipelago/`。
+- 已移除 iframe、消息桥、独立构建壳、主场景与 HUD 辅助预览的私有 renderer/RAF。
+- Vue HUD 作为 World 内部 UI Adapter 保留，renderer、帧循环和 Session 回收由 Runtime 独占。
+- 后续只在测量证明有必要时加入实例化和活动区域。
 
 ### Phase 5：第一个 Portal Journey
 

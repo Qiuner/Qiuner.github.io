@@ -19,3 +19,13 @@ Runtime 独占 canvas、renderer、浏览器帧循环、输入路由、世界激
 - 帧顺序、暂停行为和质量采样获得局部性。
 - 现有世界必须经过 Adapter 改造，不能原样嵌入。
 - 世界特有渲染管线可使用共享 renderer，但不能调整尺寸、替换、启动循环或销毁它。
+
+## 执行记录
+
+2026-08-13，Archipelago 已从 iframe Legacy Adapter 迁为原生 World Module：
+
+- 场景使用 Runtime 提供的共享 renderer，并通过 `RenderView.render` 接入后处理；
+- 主模拟和小地图刷新使用 Runtime FramePort，不再启动浏览器 RAF；
+- Vue 只负责 HUD，外链、Portal 与预览动作由 World Module 注入；
+- 船型卡片和移动端加速图标使用共享 renderer 的一次性离屏快照；
+- Session 销毁统一卸载 Vue、注销帧任务与生命周期回调，并释放 World 资源。
