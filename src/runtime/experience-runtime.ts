@@ -1,5 +1,5 @@
-// 顶层体验运行时：唯一拥有 renderer、RAF、输入监听和 World Session 切换。
-// 具体 World 只安装到这里提供的 scope，不直接接管全局生命周期。
+// 顶层体验运行时：唯一拥有 renderer、RAF、输入监听、URL 同步和 World Session 切换。
+// 具体 World 只安装到这里提供的 scope，不直接接管全局生命周期或地址栏状态。
 import * as THREE from "three";
 import type {
   InputPort,
@@ -21,6 +21,22 @@ import {
   installWorldSession,
   type WorldSession,
 } from "./world-session";
+import {
+  WORLD_NAMING,
+  WORLD_QUERY_PARAM,
+} from "../worlds/worlds.config";
+
+function syncWorldUrl(worldId: string): void {
+  const worldConfig = Object.values(WORLD_NAMING).find((world) => world.id === worldId);
+  if (!worldConfig) return;
+  const url = new URL(window.location.href);
+  if (worldId === WORLD_NAMING.cosmic.id) {
+    url.searchParams.delete(WORLD_QUERY_PARAM);
+  } else {
+    url.searchParams.set(WORLD_QUERY_PARAM, worldConfig.urlWorldParam);
+  }
+  window.history.replaceState(window.history.state, "", url);
+}
 
 export async function startExperience(
   canvas: HTMLCanvasElement,
@@ -188,25 +204,39 @@ export async function startExperience(
     activity: "active" | "near",
     signal?: AbortSignal,
   ): Promise<void> => {
+    // 安装期先暴露目标 World，让宿主壳层立即套用对应显隐规则；失败时再由下方回滚。
+    const previousWorldDataset = document.documentElement.dataset.world;
+    document.documentElement.dataset.world = worldId;
     // 先让目标 World 完整发布 Render View，再替换 activeSession；这样失败时来源世界仍在。
-    const nextSession = await installWorldSession(worldId, world, {
-      frame,
-      story,
-      collections,
-      input,
-      loader,
-      portals,
-      rendering,
-      reducedMotion,
-      quality,
-      activity,
-      signal,
-    });
+    let nextSession: WorldSession;
+    try {
+      nextSession = await installWorldSession(worldId, world, {
+        frame,
+        story,
+        collections,
+        input,
+        loader,
+        portals,
+        rendering,
+        reducedMotion,
+        quality,
+        activity,
+        signal,
+      });
+    } catch (error) {
+      if (previousWorldDataset === undefined) {
+        delete document.documentElement.dataset.world;
+      } else {
+        document.documentElement.dataset.world = previousWorldDataset;
+      }
+      throw error;
+    }
 
     const previousSession = activeSession;
     activeSession = nextSession;
     activeWorldId = worldId;
     document.documentElement.dataset.world = worldId;
+    syncWorldUrl(worldId);
     nextSession.lifecycle.setActivity(document.hidden ? "distant" : "active");
     handleResize();
     // 目标世界已经接管渲染后再释放旧世界，避免转场中出现空白帧。
