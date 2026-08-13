@@ -35,16 +35,13 @@ import { WorldControls } from "./world-controls";
 import { WorldNavigation } from "./world-navigation";
 import { updateSailing } from "./world-sailing";
 import { WorldCameraRig } from "./world-camera";
-import { requestReturnToHost, requestWorldPreload } from "../../host-bridge";
 import { ArchipelagoMaelstrom } from "../landmarks/archipelago-maelstrom";
 import { ArchipelagoMaelstromV2 } from "../landmarks/archipelago-maelstrom-v2";
 import { BabelTower } from "../landmarks/babel-tower";
 import { CharybdisWhirlpool } from "../landmarks/charybdis-whirlpool";
 import { NoahsArk } from "../ship/noahs-ark";
 import {
-  getWorldUrlParam,
   WORLD_NAMING,
-  WORLD_QUERY_PARAM,
   type KnownWorldId,
 } from "../../../worlds.config";
 
@@ -173,48 +170,42 @@ export class World {
   private landBaseAngle = 0;
   private growthQueue: string[] = [];
   private nextGrowAt = 2.5;
-  /** 点击作品宝箱时由 App 注入，默认在新窗口打开后台配置的作品链接 */
+  /** 点击作品宝箱时由 World Module 注入，场景本身不负责浏览器导航。 */
   onOpenProject: ((islandId: string, projectId: string) => void) | null = null;
-  /** Host 只在真实首帧完成后提交 Portal Journey，避免目标 iframe 仍显示加载层。 */
-  onFirstFrame: (() => void) | null = null;
+  /** Portal 意图由场景产生，预加载和 Journey 提交仍由 Runtime Portal 执行。 */
+  onPortalPreload: ((targetWorldId: KnownWorldId) => void) | null = null;
+  onPortalRequest: ((targetWorldId: KnownWorldId) => void) | null = null;
   private snapMode = false; // ?snap：相机不做平滑过渡（机器截图定帧用）
-  private bootDone = false;
   private disposed = false;
   private worldPortalRequested = false;
-  private frameHandle: number | null = null;
-  private lastClock = performance.now();
+  private renderFrame = {
+    focusK: 0,
+    time: 0,
+    nightK: 0,
+    tint: new THREE.Color(1, 1, 1),
+    tintAmt: 0,
+  };
+  private viewportWidth = 0;
+  private viewportHeight = 0;
+  private viewportDpr = 0;
+  private postProcessing = true;
   private controls!: WorldControls;
   private navigation!: WorldNavigation;
   private cameraRig!: WorldCameraRig;
   fps = 0;
 
-  constructor(canvas: HTMLCanvasElement, islandDefs: IslandDef[]) {
+  constructor(
+    renderer: THREE.WebGLRenderer,
+    islandDefs: IslandDef[],
+    shadows: boolean,
+  ) {
     this.islandDefs = islandDefs;
     this.fireflies = createFireflies(islandDefs);
-    try {
-      // 直渲无后期 → MSAA 抗锯齿开着也便宜
-      this.renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: true,
-        powerPreference: "high-performance",
-      });
-    } catch (e) {
-      const el = document.getElementById("loading");
-      if (el) {
-        el.dataset.failed = "1"; // 标记已给出精确文案，App.vue 的兜底不再覆盖
-        el.querySelector('[data-role="status"]')!.textContent =
-          "这台设备暂时打不开这片海";
-        el.querySelector('[data-role="subtitle"]')!.textContent =
-          "可以刷新重试，或换一台图形性能更好的设备再来看看。";
-      }
-      throw e;
-    }
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = renderer;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = NIGHT.exposure;
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    // 实时软阴影：低多边形场景的体积感来源（?noshadow 关闭，弱机逃生口）
-    if (!new URLSearchParams(location.search).has("noshadow")) {
+    // 阴影预算由 Runtime 授予；World 只配置自己的灯光，不再从 URL 推断设备能力。
+    if (shadows) {
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.sun.castShadow = true;
@@ -240,6 +231,7 @@ export class World {
       60,
       1200,
     );
+    this.camera.userData.frustum = FRUSTUM;
     this.scene.fog = new THREE.Fog(
       NIGHT.fogColor.clone(),
       NIGHT.fogNear,
@@ -498,10 +490,7 @@ export class World {
       }
     }
 
-    window.addEventListener("resize", this.updateSizes);
     this.controls.attach();
-
-    this.startLoop();
   }
 
   // ------------------------------------------------------------------
@@ -509,35 +498,47 @@ export class World {
     const w = window.innerWidth;
     const h = window.innerHeight;
     if (w === 0 || h === 0) return; // 隐藏标签页 0 尺寸防御
+    const dpr = this.renderer.getPixelRatio();
+    if (
+      w === this.viewportWidth &&
+      h === this.viewportHeight &&
+      dpr === this.viewportDpr
+    ) {
+      return;
+    }
+    this.viewportWidth = w;
+    this.viewportHeight = h;
+    this.viewportDpr = dpr;
     const aspect = w / h;
     this.camera.left = -FRUSTUM * aspect;
     this.camera.right = FRUSTUM * aspect;
     this.camera.top = FRUSTUM;
     this.camera.bottom = -FRUSTUM;
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(w, h);
-    this.postfx.setSize(w, h, Math.min(window.devicePixelRatio, 2));
+    this.postfx.setSize(w, h, dpr);
   };
 
   setPaused(p: boolean): void {
     if (this.paused === p) return;
     this.paused = p;
     this.controls.clearMovement();
-    if (p) {
-      if (this.frameHandle !== null) {
-        cancelAnimationFrame(this.frameHandle);
-        this.frameHandle = null;
-      }
-      return;
-    }
+    if (p) return;
     // Portal 失败后 Host 会恢复来源 World；船必须回到捕获前位置，才能再次尝试。
     if (this.worldPortalRequested) {
       this.worldPortalRequested = false;
       this.whirlpoolPortals.resetCapture(this.ship);
       this.maelstrom.resetCapture(this.ship);
     }
-    this.lastClock = performance.now();
-    this.startLoop();
+  }
+
+  resize(): void {
+    this.updateSizes();
+  }
+
+  setQuality(shadows: boolean, postProcessing: boolean): void {
+    this.renderer.shadowMap.enabled = shadows;
+    this.sun.castShadow = shadows;
+    this.postProcessing = postProcessing;
   }
 
   setTouchMovement(throttle: number, steer: number, sprint = false): void {
@@ -566,17 +567,7 @@ export class World {
     showToast(
       `传送门正在打开：前往${WORLD_NAMING[targetWorldId].chineseTitle}。`,
     );
-    const fallbackHref =
-      targetWorldId === WORLD_NAMING.cosmic.id
-        ? new URL("../", window.location.href).href
-        : new URL(
-            `../?${WORLD_QUERY_PARAM}=${getWorldUrlParam(targetWorldId)}`,
-            window.location.href,
-          ).href;
-    requestReturnToHost({
-      targetWorldId,
-      fallbackHref,
-    });
+    this.onPortalRequest?.(targetWorldId);
   }
 
   /** 给海豚随机安排下一次跃水的地点/朝向/弧高 */
@@ -651,18 +642,9 @@ export class World {
     this.renderer.toneMappingExposure = cur.exposure;
   }
 
-  // ------------------------------------------------------------------
-  private startLoop(): void {
-    if (this.disposed || this.paused || this.frameHandle !== null) return;
-    this.frameHandle = requestAnimationFrame(this.loop);
-  }
-
-  private loop = (): void => {
-    this.frameHandle = null;
+  update(dt: number): void {
     if (this.disposed || this.paused) return;
-    const now = performance.now();
-    let dt = (now - this.lastClock) / 1000;
-    this.lastClock = now;
+    this.updateSizes();
     dt = Math.min(dt, 0.05);
     this.fps = this.fps * 0.95 + (1 / Math.max(dt, 1e-4)) * 0.05;
     if (this.paused) return;
@@ -709,7 +691,7 @@ export class World {
     if (portalApproach.startedCapture) {
       this.controls.clearMovement();
       if (portalApproach.targetWorldId)
-        requestWorldPreload(portalApproach.targetWorldId);
+        this.onPortalPreload?.(portalApproach.targetWorldId);
       const targetName = portalApproach.targetWorldId
         ? WORLD_NAMING[portalApproach.targetWorldId].chineseTitle
         : "目标世界";
@@ -723,7 +705,7 @@ export class World {
     );
     if (maelstromApproach.startedCapture) {
       this.controls.clearMovement();
-      requestWorldPreload(WORLD_NAMING.jianghu.id);
+      this.onPortalPreload?.(WORLD_NAMING.jianghu.id);
       showToast("海流突然失控，小船正在被卷入大漩涡。");
     }
     const captureActive =
@@ -937,39 +919,47 @@ export class World {
     if (maelstromApproach.captureActive) {
       this.cameraRig.applyShake(sim, 0.08 + maelstromApproach.pullK * 0.92);
     }
-    this.postfx.render({
-      focusK,
-      time: sim,
-      nightK: this.tod.nightK,
-      tint: this.tod.tint,
-      tintAmt: this.tod.tintAmt,
-    });
-    if (!this.bootDone) {
-      this.bootDone = true;
-      this.onFirstFrame?.();
-      this.onFirstFrame = null;
-      const el = document.getElementById("loading");
-      if (el) {
-        el.style.opacity = "0";
-        setTimeout(() => el.remove(), 1000);
-      }
-    }
+    this.renderFrame.focusK = focusK;
+    this.renderFrame.time = sim;
+    this.renderFrame.nightK = this.tod.nightK;
+    this.renderFrame.tint.copy(this.tod.tint);
+    this.renderFrame.tintAmt = this.tod.tintAmt;
+  }
 
-    this.startLoop();
-  };
+  render(): void {
+    if (this.disposed) return;
+    if (this.postProcessing) {
+      this.postfx.render(this.renderFrame);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
 
   dispose(): void {
     this.disposed = true;
-    if (this.frameHandle !== null) {
-      cancelAnimationFrame(this.frameHandle);
-      this.frameHandle = null;
-    }
-    window.removeEventListener("resize", this.updateSizes);
     this.controls.detach();
     this.whirlpoolPortals.dispose();
     this.maelstrom.dispose();
     this.babelReward.dispose();
-    this.renderer.dispose();
+    this.postfx.dispose();
+    this.scene.traverse((object) => {
+      const geometry = (object as THREE.Mesh).geometry;
+      geometry?.dispose();
+      const material = (object as THREE.Mesh).material;
+      const materials = Array.isArray(material)
+        ? material
+        : material
+          ? [material]
+          : [];
+      for (const ownedMaterial of materials) {
+        for (const value of Object.values(ownedMaterial)) {
+          if (value instanceof THREE.Texture) value.dispose();
+        }
+        ownedMaterial.dispose();
+      }
+    });
+    this.scene.clear();
+    if (world === this) world = null;
   }
 }
 
@@ -1398,10 +1388,11 @@ class WhirlpoolPortalLayer {
 
 let world: World | null = null;
 export function createWorld(
-  canvas: HTMLCanvasElement,
+  renderer: THREE.WebGLRenderer,
   islands: IslandDef[],
+  shadows = true,
 ): World {
-  world = new World(canvas, islands);
+  world = new World(renderer, islands, shadows);
   return world;
 }
 export function getWorld(): World | null {

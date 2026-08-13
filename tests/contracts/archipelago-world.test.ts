@@ -1,12 +1,38 @@
-// Archipelago legacy 适配器契约测试：验证首帧就绪、消息路由和资源清理。
-// 测试只模拟 iframe 消息，不启动子应用或 WebGLRenderer。
+// Archipelago 原生 World Module 契约测试：验证共享 renderer、Runtime 帧注册和资源回收。
+// 测试隔离真实 WebGL 场景，只检查 World Module 与 scope 之间的 Interface。
 import * as THREE from "three";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorldScope } from "../../src/runtime/contracts";
-import { archipelagoWorld } from "../../src/worlds/archipelago";
 import { archipelagoManifest } from "../../src/worlds/archipelago/manifest";
-import { ARCHIPELAGO_MESSAGE_PROTOCOL } from "../../src/worlds/archipelago/messages";
-import { WORLD_NAMING } from "../../src/worlds/worlds.config";
+
+const world = {
+  scene: new THREE.Scene(),
+  camera: new THREE.OrthographicCamera(),
+  update: vi.fn(),
+  render: vi.fn(),
+  dispose: vi.fn(),
+  setPaused: vi.fn(),
+  setQuality: vi.fn(),
+  onOpenProject: null as ((islandId: string, projectId: string) => void) | null,
+  onPortalPreload: null as ((targetWorldId: string) => void) | null,
+  onPortalRequest: null as ((targetWorldId: string) => void) | null,
+};
+const createWorld = vi.fn(() => world);
+const app = { mount: vi.fn(), unmount: vi.fn() };
+
+vi.mock("vue", () => ({
+  createApp: vi.fn(() => app),
+  reactive: <T>(value: T) => value,
+  computed: <T>(read: () => T) => ({ get value() { return read(); } }),
+}));
+vi.mock("../../src/worlds/archipelago/ui/App.vue", () => ({
+  default: {},
+}));
+vi.mock("../../src/worlds/archipelago/scene/world/island-world", () => ({
+  createWorld,
+}));
+
+const { archipelagoWorld } = await import("../../src/worlds/archipelago");
 
 const mediaQuery = {
   matches: false,
@@ -21,7 +47,7 @@ const mediaQuery = {
 
 function scope(): WorldScope {
   const cleanups: Array<() => void> = [];
-  let renderView: { scene: THREE.Scene; camera: THREE.Camera } | null = null;
+  let renderView: Parameters<WorldScope["render"]["publish"]>[0] | null = null;
   return {
     id: archipelagoManifest.id,
     manifest: archipelagoManifest,
@@ -37,14 +63,11 @@ function scope(): WorldScope {
         };
       },
       dispose() {
-        for (const cleanup of cleanups.splice(0)) cleanup();
+        for (const cleanup of cleanups.splice(0).reverse()) cleanup();
       },
     },
     frame: { add: vi.fn(() => ({ dispose: vi.fn() })) },
-    story: {
-      read: vi.fn(),
-      refresh: vi.fn(),
-    },
+    story: { read: vi.fn(), refresh: vi.fn() },
     collections: {
       read: vi.fn(),
       subscribe: vi.fn(() => ({ dispose: vi.fn() })),
@@ -54,12 +77,10 @@ function scope(): WorldScope {
     loader: { manager: new THREE.LoadingManager(), hide: vi.fn() },
     portals: {
       register: vi.fn(() => ({
-        id: "archipelago-cosmic-gate",
         dispose: vi.fn(),
         preload: vi.fn(),
         request: vi.fn(),
         setProximity: vi.fn(),
-        setEnabled: vi.fn(),
       })),
     },
     render: {
@@ -72,6 +93,7 @@ function scope(): WorldScope {
       renderer: {} as THREE.WebGLRenderer,
       isMobile: false,
       setQuality: vi.fn(),
+      resetWorldState: vi.fn(),
       resize: vi.fn(),
       dispose: vi.fn(),
     },
@@ -94,151 +116,58 @@ function scope(): WorldScope {
   };
 }
 
-async function installReady(worldScope: WorldScope): Promise<HTMLIFrameElement> {
-  const installation = archipelagoWorld.install(worldScope);
-  const iframe = document.querySelector<HTMLIFrameElement>(
-    ".archipelago-legacy-frame",
-  )!;
-  window.dispatchEvent(
-    new MessageEvent("message", {
-      data: {
-        protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
-        type: "archipelago.ready",
-      },
-      origin: window.location.origin,
-      source: iframe.contentWindow,
-    }),
-  );
-  await installation;
-  return iframe;
-}
+beforeEach(() => {
+  vi.clearAllMocks();
+  world.onOpenProject = null;
+  world.onPortalPreload = null;
+  world.onPortalRequest = null;
+  document.body.innerHTML = "";
+});
 
-describe("archipelagoWorld legacy adapter", () => {
-  it("returns keyboard focus to the iframe when the child becomes ready", async () => {
+describe("archipelagoWorld native module", () => {
+  it("uses the Runtime renderer and publishes the native scene", async () => {
     const worldScope = scope();
-    const installation = archipelagoWorld.install(worldScope);
-    const iframe = document.querySelector<HTMLIFrameElement>(
-      ".archipelago-legacy-frame",
-    )!;
-    const focusIframe = vi.spyOn(iframe, "focus").mockImplementation(() => {
-      /* jsdom does not move real browser focus. */
+
+    await archipelagoWorld.install(worldScope);
+
+    expect(createWorld).toHaveBeenCalledWith(
+      worldScope.rendering.renderer,
+      expect.any(Array),
+      true,
+    );
+    expect(worldScope.frame.add).toHaveBeenCalledWith(
+      "animation",
+      expect.any(Function),
+    );
+    expect(worldScope.render.publish).toHaveBeenCalledWith({
+      scene: world.scene,
+      camera: world.camera,
+      render: expect.any(Function),
     });
-    const focusChild = vi
-      .spyOn(iframe.contentWindow!, "focus")
-      .mockImplementation(() => {
-        /* jsdom does not move real browser focus. */
-      });
-
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: {
-          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
-          type: "archipelago.ready",
-        },
-        origin: window.location.origin,
-        source: iframe.contentWindow,
-      }),
-    );
-
-    expect(focusIframe).toHaveBeenCalledWith({ preventScroll: true });
-    expect(focusChild).toHaveBeenCalledOnce();
-    await installation;
-    worldScope.resources.dispose();
+    expect(world.update).toHaveBeenCalledWith(0);
+    expect(world.render).toHaveBeenCalledOnce();
+    expect(document.querySelector("iframe")).toBeNull();
   });
 
-  it("does not complete installation before the child reports its first frame", async () => {
+  it("disposes frame, lifecycle, Vue and scene resources with the scope", async () => {
     const worldScope = scope();
-    let installed = false;
-    const installation = archipelagoWorld.install(worldScope).then(() => {
-      installed = true;
-    });
-    const iframe = document.querySelector<HTMLIFrameElement>(
-      ".archipelago-legacy-frame",
-    )!;
+    await archipelagoWorld.install(worldScope);
+    const frameRegistration = vi.mocked(worldScope.frame.add).mock.results[0]
+      .value;
+    const activityRegistration = vi.mocked(
+      worldScope.lifecycle.onActivity,
+    ).mock.results[0].value;
+    const qualityRegistration = vi.mocked(
+      worldScope.lifecycle.onQuality,
+    ).mock.results[0].value;
 
-    await Promise.resolve();
-    expect(installed).toBe(false);
-
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: {
-          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
-          type: "archipelago.ready",
-        },
-        origin: window.location.origin,
-        source: iframe.contentWindow,
-      }),
-    );
-    await installation;
-    expect(installed).toBe(true);
     worldScope.resources.dispose();
-  });
 
-  it("keeps legacy return messages routed through the active portal", async () => {
-    const worldScope = scope();
-    const iframe = await installReady(worldScope);
-    const portalRequest = vi.mocked(worldScope.portals.register).mock.results[0]
-      .value.request;
-
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: {
-          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
-          type: "archipelago.request-return",
-        },
-        origin: window.location.origin,
-        source: iframe.contentWindow,
-      }),
-    );
-
-    expect(portalRequest).toHaveBeenCalledOnce();
-    worldScope.resources.dispose();
-  });
-
-  it("routes child preload intent through the active Portal", async () => {
-    const worldScope = scope();
-    const iframe = await installReady(worldScope);
-    const portalPreload = vi.mocked(worldScope.portals.register).mock.results[0]
-      .value.preload;
-
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: {
-          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
-          type: "archipelago.preload-world",
-          targetWorldId: WORLD_NAMING.jianghu.id,
-        },
-        origin: window.location.origin,
-        source: iframe.contentWindow,
-      }),
-    );
-
-    expect(portalPreload).toHaveBeenCalledOnce();
-    worldScope.resources.dispose();
-  });
-
-  it("navigates same-origin Cosmic return requests without using the Jianghu portal", async () => {
-    const worldScope = scope();
-    const iframe = await installReady(worldScope);
-    const portalRequest = vi.mocked(worldScope.portals.register).mock.results[0]
-      .value.request;
-    const targetHref = `${window.location.origin}/#cosmic-return`;
-
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: {
-          protocol: ARCHIPELAGO_MESSAGE_PROTOCOL,
-          type: "archipelago.request-return",
-          targetWorldId: WORLD_NAMING.cosmic.id,
-          targetHref,
-        },
-        origin: window.location.origin,
-        source: iframe.contentWindow,
-      }),
-    );
-
-    expect(portalRequest).not.toHaveBeenCalled();
-    expect(window.location.href).toBe(targetHref);
-    worldScope.resources.dispose();
+    expect(frameRegistration.dispose).toHaveBeenCalledOnce();
+    expect(activityRegistration.dispose).toHaveBeenCalledOnce();
+    expect(qualityRegistration.dispose).toHaveBeenCalledOnce();
+    expect(app.unmount).toHaveBeenCalledOnce();
+    expect(world.dispose).toHaveBeenCalledOnce();
+    expect(document.querySelector(".archipelago-ui-root")).toBeNull();
   });
 });

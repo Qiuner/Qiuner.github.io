@@ -121,14 +121,20 @@ html[data-world="archipelago"],
 html[data-world="archipelago"] body {
   overflow: hidden;
 }
-.archipelago-legacy-frame {
+.archipelago-ui-root {
   z-index: 80;
-  background: #1a9db4;
-  border: 0;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
   position: fixed;
   inset: 0;
+}
+.archipelago-ui-root .archipelago-ui {
+  pointer-events: none;
+}
+.archipelago-ui-root button,
+.archipelago-ui-root a,
+.archipelago-ui-root dialog,
+.archipelago-ui-root [role="button"] {
+  pointer-events: auto;
 }
 html[data-world="archipelago"] .site-header,
 html[data-world="archipelago"] .route-rail,

@@ -28,6 +28,16 @@ export class ThreeRendererHost implements RendererHost {
     this.resize();
   }
 
+  resetWorldState(): void {
+    // World 切换前恢复共享 renderer 基线，避免来源 Session 的状态污染目标世界。
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.setRenderTarget(null);
+    this.renderer.autoClear = true;
+  }
+
   resize(): void {
     this.renderer.setPixelRatio(
       Math.min(

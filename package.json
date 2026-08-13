@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build:archipelago": "vite build vendor/island-sea --outDir ../../public/archipelago-original --emptyOutDir",
-    "build": "npm run build:archipelago && astro check && astro build",
+    "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run"

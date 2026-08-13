@@ -9,7 +9,10 @@ import {
 } from "vue";
 import { store, islandById } from "../store";
 import { getWorld } from "../scene/world/island-world";
-import { requestProjectOpen, requestReturnToHost } from "../host-bridge";
+import {
+  openArchipelagoProject,
+  requestArchipelagoPortal,
+} from "../ui-actions";
 import type { IslandPhotoRef } from "../islands";
 import { installDeferredDocumentClick } from "./deferred-document-click";
 import { WORLD_NAMING } from "../../worlds.config";
@@ -81,9 +84,7 @@ watch(
 
 function open(projectId: string) {
   const project = island.value?.projects.find((item) => item.id === projectId);
-  if (project && island.value) {
-    requestProjectOpen(island.value.id, project.id, project.url, project.name);
-  }
+  if (project) openArchipelagoProject(project.url);
 }
 
 function selectCarouselPhoto(index: number) {
@@ -162,10 +163,7 @@ function back() {
 
 function returnToHost() {
   closePhoto();
-  requestReturnToHost({
-    targetWorldId: WORLD_NAMING.cosmic.id,
-    fallbackHref: new URL("../", window.location.href).href,
-  });
+  requestArchipelagoPortal(WORLD_NAMING.cosmic.id);
 }
 
 function handleDocumentClick(event: MouseEvent) {

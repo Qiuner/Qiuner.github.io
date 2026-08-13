@@ -1,156 +1,159 @@
-// Archipelago World 的 legacy 适配器：暂时保留原 island-sea iframe/Vue 应用。
-// Host 负责跨 World 契约和生命周期，iframe 内部仍保留自己的渲染所有权。
-import * as THREE from "three";
+// Archipelago 原生 World Module：把海岛场景和 Vue HUD 安装到 Runtime 提供的 scope。
+// Runtime 仍独占 renderer、RAF、Portal Journey 和 Session 资源回收。
+import { createApp } from "vue";
 import type {
+  ActivityLevel,
+  PortalDescriptor,
   PortalJourneyState,
   PortalRegistration,
+  QualityBudget,
   WorldModule,
 } from "../../runtime/contracts";
-import {
-  ARCHIPELAGO_MESSAGE_PROTOCOL,
-  isArchipelagoBridgeMessage,
-} from "./messages";
 import { archipelagoManifest } from "./manifest";
-import { WORLD_NAMING } from "../worlds.config";
+import { loadPortfolioIslands } from "./portfolio-islands";
+import { createWorld } from "./scene/world/island-world";
+import { islandById, setIslands } from "./store";
+import { installArchipelagoUiActions } from "./ui-actions";
+import App from "./ui/App.vue";
+import "./ui/style.css";
 import { WORLD_PORTALS } from "../portals.config";
+import {
+  WORLD_NAMING,
+  type KnownWorldId,
+} from "../worlds.config";
+
+const PORTAL_DESCRIPTORS = {
+  [WORLD_NAMING.cosmic.id]: WORLD_PORTALS.archipelagoToCosmic,
+  [WORLD_NAMING.jianghu.id]: WORLD_PORTALS.archipelagoToJianghu,
+} satisfies Record<
+  typeof WORLD_NAMING.cosmic.id | typeof WORLD_NAMING.jianghu.id,
+  PortalDescriptor
+>;
+
+function openProject(href: string): void {
+  const url = new URL(href, window.location.href);
+  if (url.protocol !== "http:" && url.protocol !== "https:") return;
+  window.open(url.href, "_blank", "noopener,noreferrer");
+}
 
 export const archipelagoWorld: WorldModule = {
   manifest: archipelagoManifest,
   async install(scope) {
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1a9db4);
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
-    camera.position.z = 1;
+    const islands = loadPortfolioIslands();
+    setIslands(islands);
 
-    const iframe = document.createElement("iframe");
-    iframe.className = "archipelago-legacy-frame";
-    iframe.title = WORLD_NAMING.archipelago.title;
-    iframe.tabIndex = 0;
-    const query = new URLSearchParams(WORLD_NAMING.archipelago.legacyQuery);
-    if (scope.lifecycle.quality.shadows === "off") query.set("noshadow", "");
-    iframe.src = `${import.meta.env.BASE_URL}${WORLD_NAMING.archipelago.assetBasePath}/index.html?${query}`;
-    iframe.allow = "fullscreen";
-
-    let activity = scope.lifecycle.activity;
-    let portalPaused = false;
+    const world = createWorld(
+      scope.rendering.renderer,
+      islands,
+      scope.lifecycle.quality.shadows !== "off",
+    );
+    let activity: ActivityLevel = scope.lifecycle.activity;
+    let quality: QualityBudget = scope.lifecycle.quality;
     let portal: PortalRegistration | null = null;
-    let resolveFirstFrame: (() => void) | null = null;
-    let rejectFirstFrame: ((error: Error) => void) | null = null;
-    const firstFrame = new Promise<void>((resolve, reject) => {
-      resolveFirstFrame = resolve;
-      rejectFirstFrame = reject;
+    let portalTarget: KnownWorldId | null = null;
+    let lastUpdateElapsed = Number.NEGATIVE_INFINITY;
+
+    const setPortal = (targetWorldId: KnownWorldId): PortalRegistration | null => {
+      const descriptor =
+        PORTAL_DESCRIPTORS[
+          targetWorldId as keyof typeof PORTAL_DESCRIPTORS
+        ];
+      if (!descriptor) return null;
+      if (portal && portalTarget === targetWorldId) return portal;
+      portal?.dispose();
+      portalTarget = targetWorldId;
+      portal = scope.portals.register({
+        ...descriptor,
+        onStateChange(state: PortalJourneyState) {
+          const journeyActive =
+            state === "preparing" ||
+            state === "crossing" ||
+            state === "arriving";
+          world.setPaused(activity !== "active" || journeyActive);
+        },
+      });
+      portal.setProximity(1);
+      return portal;
+    };
+
+    world.onOpenProject = (islandId, projectId) => {
+      const project = islandById(islandId)?.projects.find(
+        (item) => item.id === projectId,
+      );
+      if (project) openProject(project.url);
+    };
+    world.onPortalPreload = (targetWorldId) => {
+      setPortal(targetWorldId)?.preload();
+    };
+    world.onPortalRequest = (targetWorldId) => {
+      setPortal(targetWorldId)?.request();
+    };
+    world.setQuality(
+      quality.shadows !== "off",
+      quality.postProcessing !== "off",
+    );
+    world.setPaused(activity !== "active");
+
+    const uiRoot = document.createElement("div");
+    uiRoot.className = "archipelago-ui-root";
+    document.body.append(uiRoot);
+    const app = createApp(App);
+    app.mount(uiRoot);
+
+    const uninstallUiActions = installArchipelagoUiActions({
+      openProject,
+      requestPortal(targetWorldId) {
+        setPortal(targetWorldId)?.request();
+      },
     });
-    const readyTimeout = window.setTimeout(() => {
-      rejectFirstFrame?.(new Error("Archipelago first frame timed out."));
-      rejectFirstFrame = null;
-      resolveFirstFrame = null;
-    }, 12000);
-    const focusChild = () => {
-      // legacy iframe 拥有 WASD 控制；全屏或恢复后焦点可能回到 host，需要还给子应用。
-      if (!iframe.isConnected) return;
-      iframe.focus({ preventScroll: true });
-      iframe.contentWindow?.focus();
-    };
-    const postToChild = (type: "archipelago.pause" | "archipelago.resume") => {
-      iframe.contentWindow?.postMessage(
-        { protocol: ARCHIPELAGO_MESSAGE_PROTOCOL, type },
-        window.location.origin,
-      );
-    };
-    const syncActivity = () => {
-      postToChild(
-        activity === "active" && !portalPaused
-          ? "archipelago.resume"
-          : "archipelago.pause",
-      );
-      if (activity === "active" && !portalPaused) {
-        window.setTimeout(focusChild, 0);
-      }
-    };
-    const openProject = (href: string) => {
-      const url = new URL(href, window.location.href);
-      if (url.protocol !== "http:" && url.protocol !== "https:") return;
-      window.open(url.href, "_blank", "noopener,noreferrer");
-    };
-    const navigateToSameOrigin = (href: string) => {
-      const url = new URL(href, window.location.href);
-      if (url.origin !== window.location.origin) return;
-      window.location.href = url.href;
-    };
-
-    const handlePortalState = (state: PortalJourneyState) => {
-      portalPaused =
-        state === "preparing" || state === "crossing" || state === "arriving";
-      syncActivity();
-    };
-    const handleMessage = (event: MessageEvent) => {
-      if (event.source !== iframe.contentWindow) return;
-      if (event.origin !== window.location.origin) return;
-      if (!isArchipelagoBridgeMessage(event.data)) return;
-
-      switch (event.data.type) {
-        case "archipelago.ready":
-          window.clearTimeout(readyTimeout);
-          resolveFirstFrame?.();
-          resolveFirstFrame = null;
-          rejectFirstFrame = null;
-          syncActivity();
-          focusChild();
-          break;
-        case "archipelago.request-return":
-          if (event.data.targetWorldId === WORLD_NAMING.cosmic.id) {
-            navigateToSameOrigin(
-              event.data.targetHref ?? import.meta.env.BASE_URL,
-            );
-          } else {
-            portal?.request();
-          }
-          break;
-        case "archipelago.preload-world":
-          if (event.data.targetWorldId === WORLD_NAMING.jianghu.id) {
-            portal?.preload();
-          }
-          break;
-        case "archipelago.project-open":
-          openProject(event.data.href);
-          break;
-        case "archipelago.focus-island":
-          // host 保留跨 World 契约，未来 URL 状态和资料浮层不需要读取 Vue 内部状态。
-          break;
-      }
-    };
 
     const activityRegistration = scope.lifecycle.onActivity((level) => {
       activity = level;
-      syncActivity();
+      world.setPaused(activity !== "active");
+      lastUpdateElapsed = Number.NEGATIVE_INFINITY;
     });
-    window.addEventListener("message", handleMessage);
-    iframe.addEventListener("load", syncActivity);
-    document.body.append(iframe);
-    // Legacy 子应用有自己的首屏加载页；Host loader 继续覆盖只会隐藏真实的海岛加载进度。
-    scope.loader.hide();
-    document.addEventListener("fullscreenchange", focusChild);
+    const qualityRegistration = scope.lifecycle.onQuality((budget) => {
+      quality = budget;
+      world.setQuality(
+        quality.shadows !== "off",
+        quality.postProcessing !== "off",
+      );
+    });
+    const frameRegistration = scope.frame.add("animation", (frame) => {
+      if (activity !== "active") return;
+      const interval = 1 / quality.animationRate;
+      if (
+        lastUpdateElapsed !== Number.NEGATIVE_INFINITY &&
+        frame.elapsed - lastUpdateElapsed + Number.EPSILON < interval
+      ) {
+        return;
+      }
+      const delta =
+        lastUpdateElapsed === Number.NEGATIVE_INFINITY
+          ? frame.delta
+          : Math.min(frame.elapsed - lastUpdateElapsed, 0.05);
+      lastUpdateElapsed = frame.elapsed;
+      world.update(delta);
+    });
+
     scope.resources.defer(() => {
-      window.clearTimeout(readyTimeout);
-      postToChild("archipelago.pause");
+      frameRegistration.dispose();
       activityRegistration.dispose();
-      iframe.removeEventListener("load", syncActivity);
-      document.removeEventListener("fullscreenchange", focusChild);
-      window.removeEventListener("message", handleMessage);
-      iframe.remove();
+      qualityRegistration.dispose();
+      uninstallUiActions();
+      app.unmount();
+      uiRoot.remove();
+      portal?.dispose();
+      world.dispose();
     });
 
-    // Legacy 子应用必须完成真实首帧后才能接管画面；失败或取消由 Session 安装器统一回滚。
-    await firstFrame;
-    if (scope.signal.aborted) return;
-
-    portal = scope.portals.register({
-      ...WORLD_PORTALS.archipelagoToJianghu,
-      onStateChange: handlePortalState,
+    // install 返回前先完成一次模拟和实际出帧，Portal Journey 才能把目标视为可提交。
+    world.update(0);
+    world.render();
+    scope.render.publish({
+      scene: world.scene,
+      camera: world.camera,
+      render: () => world.render(),
     });
-    portal.setProximity(1);
-    scope.resources.defer(() => portal.dispose());
-
-    scope.render.publish({ scene, camera });
   },
 };

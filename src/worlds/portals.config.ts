@@ -18,6 +18,14 @@ export const WORLD_PORTALS = {
     label: "ENTER JIANGHU",
     targetLabel: "JIANGHU",
   },
+  archipelagoToCosmic: {
+    id: "archipelago-cosmic-gate",
+    targetWorldId: WORLD_NAMING.cosmic.id,
+    eyebrow: "WORLD GATE / ARCANE CURRENT",
+    label: "RETURN TO COSMIC",
+    targetLabel: "COSMIC",
+    transitionStyle: "tidal",
+  },
   jianghuToCosmic: {
     id: "jianghu-cosmic-gate",
     targetWorldId: WORLD_NAMING.cosmic.id,

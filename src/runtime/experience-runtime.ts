@@ -209,7 +209,16 @@ export async function startExperience(
     document.documentElement.dataset.world = worldId;
     // 先让目标 World 完整发布 Render View，再替换 activeSession；这样失败时来源世界仍在。
     let nextSession: WorldSession;
+    const renderer = rendering.renderer;
+    const previousRendererState = {
+      toneMapping: renderer.toneMapping,
+      toneMappingExposure: renderer.toneMappingExposure,
+      shadowEnabled: renderer.shadowMap.enabled,
+      shadowType: renderer.shadowMap.type,
+      autoClear: renderer.autoClear,
+    };
     try {
+      rendering.resetWorldState();
       nextSession = await installWorldSession(worldId, world, {
         frame,
         story,
@@ -224,6 +233,13 @@ export async function startExperience(
         signal,
       });
     } catch (error) {
+      renderer.toneMapping = previousRendererState.toneMapping;
+      renderer.toneMappingExposure =
+        previousRendererState.toneMappingExposure;
+      renderer.shadowMap.enabled = previousRendererState.shadowEnabled;
+      renderer.shadowMap.type = previousRendererState.shadowType;
+      renderer.autoClear = previousRendererState.autoClear;
+      renderer.setRenderTarget(null);
       if (previousWorldDataset === undefined) {
         delete document.documentElement.dataset.world;
       } else {

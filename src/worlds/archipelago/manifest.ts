@@ -1,5 +1,5 @@
-// Archipelago World 的资源与能力声明；当前仍指向 legacy island-sea 构建产物。
-// 迁移完成前，manifest 用来让 Runtime 识别预算和可支持活动级别。
+// Archipelago World 的资源与能力声明；代码由原生 World Module 按需加载。
+// 这里声明 Runtime 预加载所需的公开媒体和质量预算，不描述场景内部 Module。
 import { defineWorldManifest } from "../../runtime/world-manifest";
 import { WORLD_NAMING } from "../worlds.config";
 
@@ -9,8 +9,8 @@ export const archipelagoManifest = defineWorldManifest({
   entryPoster: WORLD_NAMING.archipelago.entryPoster,
   supportedActivities: ["active", "near", "distant"],
   assets: {
-    critical: [`${WORLD_NAMING.archipelago.assetBasePath}/index.html`],
-    deferred: [`${WORLD_NAMING.archipelago.assetBasePath}/assets/index.js`],
+    critical: [],
+    deferred: [],
     quality: {
       high: ["archipelago-dynamic-shadows"],
       balanced: ["archipelago-reduced-shadows"],

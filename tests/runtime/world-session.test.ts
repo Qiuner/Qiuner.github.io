@@ -69,6 +69,7 @@ function dependencies() {
       renderer: {} as THREE.WebGLRenderer,
       isMobile: false,
       setQuality: vi.fn(),
+      resetWorldState: vi.fn(),
       resize: vi.fn(),
       dispose: vi.fn(),
     },

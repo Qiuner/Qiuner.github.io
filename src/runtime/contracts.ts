@@ -153,6 +153,7 @@ export interface RendererHost {
   readonly renderer: THREE.WebGLRenderer;
   readonly isMobile: boolean;
   setQuality(budget: QualityBudget): void;
+  resetWorldState(): void;
   resize(): void;
   dispose(): void;
 }

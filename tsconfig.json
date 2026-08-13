@@ -7,8 +7,6 @@
     }
   },
   "exclude": [
-    "vendor/island-sea",
-    "public/archipelago-original",
     "dist"
   ]
 }

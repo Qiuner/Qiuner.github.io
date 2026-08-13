@@ -141,4 +141,8 @@ export class PostFX {
     this.bloom.strength = 0.42 + 0.4 * p.nightK;
     this.composer.render();
   }
+
+  dispose(): void {
+    this.composer.dispose();
+  }
 }
