@@ -1,6 +1,6 @@
 # 迁移债清单
 
-更新时间：2026-08-11
+更新时间：2026-08-13
 
 这份文档记录从旧版静态页面和 `island-sea` 迁移到多世界 Portfolio
 架构后，仍然暂时保留的结构性问题。
@@ -29,6 +29,12 @@
 - Archipelago 的视觉资源、岛屿建模、海面 Shader、小船和航行逻辑暂时保留。
 - Archipelago HUD 已从深色仪表盘改为浅色航海图册方向；岛屿目录只展示
   已有作品岛，未来雾岛仍留在 3D 海域中但不进入目录。
+- Archipelago 已加入巴别塔特殊地标、诺亚方舟解锁与持久化船型切换；
+  特殊地标不混入 Portfolio Project 或作品岛档案。
+- Archipelago 的漩涡入口已抽成可映射多个目标 World 的场景层，并为
+  Cosmic 与 Jianghu 提供可见目的地标签。
+- Runtime 已在目标 World Session 成功安装后同步 `?world=`；安装失败不会
+  提前污染当前 URL。
 
 当前最重要的所有权例外是：Archipelago 仍通过 Legacy Adapter 以 iframe
 形式运行。
@@ -37,11 +43,11 @@
 
 | 优先级 | 债务 | 当前影响 |
 | --- | --- | --- |
-| `P0` | Archipelago Legacy iframe 与 Loading Renderer | 同一页面可能存在两套 renderer、Three.js 和 RAF，阻碍 Runtime 单一所有权 |
-| `P0` | Portal URL 与浏览器历史事务未完成 | World 切换后 URL 不更新，前进、后退也不能恢复 World Session |
+| `P0` | Archipelago Legacy iframe 与辅助 Renderer | 主场景、Loading 和船型预览可能同时拥有独立 renderer 与 RAF，阻碍 Runtime 单一所有权 |
+| `P0` | Portal URL 与浏览器历史事务未完成 | 成功切换会同步当前 URL，但不会建立历史栈，前进、后退也不能恢复 World Session |
 | `P1` | Quality Budget 缺少运行时闭环 | 当前只根据启动信号选档，不能按真实帧时间动态降级或恢复 |
 | `P1` | 浏览器级 Runtime 验证不足 | 尚未覆盖 GPU 资源增长、context lost、真实 Journey 和视觉回归 |
-| `P2` | 架构文档与三世界实现不同步 | 文档仍有“两套 World Binding”和等待第三世界的过期描述 |
+| `P2` | Copied Source Ownership | 新能力继续落在 `vendor/island-sea`，正式 Archipelago 所有权尚未迁回 `src/worlds/archipelago` |
 
 ## 偿还顺序
 
@@ -62,7 +68,8 @@ Three.js；那会同时改变视觉、生命周期和所有权，难以判断回
 
 Archipelago 通过 iframe 启动自己的 Vue 应用。这个应用拥有自己的
 canvas、`WebGLRenderer`、浏览器 RAF、resize listener、keyboard listener
-和 GPU 资源。
+和 GPU 资源。船型选择面板还会为两个卡片预览各自创建低功耗 renderer 与
+RAF；这些资源能随面板销毁，但仍扩大了同页并行渲染数量。
 
 这违反 [ADR-0002](adr/0002-runtime-owns-rendering-and-lifecycle.zh-CN.md)：
 Runtime 应该是 canvas、renderer、帧循环、输入和 World Session 的唯一所有者。
@@ -136,7 +143,7 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 - iframe 隐藏或离开时能暂停更新。
 - Portal Journey 仍然满足原子提交和回滚规则。
 
-## 3. Archipelago Loading Renderer
+## 3. Archipelago 辅助 Renderer
 
 状态：`P1 / 待迁移`
 
@@ -145,16 +152,19 @@ Portfolio Overlay；pause/resume 也只是暂停模拟，没有停止子应用�
 - `vendor/island-sea/index.html`
 - `vendor/island-sea/src/loading-screen.ts`
 - `vendor/island-sea/src/loading-scene.ts`
+- `vendor/island-sea/src/three/ship-card-preview.ts`
 
 当前问题：
 
-海岛加载页会短暂创建第二个 renderer 和第二个 RAF。它用于保护首帧视觉，
-但与 Runtime 的单一渲染所有权冲突，也增加了低性能设备的启动成本。
+海岛加载页会短暂创建第二个 renderer 和第二个 RAF。巴别塔船型面板打开时，
+两个船型卡片也各自创建 renderer 和 RAF。它们都能局部销毁，但与 Runtime
+的单一渲染所有权冲突，也增加了低性能设备的启动成本和 GPU context 数量。
 
 偿还目标：
 
 - 第一阶段：保留 loading 画面，但改成静态 poster 或宿主 loader。
 - 第二阶段：使用 Runtime 的 renderer 和 loading pipeline。
+- 船型卡片优先改为预渲染图片、主场景快照或共享的单个预览 pipeline。
 - 加载完成后只切换场景，不再创建第二个渲染循环。
 
 完成标准：
@@ -343,7 +353,7 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 
 ## 9. Portal URL 与浏览器历史事务
 
-状态：`P0 / 未实现`
+状态：`P0 / 第一阶段已实现，待补历史事务`
 
 涉及：
 
@@ -354,9 +364,13 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 
 当前问题：
 
-入口只在启动时读取 `?world=`。Portal Journey 提交后不会更新 URL，也没有
-监听 `popstate`，因此刷新、分享链接、浏览器前进和后退无法稳定表达当前
-World Session。Archipelago 的 `focus-island` 消息也尚未投射为 URL 状态。
+入口会在启动时读取 `?world=`，Runtime 也会在目标 World Session 成功安装后
+使用 `replaceState` 同步当前 `?world=`。安装失败时会回滚宿主的
+`data-world`，不会提前写入目标 URL。
+
+当前仍没有 `pushState` 历史栈或 `popstate` 监听，因此浏览器前进、后退不能
+恢复 World Session；直接切换使用 `replaceState` 也意味着用户无法逐步返回
+之前访问的 World。Archipelago 的 `focus-island` 消息仍未投射为 URL 状态。
 
 偿还目标：
 
@@ -373,7 +387,7 @@ World Session。Archipelago 的 `focus-island` 消息也尚未投射为 URL 状�
 
 ## 10. 架构文档同步
 
-状态：`P2 / 待更新`
+状态：`P2 / 已完成本轮同步`
 
 涉及：
 
@@ -381,11 +395,12 @@ World Session。Archipelago 的 `focus-island` 消息也尚未投射为 URL 状�
 - `docs/MIGRATION-DEBT.md`
 - `CONTEXT.zh-CN.md`
 
-当前问题：
+本轮已完成：
 
-领域上下文和世界命名索引已经包含 Jianghu，但架构文档顶部状态、系统图、
-仓库形态和部分测试说明仍按 Cosmic 与 Archipelago 两个世界描述。继续沿用
-这些描述会让维护者误判第三世界接入进度和 Runtime 已覆盖的能力。
+- 架构现状已列出 Cosmic、Archipelago 和 Jianghu 的实现形态。
+- 仓库形态已改为当前真实目录，不再展示尚未落地的规划目录。
+- Portal URL、历史导航和 Archipelago renderer 所有权已区分当前能力与目标。
+- 后续新增、删除或重命名 World 时仍需同步检查世界命名索引、架构图和迁移债。
 
 完成标准：
 
@@ -406,9 +421,9 @@ World Session。Archipelago 的 `focus-island` 消息也尚未投射为 URL 状�
 ## 下一步
 
 优先继续第 1、第 3 和第 9 项：逐步移除 Archipelago Legacy iframe
-Adapter，把 loading renderer 收进 Runtime 所有的加载流程，并补齐 Portal
-URL/history 的原子提交与回滚。
+Adapter，把 loading 与船型预览 renderer 收进 Runtime 所有的渲染流程，并
+补齐 Portal URL/history 的原子提交与回滚。
 
 第 4 项已经完成；第 5 和第 6 项已有可运行、可测试的第一版，可以为后续
-renderer 与 RAF 所有权迁移提供回归保护。第 10 项可独立完成，但更新文档时
-不得把尚未实现的 Runtime 能力描述成当前事实。
+renderer 与 RAF 所有权迁移提供回归保护。第 10 项已完成本轮同步，后续更新
+仍不得把尚未实现的 Runtime 能力描述成当前事实。
