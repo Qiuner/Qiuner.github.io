@@ -942,6 +942,8 @@ export class World {
     this.maelstrom.dispose();
     this.babelReward.dispose();
     this.postfx.dispose();
+    // 阴影贴图由 LightShadow 持有，不属于场景材质遍历，需随 World Session 单独释放。
+    this.sun.shadow.dispose();
     this.scene.traverse((object) => {
       const geometry = (object as THREE.Mesh).geometry;
       geometry?.dispose();

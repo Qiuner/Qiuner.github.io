@@ -20,7 +20,12 @@ function disposeObject(object: THREE.Object3D): void {
       : material
         ? [material]
         : [];
-    materials.forEach((ownedMaterial) => ownedMaterial.dispose());
+    materials.forEach((ownedMaterial) => {
+      for (const value of Object.values(ownedMaterial)) {
+        if (value instanceof THREE.Texture) value.dispose();
+      }
+      ownedMaterial.dispose();
+    });
   });
 }
 

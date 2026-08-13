@@ -686,7 +686,13 @@ export class CharybdisWhirlpool {
       const materials = Array.isArray(mesh.material)
         ? mesh.material
         : [mesh.material];
-      materials.forEach((material) => material?.dispose());
+      materials.forEach((material) => {
+        if (!material) return;
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) value.dispose();
+        }
+        material.dispose();
+      });
     });
   }
 

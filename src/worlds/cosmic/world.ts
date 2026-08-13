@@ -1126,12 +1126,17 @@ export const cosmicWorld: WorldModule = {
 
     // World 被替换或体验结束时释放 GPU 分配，避免跨 Session 残留。
     scope.resources.defer(() => {
+      const textures = new Set<THREE.Texture>();
       scene.traverse((object) => {
         (object as GeometryObject).geometry?.dispose();
-        materialsOf(object).forEach((objectMaterial) =>
-          objectMaterial.dispose(),
-        );
+        materialsOf(object).forEach((objectMaterial) => {
+          for (const value of Object.values(objectMaterial)) {
+            if (value instanceof THREE.Texture) textures.add(value);
+          }
+          objectMaterial.dispose();
+        });
       });
+      textures.forEach((texture) => texture.dispose());
       scene.clear();
     });
   },

@@ -1,3 +1,5 @@
+// Archipelago 后期管线使用 Runtime 共享 renderer，并拥有自己创建的全部 pass 与 render target。
+// World 销毁时必须逐个释放 pass；EffectComposer.dispose() 只回收自身双缓冲。
 import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
@@ -143,6 +145,7 @@ export class PostFX {
   }
 
   dispose(): void {
+    for (const pass of this.composer.passes) pass.dispose?.();
     this.composer.dispose();
   }
 }
