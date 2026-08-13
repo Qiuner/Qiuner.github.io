@@ -173,5 +173,6 @@ export const archipelagoWorld: WorldModule = {
       camera: world.camera,
       render: () => world.render(),
     });
+    scope.loader.hide();
   },
 };

@@ -146,6 +146,7 @@ describe("archipelagoWorld native module", () => {
     });
     expect(world.update).toHaveBeenCalledWith(0);
     expect(world.render).toHaveBeenCalledOnce();
+    expect(worldScope.loader.hide).toHaveBeenCalledOnce();
     expect(document.querySelector("iframe")).toBeNull();
   });
 
