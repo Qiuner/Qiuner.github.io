@@ -20,6 +20,78 @@ const openSourceProjects = cosmicBinding.projects.map((binding) => ({
   ...portfolioProjectById(binding.portfolioId),
   ...binding,
 }));
+const cyclingSlides = [
+  {
+    number: "01",
+    eyebrow: "RIDE LOG",
+    title: "水口镇的第一张车照",
+    summary: "把整段骑行的入口，先放在最能代表路感的一张图上。",
+    description:
+      "这张图对应你在水口镇拍车与江湖照片的时刻，也适合当成进入骑行章节后的第一幕。",
+    src: "/assets/cycling/ride-04-shuikou-bike.webp",
+    alt: "水口镇拍车与江湖照片",
+  },
+  {
+    number: "02",
+    eyebrow: "DAY 01",
+    title: "第一次自己补胎",
+    summary: "爆胎把旅程按停，也把补胎这件事变成了第一课。",
+    description:
+      "这两张图放在一起看，刚好能把“车坏了”到“自己修好”的过程说完整。",
+    src: "/assets/cycling/ride-01-flat-tire-tools.webp",
+    alt: "第一次自己补胎满地找工具",
+  },
+  {
+    number: "03",
+    eyebrow: "DAY 01",
+    title: "补胎完成后的确认",
+    summary: "修车不只是修车，还是一次很具体的自救。",
+    description:
+      "第二张补胎照片可以作为上一张的延续，强调你是真的把车重新推回了路上。",
+    src: "/assets/cycling/ride-02-flat-tire-repair.webp",
+    alt: "第一次自己补胎满地找工具2",
+  },
+  {
+    number: "04",
+    eyebrow: "CAMP",
+    title: "谭口村的露营夜",
+    summary: "骑行不只是往前，也包括在村子里安顿下来。",
+    description:
+      "露营、煮饭、采野果这一幕很适合放在中段，让整段经历有一个慢下来的呼吸。",
+    src: "/assets/cycling/ride-03-tankou-camp.webp",
+    alt: "骑行到闽清县云龙乡谭口村露营",
+  },
+  {
+    number: "05",
+    eyebrow: "TOWN",
+    title: "水口镇的公路与广场",
+    summary: "一座建在公路上的小镇，像补给点，也像路上的风景。",
+    description:
+      "这张可以放在露营之后，讲你继续沿闽江往前时看到的城镇结构和停靠痕迹。",
+    src: "/assets/cycling/ride-05-shuikou-town.webp",
+    alt: "水口镇的广场与公路",
+  },
+  {
+    number: "06",
+    eyebrow: "STAY",
+    title: "把车推进酒店",
+    summary: "路上不是只有风景，也有临时的住处和现实的安排。",
+    description:
+      "这张图很适合放在章节后段，作为“今天先到这里”的落点。",
+    src: "/assets/cycling/ride-06-nanping-hotel.webp",
+    alt: "骑行到南平雅豪酒店把车推进来",
+  },
+  {
+    number: "07",
+    eyebrow: "RIVER",
+    title: "闽江边遇到彩虹",
+    summary: "最后用一张带天气变化的照片收尾，旅程会更完整。",
+    description:
+      "彩虹和水面很适合放成章节结尾，让这次长途骑行有一个带回声的收束。",
+    src: "/assets/cycling/ride-07-minjiang-rainbow.webp",
+    alt: "沿着闽江走在邵武附近遇到彩虹",
+  },
+] as const;
 
 const routes = [
   { id: hero.id, number: hero.number, route: hero.route },
@@ -195,6 +267,10 @@ const routes = [
       aria-label="开源项目群详情"
     >
       <div class="detail-toolbar">
+        <button class="detail-back" type="button" data-collection-exit>
+          <span aria-hidden="true">←</span>
+          <b>BACK</b>
+        </button>
         <div class="detail-counter" aria-hidden="true">
           <b data-collection-current>01</b>
           <span>/</span>
@@ -236,6 +312,47 @@ const routes = [
                   </a>
                 ))}
               </div>
+            </div>
+          </article>
+        ))}
+        {cyclingSlides.map((slide, index) => (
+          <article
+            class:list={[
+              "project-detail",
+              "ride-detail",
+              index % 2 === 0 ? "detail-align-right" : "detail-align-left",
+              index === 0 && "is-active",
+            ]}
+            data-collection-item="life"
+            data-collection-label={slide.title}
+            aria-hidden={index === 0 ? "false" : "true"}
+          >
+            <div class="ride-detail-grid">
+              <div class="project-detail-copy ride-detail-copy">
+                <p class="eyebrow">
+                  <span>{slide.number}</span> {slide.eyebrow}
+                </p>
+                <h2>{slide.title}</h2>
+                <p class="lead">{slide.summary}</p>
+                <p class="body-copy">{slide.description}</p>
+                <dl class="metrics">
+                  <div>
+                    <dt>ROUTE</dt>
+                    <dd>闽侯 → 韶山</dd>
+                  </div>
+                  <div>
+                    <dt>STEP</dt>
+                    <dd>{slide.number}</dd>
+                  </div>
+                  <div>
+                    <dt>MODE</dt>
+                    <dd>RIDE</dd>
+                  </div>
+                </dl>
+              </div>
+              <figure class="ride-detail-media">
+                <img src={slide.src} alt={slide.alt} loading={index === 0 ? "eager" : "lazy"} />
+              </figure>
             </div>
           </article>
         ))}

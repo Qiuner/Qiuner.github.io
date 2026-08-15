@@ -46,9 +46,10 @@ export const cosmicBinding = {
       number: "04",
       route: "LIFE",
       eyebrow: "BEYOND THE SCREEN",
-      titleLines: ["Life,", "Uncompiled."],
+      titleLines: ["Ride to", "Shaoshan."],
       align: "left",
-      signals: ["GAMES", "CURIOSITY", "MOMENTS", "OFFLINE"],
+      signals: ["MINHOU", "MIN RIVER", "REPAIR", "SHAOSHAN"],
+      enterLabel: "EXPLORE RIDE LOG",
     },
     {
       portfolioId: "projects",

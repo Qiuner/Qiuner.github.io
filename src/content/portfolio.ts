@@ -57,10 +57,10 @@ export const portfolio = {
     },
     {
       id: "life",
-      title: "Life, Uncompiled",
-      summary: "游戏、兴趣，以及不需要被交付的时间。",
+      title: "Ride to Shaoshan",
+      summary: "从福建闽侯骑到湖南长沙韶山。",
       description:
-        "保留屏幕之外真正塑造我的片段，让个人介绍不只剩下一串技术名词。",
+        "爆胎、补胎、露营、沿闽江前进、把车推进酒店，也把一次长途骑行变成屏幕之外的个人注脚。",
       entryIds: [],
     },
     {

@@ -16,15 +16,22 @@ export const cosmicManifest = defineWorldManifest({
     deferred: [
       `${WORLD_NAMING.cosmic.assetBasePath}/roadmap-cover.webp`,
       `${WORLD_NAMING.cosmic.assetBasePath}/claude-nexus-icon.webp`,
+      `${WORLD_NAMING.cosmic.assetBasePath}/cycling/ride-01-flat-tire-tools.webp`,
+      `${WORLD_NAMING.cosmic.assetBasePath}/cycling/ride-02-flat-tire-repair.webp`,
+      `${WORLD_NAMING.cosmic.assetBasePath}/cycling/ride-03-tankou-camp.webp`,
+      `${WORLD_NAMING.cosmic.assetBasePath}/cycling/ride-04-shuikou-bike.webp`,
+      `${WORLD_NAMING.cosmic.assetBasePath}/cycling/ride-05-shuikou-town.webp`,
+      `${WORLD_NAMING.cosmic.assetBasePath}/cycling/ride-06-nanping-hotel.webp`,
+      `${WORLD_NAMING.cosmic.assetBasePath}/cycling/ride-07-minjiang-rainbow.webp`,
     ],
     quality: {},
   },
   budgets: {
-    initialTransferKb: 780,
+    initialTransferKb: 2000,
     estimatedGpuMb: {
-      high: 96,
-      balanced: 72,
-      low: 48,
+      high: 132,
+      balanced: 96,
+      low: 64,
     },
   },
   features: {

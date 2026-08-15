@@ -296,6 +296,7 @@ export const cosmicWorld: WorldModule = {
     world.add(origin);
 
     const cosmicAsset = (path: string): string => `${WORLD_NAMING.cosmic.assetBasePath}/${path}`;
+    const cyclingAsset = (path: string): string => cosmicAsset(`cycling/${path}`);
 
     const avatarTexture = textureLoader.load(cosmicAsset("avatar.webp"));
     avatarTexture.colorSpace = THREE.SRGBColorSpace;
@@ -549,6 +550,108 @@ export const cosmicWorld: WorldModule = {
     labRing.rotation.x = 0.9;
     lab.add(labRing);
 
+    const rideLog = new THREE.Group();
+    rideLog.position.set(15, 0, -66);
+    world.add(rideLog);
+
+    const rideLogPanels = [
+      {
+        path: cyclingAsset("ride-01-flat-tire-tools.webp"),
+        width: 1.78,
+        height: 1.34,
+        accent: 0xff654b,
+        position: [-2.45, 1.16, 0.05],
+        rotation: [-0.04, 0.24, -0.04],
+      },
+      {
+        path: cyclingAsset("ride-02-flat-tire-repair.webp"),
+        width: 1.48,
+        height: 1.12,
+        accent: 0xc8ff36,
+        position: [-1.28, -1.48, -0.2],
+        rotation: [0.04, 0.18, 0.05],
+      },
+      {
+        path: cyclingAsset("ride-03-tankou-camp.webp"),
+        width: 1.64,
+        height: 1.23,
+        accent: 0x59e6ff,
+        position: [0.15, 1.58, -0.35],
+        rotation: [-0.02, -0.08, 0.02],
+      },
+      {
+        path: cyclingAsset("ride-04-shuikou-bike.webp"),
+        width: 2.05,
+        height: 1.16,
+        accent: 0xc8ff36,
+        position: [1.72, 0.25, 0],
+        rotation: [-0.025, -0.26, 0.035],
+      },
+      {
+        path: cyclingAsset("ride-05-shuikou-town.webp"),
+        width: 1.36,
+        height: 1.02,
+        accent: 0xffffff,
+        position: [2.9, -1.36, -0.36],
+        rotation: [0.04, -0.32, -0.03],
+      },
+      {
+        path: cyclingAsset("ride-06-nanping-hotel.webp"),
+        width: 1.34,
+        height: 1.0,
+        accent: 0x3976ff,
+        position: [-3.05, -0.68, -0.45],
+        rotation: [0.03, 0.3, 0.025],
+      },
+      {
+        path: cyclingAsset("ride-07-minjiang-rainbow.webp"),
+        width: 1.58,
+        height: 1.18,
+        accent: 0xff654b,
+        position: [0.95, -1.86, 0.1],
+        rotation: [0.035, -0.16, -0.045],
+      },
+    ] satisfies readonly MediaPanelOptions[];
+
+    rideLogPanels.forEach((panel) => {
+      rideLog.add(createMediaPanel(panel));
+    });
+
+    // 详情层展示完整路线网；概览层只保留更密的入口编排，避免一下子把信息展开完。
+    const rideRoutePoints = rideLogPanels.map(
+      ({ position }) => new THREE.Vector3(position[0], position[1], 0.26),
+    );
+    const rideRoute = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(rideRoutePoints),
+      new THREE.LineBasicMaterial({
+        color: 0xc8ff36,
+        transparent: true,
+        opacity: 0.82,
+      }),
+    );
+    rideLog.add(rideRoute);
+
+    rideRoutePoints.forEach((point, index) => {
+      const marker = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(index === 0 || index === rideRoutePoints.length - 1 ? 0.18 : 0.12, 1),
+        new THREE.MeshBasicMaterial({
+          color: index === rideRoutePoints.length - 1 ? 0xff654b : 0xc8ff36,
+        }),
+      );
+      marker.position.copy(point);
+      rideLog.add(marker);
+      floatingObjects.push({
+        object: marker,
+        baseY: marker.position.y,
+        phase: index * 0.65,
+        amplitude: 0.08,
+      });
+    });
+
+    const rideLogOrbit = createOrbit(3.75, 0xff654b, 0.38, 0.016);
+    rideLogOrbit.rotation.set(0.55, -0.42, 0.35);
+    rideLog.add(rideLogOrbit);
+
     // 主线站点 03-05 在开源分支之后继续。
     const internship = new THREE.Group();
     internship.position.set(isMobile ? -0.6 : -2.3, 0.25, -42);
@@ -593,59 +696,125 @@ export const cosmicWorld: WorldModule = {
     life.position.set(isMobile ? 0.8 : 2.5, 0.2, -66);
     world.add(life);
 
-    life.add(
-      createMediaPanel({
-        path: cosmicAsset("avatar.webp"),
-        width: 3.05,
-        height: 3.05,
+    // 概览层把骑行经历压成一张主图和几张节点图，先给右侧留出“可展开”的入口感。
+    const rideOverviewPanels = [
+      {
+        path: cyclingAsset("ride-04-shuikou-bike.webp"),
+        width: 4.45,
+        height: 2.54,
+        accent: 0xc8ff36,
+        position: [1.45, 0.25, 0],
+        rotation: [-0.04, -0.18, 0.025],
+      },
+      {
+        path: cyclingAsset("ride-03-tankou-camp.webp"),
+        width: 1.5,
+        height: 1.12,
+        accent: 0x59e6ff,
+        position: [-2.05, 1.38, -0.42],
+        rotation: [-0.02, 0.28, -0.035],
+      },
+      {
+        path: cyclingAsset("ride-02-flat-tire-repair.webp"),
+        width: 1.42,
+        height: 1.08,
+        accent: 0xffffff,
+        position: [-1.85, -1.42, -0.6],
+        rotation: [0.045, 0.16, 0.04],
+      },
+      {
+        path: cyclingAsset("ride-01-flat-tire-tools.webp"),
+        width: 1.34,
+        height: 1.02,
+        accent: 0x3976ff,
+        position: [0.12, 1.88, -0.44],
+        rotation: [-0.03, -0.04, 0.025],
+      },
+      {
+        path: cyclingAsset("ride-07-minjiang-rainbow.webp"),
+        width: 1.8,
+        height: 1.34,
         accent: 0xff654b,
-        position: [0.35, 0.05, -0.15],
-        rotation: [-0.02, -0.22, 0.035],
-      }),
-    );
+        position: [2.85, -1.52, -0.7],
+        rotation: [0.05, -0.34, -0.045],
+      },
+      {
+        path: cyclingAsset("ride-05-shuikou-town.webp"),
+        width: 1.36,
+        height: 1.02,
+        accent: 0xc8ff36,
+        position: [3.05, 0.48, -0.34],
+        rotation: [0.02, -0.2, 0.03],
+      },
+    ] satisfies readonly MediaPanelOptions[];
 
-    const lifeCore = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(1.15, 1),
-      material(0xff654b, {
-        roughness: 0.42,
-        metalness: 0.35,
-        emissive: 0x481108,
-        emissiveIntensity: 0.72,
+    rideOverviewPanels.forEach((panel) => {
+      life.add(createMediaPanel(panel));
+    });
+
+    const rideOverviewPairs: Array<
+      readonly [Vector3Tuple, Vector3Tuple]
+    > = [
+      [rideOverviewPanels[0].position, rideOverviewPanels[1].position],
+      [rideOverviewPanels[0].position, rideOverviewPanels[2].position],
+      [rideOverviewPanels[0].position, rideOverviewPanels[3].position],
+      [rideOverviewPanels[0].position, rideOverviewPanels[4].position],
+      [rideOverviewPanels[0].position, rideOverviewPanels[5].position],
+      [rideOverviewPanels[1].position, rideOverviewPanels[3].position],
+      [rideOverviewPanels[2].position, rideOverviewPanels[4].position],
+      [rideOverviewPanels[3].position, rideOverviewPanels[5].position],
+    ];
+    const rideOverviewGeometry = new THREE.BufferGeometry();
+    rideOverviewGeometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(
+        rideOverviewPairs.flatMap(([from, to]) => [...from, ...to]),
+        3,
+      ),
+    );
+    const rideOverviewLinks = new THREE.LineSegments(
+      rideOverviewGeometry,
+      new THREE.LineBasicMaterial({
+        color: 0xd9e36c,
+        transparent: true,
+        opacity: 0.68,
       }),
     );
-    lifeCore.position.set(-2.25, 1.45, -0.45);
-    lifeCore.scale.setScalar(0.66);
-    life.add(lifeCore);
-    animatedObjects.push(lifeCore);
-    const lifeMemories: ReadonlyArray<
-      readonly [number, number, THREE.ColorRepresentation]
-    > = [
-      [2.35, 1.45, 0x59e6ff],
-      [-2.35, -1.25, 0xc8ff36],
-      [-1.65, 2.05, 0x3976ff],
-      [2.4, -1.5, 0xffffff],
-    ];
-    lifeMemories.forEach(([x, y, color], index) => {
-      const memory = new THREE.Mesh(
-        index % 2 === 0
-          ? new THREE.BoxGeometry(0.62, 0.62, 0.62)
-          : new THREE.IcosahedronGeometry(0.42, 1),
-        material(color, {
-          roughness: 0.38,
-          metalness: 0.5,
-          emissive: color,
-          emissiveIntensity: 0.2,
-        }),
-      );
-      memory.position.set(x, y, index % 2 === 0 ? 0.2 : -0.3);
-      life.add(memory);
-      animatedObjects.push(memory);
-    });
-    const lifeOrbit = createOrbit(3.15, 0xff654b, 0.52, 0.018);
+    life.add(rideOverviewLinks);
+
+    const rideCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.8, 2),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x3976ff,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.72,
+        emissive: 0x183d9c,
+        emissiveIntensity: 1.2,
+      }),
+    );
+    rideCore.position.set(-0.08, 1.72, -0.62);
+    life.add(rideCore);
+    animatedObjects.push(rideCore);
+
+    const repairMarker = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.1, 12, 44),
+      material(0xff654b, {
+        roughness: 0.24,
+        metalness: 0.64,
+        emissive: 0x481108,
+        emissiveIntensity: 0.7,
+      }),
+    );
+    repairMarker.position.set(-2.4, -1.35, 0.05);
+    life.add(repairMarker);
+    animatedObjects.push(repairMarker);
+
+    const lifeOrbit = createOrbit(3.55, 0xff654b, 0.46, 0.018);
     lifeOrbit.rotation.set(0.55, -0.42, 0.35);
     life.add(lifeOrbit);
-    addOrbitalNodes(life, 0xffffff, 3.45, 12);
-    const lifeLabel = createTextSprite("LIFE, UNCOMPILED", "#ff654b", 0.5);
+    addOrbitalNodes(life, 0xffffff, 3.75, 10);
+    const lifeLabel = createTextSprite("MINHOU → SHAOSHAN", "#ff654b", 0.44);
     lifeLabel.position.set(0, -2.65, 0.2);
     lifeLabel.visible = false;
     life.add(lifeLabel);
@@ -768,13 +937,20 @@ export const cosmicWorld: WorldModule = {
       life,
       finalWorld,
     ];
-    const detailStations = [nexus, roadmap, lab];
+    const detailStationSpecs = [
+      { collectionId: "open-source", itemIndex: 0, station: nexus },
+      { collectionId: "open-source", itemIndex: 1, station: roadmap },
+      { collectionId: "open-source", itemIndex: 2, station: lab },
+      { collectionId: "life", itemIndex: 0, station: rideLog },
+    ] as const;
+    const detailStations = detailStationSpecs.map(({ station }) => station);
 
     if (isMobile) {
       openSourceHub.position.y = 1.75;
       nexus.position.y = 1.85;
       roadmap.position.y = 1.9;
       lab.position.y = 1.9;
+      rideLog.position.y = 1.9;
       internship.position.y = 1.65;
       life.position.y = 1.7;
       finalWorld.position.y = 1.9;
@@ -885,7 +1061,7 @@ export const cosmicWorld: WorldModule = {
       ],
     };
 
-    const detailPath: CameraPath = {
+    const openSourceDetailPath: CameraPath = {
       positions: [
         new THREE.Vector3(15, 0.15, -8.5),
         new THREE.Vector3(30, 0.15, -8.5),
@@ -896,6 +1072,10 @@ export const cosmicWorld: WorldModule = {
         new THREE.Vector3(30.8, 0.1, -18),
         new THREE.Vector3(45.7, 0.1, -18),
       ],
+    };
+    const lifeDetailPath: CameraPath = {
+      positions: [new THREE.Vector3(15, 0.15, -56.5)],
+      targets: [new THREE.Vector3(14.3, 0.1, -66)],
     };
 
     const currentPosition = overviewPath.positions[0].clone();
@@ -1000,6 +1180,10 @@ export const cosmicWorld: WorldModule = {
       );
 
       if (isDetail) {
+        const detailPath =
+          navigation.collectionId === "life"
+            ? lifeDetailPath
+            : openSourceDetailPath;
         const itemIndex = Math.min(
           navigation.itemIndex,
           detailPath.positions.length - 1,
@@ -1081,8 +1265,11 @@ export const cosmicWorld: WorldModule = {
         });
       });
 
-      detailStations.forEach((station, index) => {
-        const distance = Math.abs(scope.collections.read().itemIndex - index);
+      detailStationSpecs.forEach(({ collectionId, itemIndex, station }) => {
+        const belongs = navigation.collectionId === collectionId;
+        const distance = belongs
+          ? Math.abs(navigation.itemIndex - itemIndex)
+          : Number.POSITIVE_INFINITY;
         const visibility =
           detailBlend *
           THREE.MathUtils.clamp(1 - Math.max(0, distance - 0.18) / 0.52, 0, 1);
@@ -1097,11 +1284,13 @@ export const cosmicWorld: WorldModule = {
         });
       });
 
-      branchTunnel.visible = detailBlend > 0.01;
+      const branchVisibility =
+        navigation.collectionId === "open-source" ? detailBlend : 0;
+      branchTunnel.visible = branchVisibility > 0.01;
       branchTunnel.traverse((child) => {
         materialsOf(child).forEach((childMaterial) => {
           childMaterial.opacity =
-            (childMaterial.userData.baseOpacity ?? 1) * detailBlend;
+            (childMaterial.userData.baseOpacity ?? 1) * branchVisibility;
         });
       });
 
