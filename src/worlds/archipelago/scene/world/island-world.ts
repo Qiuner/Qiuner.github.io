@@ -51,9 +51,12 @@ import {
 
 const CHARYBDIS_POSITION: [number, number] = [-155, -72];
 const CHARYBDIS_SCALE = 3.2;
+const CHARYBDIS_ROTATION_Y = 0.28;
 const CHARYBDIS_WATERLINE_LOCAL_Y = 0.32;
-const CHARYBDIS_OCEAN_CUT_LOCAL_RADIUS = 6.55;
-const PORTAL_WATERLINE_WORLD_Y = 0.12;
+// 开孔始终收在资产的不透明水坡内；不规则边缘由海面 Shader 与资产同相位计算。
+const CHARYBDIS_OCEAN_CUT_LOCAL_RADIUS = 6;
+// 全局涌浪最高约 0.58，略抬水线可避免浪峰重新盖住牙齿和漏斗口。
+const PORTAL_WATERLINE_WORLD_Y = 0.42;
 const ARCANE_WHIRLPOOL_POSITION: [number, number] = [146, -188];
 // 奥术入口与江湖巨口保持近似外径；海面开孔和交互半径都从该缩放同步推导。
 const ARCANE_WHIRLPOOL_SCALE = 3.6;
@@ -280,6 +283,7 @@ export class World {
       CHARYBDIS_POSITION[0],
       CHARYBDIS_POSITION[1],
       CHARYBDIS_OCEAN_CUT_LOCAL_RADIUS * CHARYBDIS_SCALE,
+      CHARYBDIS_ROTATION_Y,
     );
     oceanUniforms.uArcaneWhirlpool.value.set(
       ARCANE_WHIRLPOOL_POSITION[0],
@@ -1370,7 +1374,7 @@ class WhirlpoolPortalLayer {
         CHARYBDIS_POSITION[1],
       ],
       CHARYBDIS_SCALE,
-      0.28,
+      CHARYBDIS_ROTATION_Y,
     );
     this.register(
       "arcane-maelstrom-north",

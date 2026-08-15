@@ -73,9 +73,9 @@ export function createOcean(): THREE.Mesh {
         uSeaShallow: { value: new THREE.Color("#8ff0dc") }, // 岛周浅滩
         uSunDir: { value: new THREE.Vector3(0.45, 0.72, -0.52).normalize() },
         uSunColor: { value: new THREE.Color("#fff2cd") },
-        // [x, z, 挖空半径]；每个下沉入口各自保留孔位，避免不透明海面盖住漏斗。
+        // 巨口使用 [x, z, 挖空半径, 旋转角] 复现资产自身的不规则边缘；其余入口仍使用圆孔。
         uMaelstrom: { value: new THREE.Vector3(0, 0, 0) },
-        uPortalWhirlpool: { value: new THREE.Vector3(0, 0, 0) },
+        uPortalWhirlpool: { value: new THREE.Vector4(0, 0, 0, 0) },
         uArcaneWhirlpool: { value: new THREE.Vector3(0, 0, 0) },
         // [x, z, 泡沫半径]；只装离船最近的 OCEAN_NEAR 座（world 每帧筛选写入），半径 0 = 空槽/迷雾岛
         uIslands: {
@@ -116,7 +116,7 @@ export function createOcean(): THREE.Mesh {
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform vec3 uMaelstrom;
-      uniform vec3 uPortalWhirlpool;
+      uniform vec4 uPortalWhirlpool;
       uniform vec3 uArcaneWhirlpool;
       uniform vec3 uIslands[${OCEAN_NEAR}];
       varying vec3 vWorldPos;
@@ -125,7 +125,18 @@ export function createOcean(): THREE.Mesh {
       void main() {
         vec2 p = vWorldPos.xz;
         if (uMaelstrom.z > .5 && distance(p, uMaelstrom.xy) < uMaelstrom.z) discard;
-        if (uPortalWhirlpool.z > .5 && distance(p, uPortalWhirlpool.xy) < uPortalWhirlpool.z) discard;
+        if (uPortalWhirlpool.z > .5) {
+          vec2 portalDelta = p - uPortalWhirlpool.xy;
+          float portalAngle = atan(portalDelta.y, portalDelta.x) + uPortalWhirlpool.w;
+          float boundaryWave = sin(portalAngle * 3.0 + uTime * .11) * .052
+            + sin(portalAngle * 7.0 - uTime * .075 + .8) * .031
+            + sin(portalAngle * 12.0 + 2.1) * .014;
+          float asymmetry = sin(portalAngle * 1.8 + uTime * .08) * .095
+            + sin(portalAngle * 4.2 - uTime * .06 + 1.3) * .068
+            + sin(portalAngle * 9.5 + 2.7) * .038;
+          float cutRadius = uPortalWhirlpool.z * (1.0 + boundaryWave + asymmetry);
+          if (length(portalDelta) < cutRadius) discard;
+        }
         if (uArcaneWhirlpool.z > .5 && distance(p, uArcaneWhirlpool.xy) < uArcaneWhirlpool.z) discard;
         const vec3 FOAM = vec3(0.97, 0.995, 1.0);
 

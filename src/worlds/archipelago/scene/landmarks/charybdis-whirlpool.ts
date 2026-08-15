@@ -2,6 +2,7 @@
 // 展示船只属于模型演出；外部船只碰撞、吸附和导航仍由挂载它的 World 决定。
 import * as THREE from "three";
 import { glowTexture } from "../core/sprites";
+import { DAY, type ThemeVals } from "../env/themes";
 import { Ship } from "../ship/ship";
 
 interface ToothPart {
@@ -86,6 +87,8 @@ export class CharybdisWhirlpool {
   private readonly spray: THREE.Points;
   private readonly mist: THREE.Sprite[] = [];
   private readonly preyShip: Ship;
+  private readonly effectColor = new THREE.Color();
+  private readonly white = new THREE.Color(1, 1, 1);
 
   constructor() {
     this.group.name = "CharybdisWhirlpool";
@@ -260,6 +263,10 @@ export class CharybdisWhirlpool {
       side: THREE.DoubleSide,
       uniforms: {
         uTime: { value: 0 },
+        uSeaA: { value: DAY.seaA.clone() },
+        uSeaB: { value: DAY.seaB.clone() },
+        uSeaShallow: { value: DAY.seaShallow.clone() },
+        uNightK: { value: 0 },
       },
       vertexShader: /* glsl */ `
         uniform float uTime;
@@ -293,6 +300,10 @@ export class CharybdisWhirlpool {
       `,
       fragmentShader: /* glsl */ `
         uniform float uTime;
+        uniform vec3 uSeaA;
+        uniform vec3 uSeaB;
+        uniform vec3 uSeaShallow;
+        uniform float uNightK;
         varying vec2 vUv;
         varying float vFunnel;
         void main() {
@@ -309,10 +320,10 @@ export class CharybdisWhirlpool {
           layerK += smoothstep(.38, .62, radius) * .4;
           layerK += smoothstep(.62, .82, radius) * .3;
           vec3 deepCore = vec3(.012, .04, .055);     // 深渊中心
-          vec3 innerSea = vec3(.035, .13, .18);      // 内圈深青
-          vec3 midSea = vec3(.08, .24, .28);         // 中圈
-          vec3 outerSea = vec3(.18, .42, .48);       // 外圈浅青
-          vec3 shallowRim = vec3(.42, .68, .72);     // 边缘最浅
+          vec3 innerSea = mix(vec3(.035, .13, .18), uSeaA * .42, .46);
+          vec3 midSea = mix(vec3(.08, .24, .28), mix(uSeaA, uSeaB, .5), .58);
+          vec3 outerSea = mix(vec3(.18, .42, .48), uSeaB, .72);
+          vec3 shallowRim = mix(vec3(.42, .68, .72), uSeaShallow, .82);
 
           vec3 sea = mix(deepCore, innerSea, smoothstep(.05, .22, radius));
           sea = mix(sea, midSea, smoothstep(.22, .48, radius));
@@ -334,7 +345,8 @@ export class CharybdisWhirlpool {
 
           float mouth = smoothstep(.54, .16, radius);
           vec3 color = mix(sea, deepCore, vFunnel * .88 + mouth * .82);
-          color = mix(color, vec3(.72, .88, .89), clamp(foam, 0.0, 1.0));
+          vec3 foamTint = mix(uSeaShallow, vec3(1.0), mix(.34, .08, uNightK));
+          color = mix(color, foamTint, clamp(foam, 0.0, 1.0) * mix(1.0, .72, uNightK));
 
           // 边缘雾化：外圈半透明柔化（模拟资产墙白色雾边）
           float edgeFade = 1.0 - smoothstep(.78, .95, radius);
@@ -553,8 +565,20 @@ export class CharybdisWhirlpool {
     });
   }
 
-  update(time: number): void {
+  update(time: number, theme: ThemeVals = DAY, nightK = 0): void {
     this.waterMaterial.uniforms.uTime.value = time;
+    this.waterMaterial.uniforms.uSeaA.value.copy(theme.seaA);
+    this.waterMaterial.uniforms.uSeaB.value.copy(theme.seaB);
+    this.waterMaterial.uniforms.uSeaShallow.value.copy(theme.seaShallow);
+    this.waterMaterial.uniforms.uNightK.value = nightK;
+    // 资产墙省略主题参数时保持 DAY 外观；进入 World 后外围水效跟随当前海色色板。
+    this.effectColor
+      .copy(theme.seaShallow)
+      .lerp(this.white, THREE.MathUtils.lerp(0.32, 0.08, nightK));
+    this.foamGroup.children.forEach((child) => {
+      const material = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      material.color.copy(this.effectColor);
+    });
     this.foamGroup.rotation.y = time * 0.23;
     this.throat.rotation.y = -time * 0.11;
     const feedingCycle = (time % 12) / 12;
@@ -666,6 +690,7 @@ export class CharybdisWhirlpool {
     });
     this.spray.rotation.y = time * 0.42;
     const sprayMaterial = this.spray.material as THREE.PointsMaterial;
+    sprayMaterial.color.copy(this.effectColor);
     sprayMaterial.opacity = 0.55 + Math.sin(time * 1.7) * 0.13 + bite * 0.2;
     this.mist.forEach((sprite) => {
       const pulse = 1 + Math.sin(time * 0.72 + sprite.userData.phase) * 0.13;
@@ -674,8 +699,11 @@ export class CharybdisWhirlpool {
         sprite.userData.baseScaleY * pulse,
         1,
       );
-      (sprite.material as THREE.SpriteMaterial).opacity =
-        0.08 + Math.sin(time * 0.9 + sprite.userData.phase) * 0.035;
+      const material = sprite.material as THREE.SpriteMaterial;
+      material.color.copy(this.effectColor);
+      material.opacity =
+        (0.08 + Math.sin(time * 0.9 + sprite.userData.phase) * 0.035) *
+        THREE.MathUtils.lerp(1, 0.72, nightK);
     });
   }
 
