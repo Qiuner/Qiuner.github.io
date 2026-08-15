@@ -157,7 +157,7 @@ export class JianghuScene {
     const stage = document.createElement("div");
     stage.className = "jianghu-stage";
     stage.innerHTML = `
-      <img class="jianghu-stage-bg" src="${this.baseUrl}${WORLD_NAMING.jianghu.assetBasePath}/rpg-stream-bg-v2.webp" alt="" draggable="false" />
+      <img class="jianghu-stage-bg" src="${this.baseUrl}${WORLD_NAMING.jianghu.sceneBackground}" alt="" draggable="false" />
       <div class="jianghu-controls">
         <button type="button" data-jianghu-handoff>观察动线</button>
         <button type="button" data-jianghu-return>回到世界一</button>
