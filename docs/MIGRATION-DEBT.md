@@ -22,7 +22,7 @@
 - Parent / Child Message Bridge 第一版已实现：ready、project-open、
   request-return、focus-island、pause 和 resume 已有正式消息入口。
 - Cosmic World 已移除 `@ts-nocheck`，并在严格 TypeScript 下通过检查。
-- Cosmic、Archipelago 与 Jianghu 已声明 World Manifest，并接入 Runtime
+- Cosmic、Archipelago、Jianghu、Linework 与 Studio 已声明 World Manifest，并接入 Runtime
   分配的 Quality Budget 与 Activity Level。
 - Runtime Contract Tests 第一批已建立，覆盖会话回滚、资源释放、
   Journey 失败与取消、质量选择和帧暂停。
@@ -44,8 +44,6 @@
 
 | 优先级 | 债务 | 当前影响 |
 | --- | --- | --- |
-| `P0` | Portal URL 与浏览器历史事务未完成 | 成功切换会同步当前 URL，但不会建立历史栈，前进、后退也不能恢复 World Session |
-| `P1` | Quality Budget 缺少运行时闭环 | 当前只根据启动信号选档，不能按真实帧时间动态降级或恢复 |
 | `P1` | 浏览器级 Runtime 验证不足 | 尚未覆盖 GPU 资源增长、context lost、真实 Journey 和视觉回归 |
 
 ## 偿还顺序
@@ -158,9 +156,11 @@ Portal URL/history 债务，不再需要恢复消息协议。
 已完成：
 
 - `WorldModule` 正式声明 `WorldManifest`。
-- Cosmic、Archipelago 与 Jianghu 各自拥有 Manifest、资源分组和预算声明。
+- Cosmic、Archipelago、Jianghu、Linework 与 Studio 各自拥有 Manifest、资源分组和预算声明。
 - Runtime 根据 reduced motion、save-data、设备内存、CPU 核心数和移动端
   信号选择初始 Quality Budget。
+- Runtime 使用真实帧间隔进行带滞回的动态降级和缓慢恢复，Portal Journey、
+  后台标签页和异常长帧不参与采样，且不会超过设备初始质量上限。
 - Renderer 的 pixel ratio、Portal transition mode、World 预加载深度、
   Cosmic 特效密度和动画频率由同一份预算决定。
 - Activity Level 通过 Runtime Lifecycle 传给 World。
@@ -170,7 +170,6 @@ Portal URL/history 债务，不再需要恢复消息协议。
 
 仍待深化：
 
-- 使用真实帧时间实现带滞回的动态降级与缓慢升级。
 - 构建期生成带实际字节数和哈希文件名的 Asset Manifest。
 - Portal 接近目标时按意图分阶段预加载，而不是只在 High 档空闲预加载代码。
 
@@ -201,7 +200,7 @@ Portal URL/history 债务，不再需要恢复消息协议。
 - Portal 销毁会取消未完成的异步 Journey。
 - Static transition budget 会跳过 canvas snapshot。
 - Frame Scheduler 停止后不再调度更新。
-- Quality Budget 选择、Activity/Quality 重复通知和三个正式 World Manifest。
+- Quality Budget 选择、Activity/Quality 重复通知和五个正式 World Manifest。
 
 测试入口：
 
@@ -283,24 +282,28 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 
 ## 9. Portal URL 与浏览器历史事务
 
-状态：`P0 / 第一阶段已实现，待补历史事务`
+状态：`已完成 / 2026-08-17`
 
 涉及：
 
 - `src/entry.ts`
 - `src/runtime/experience-runtime.ts`
 - `src/runtime/portal-director.ts`
+- `src/runtime/world-history.ts`
 - `src/worlds/worlds.config.ts`
 
-当前问题：
+已完成：
 
-入口会在启动时读取 `?world=`，Runtime 也会在目标 World Session 成功安装后
-使用 `replaceState` 同步当前 `?world=`。安装失败时会回滚宿主的
-`data-world`，不会提前写入目标 URL。
-
-当前仍没有 `pushState` 历史栈或 `popstate` 监听，因此浏览器前进、后退不能
-恢复 World Session；直接切换使用 `replaceState` 也意味着用户无法逐步返回
-之前访问的 World。Archipelago 的 `focus-island` 消息仍未投射为 URL 状态。
+- 入口启动时读取 `?world=`，初始 Session 成功后使用 `replaceState` 规范化 URL。
+- Portal Journey 仅在目标 World Session 安装完成后使用 `pushState` 建立历史条目。
+- `popstate` 通过同一个可取消 Portal Journey 恢复 World Session；连续请求由
+  generation 与 AbortSignal 阻止过期结果提交。
+- 历史目标安装失败时保留来源 Session，并把当前历史条目恢复为来源 World。
+- URL 中未知或失效的 World id 会回退并规范化到 Cosmic。
+- World Session 通过 Focus Port 注册本地语义恢复器；用户选择只在变化时建立
+  历史条目，刷新与前进后退不会重复写入历史。
+- Cosmic 项目与骑行照片、Archipelago 岛屿、Jianghu 角色，以及 Linework、
+  Studio 展品均可通过稳定 `focus=` 参数直接打开和恢复。
 
 偿还目标：
 
@@ -327,14 +330,14 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 
 本轮已完成：
 
-- 架构现状已列出 Cosmic、Archipelago 和 Jianghu 的实现形态。
+- 架构现状已列出 Cosmic、Archipelago、Jianghu、Linework 和 Studio 的实现形态。
 - 仓库形态已改为当前真实目录，不再展示尚未落地的规划目录。
 - Portal URL、历史导航和 Archipelago renderer 所有权已区分当前能力与目标。
 - 后续新增、删除或重命名 World 时仍需同步检查世界命名索引、架构图和迁移债。
 
 完成标准：
 
-- 架构现状明确列出 Cosmic、Archipelago 和 Jianghu 的实现形态。
+- 架构现状明确列出 Cosmic、Archipelago、Jianghu、Linework 和 Studio 的实现形态。
 - 已实现能力与未来目标分开表述，不把规划中的端口写成当前事实。
 - 新增、删除或重命名 World 时，同步检查世界命名索引、架构图和迁移债。
 
@@ -345,8 +348,8 @@ Content 可以进入多个 World，但每个 World 必须拥有自己的 UI 语�
 
 ## 下一步
 
-优先继续第 9 项，补齐 Portal URL/history 的原子提交与回滚；同时为原生
-Archipelago 增加十轮真实 Journey 的 GPU/监听器压测和桌面、移动端视觉基线。
+优先为原生 Archipelago 增加十轮真实 Journey 的 GPU/监听器压测和桌面、
+移动端视觉基线，并补 WebGL context lost 恢复验证。
 
 第 1、2、3、4、7 项已经完成；第 5 和第 6 项已有可运行、可测试的第一版。
 第 10 项已完成本轮同步，后续更新仍不得把尚未实现的 Runtime 能力描述成

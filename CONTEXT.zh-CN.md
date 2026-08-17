@@ -76,6 +76,8 @@ Runtime 授予 World Session 的渲染和模拟预算。它控制像素比、阴
 | `cosmic` | 宇宙世界 | Cosmic World | `src/worlds/cosmic` | `public/assets` | `?world=cosmic` | `cosmic` |
 | `archipelago` | 群岛世界 | Archipelago World | `src/worlds/archipelago` | `public/assets` | `?world=archipelago` | `archipelago` |
 | `jianghu` | 江湖世界 | Jianghu World | `src/worlds/jianghu` | `public/jianghu-world` | `?world=jianghu` | `jianghu` |
+| `linework` | 线稿世界 | Linework World | `src/worlds/linework` | `public/linework-world` | `?world=linework` | `linework` |
+| `studio` | 工作室世界 | Studio World | `src/worlds/studio` | `public/studio-world` | `?world=studio` | `studio` |
 
 ## 架构不变量
 

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md)
 
-状态：Content Kernel、Runtime 与三个原生 World Module 已接入；Archipelago 所有权迁移已完成
+状态：Content Kernel、Runtime 与五个原生 World Module 已接入；Archipelago 所有权迁移已完成
 日期：2026-08-13
 
 ## 1. 目标
@@ -24,7 +24,7 @@
 - 在接入前重写 Archipelago UI；
 - 强迫每个世界共享一种视觉语言。
 
-这些都是刻意的省略。Cosmic、Archipelago 与 Jianghu 三个真实 Adapter
+这些都是刻意的省略。Cosmic、Archipelago、Jianghu、Linework 与 Studio 五个真实 Adapter
 已经证明 World Module seam 的必要性；新的抽象仍必须由至少两个现实实现
 共同需要，不能只因为未来可能用到就加入。
 
@@ -45,6 +45,8 @@ flowchart TD
   Cosmic[太空世界 Adapter]
   Sea[群岛世界 Adapter]
   Jianghu[江湖世界 DOM Adapter]
+  Linework[线稿世界 Three.js Adapter]
+  Studio[工作室世界 Three.js Adapter]
 
   Browser --> Shell
   Shell --> Content
@@ -58,9 +60,13 @@ flowchart TD
   Registry --> Cosmic
   Registry --> Sea
   Registry --> Jianghu
+  Registry --> Linework
+  Registry --> Studio
   Content --> Cosmic
   Content --> Sea
   Content --> Jianghu
+  Content --> Linework
+  Content --> Studio
 ```
 
 Content Kernel 和 Runtime 是两个深模块：
@@ -78,10 +84,12 @@ Content Kernel 和 Runtime 是两个深模块：
 | 3D 基线 | Three.js `WebGLRenderer` | 兼容 Cosmic、Archipelago 及自定义 GLSL/后处理 |
 | Archipelago World 表现层 | 原生 Three.js World Module + Vue HUD | 使用 Runtime 共享 renderer、帧调度和 Resource Scope |
 | Jianghu World 表现层 | DOM Adapter | 主要画面由 DOM 驱动，但安装、帧更新和销毁仍服从 Runtime |
+| Linework World 表现层 | Three.js 边线 + 轻量后期 | 用程序化房间、Portfolio Binding 与共享 renderer 呈现线稿工作室 |
+| Studio World 表现层 | Three.js 程序化室内场景 + DOM HUD | 用共享 renderer、彩色 Portfolio 贴图和可交互陈设呈现个人工作室 |
 | 部署 | GitHub Actions + GitHub Pages | 账户名仓库中的纯静态托管 |
 
 Astro 是宿主，不是视觉引擎。Vue 是当前 Archipelago World 的局部 HUD 技术，
-Jianghu 则使用 DOM 场景；
+Jianghu 使用 DOM 场景，Linework 与 Studio 使用不同视觉方向的程序化 Three.js 几何；
 未来其他 World 也可以使用自己的局部 UI runtime，例如 React。这些 runtime
 都应只是 World 内部 Adapter，不拥有整站导航、共享 renderer、浏览器帧循环、
 Portal Journey 或跨世界状态。
@@ -128,6 +136,13 @@ src/
       manifest.ts
       world.ts
       jianghu-scene.ts
+    linework/
+      index.ts
+      manifest.ts
+      binding.ts
+      world.ts
+      scene/
+      ui/
 
 tests/
   runtime/
@@ -426,6 +441,10 @@ export interface QualityBudget {
 - 尊重减少动态效果和节省流量偏好。
 - 只保存保守提示；每次访问都重新测量。
 
+当前 `AdaptiveQualityController` 使用约 2.5 秒采样窗口识别持续慢帧，档位变化后
+冷却 6 秒，并要求约 10 秒稳定快帧才恢复一级。动态恢复不得超过启动信号授予的
+初始上限；Portal Journey、后台标签页和异常长帧会重置当前采样窗口。
+
 每个世界把同一份语义预算翻译为本地决策。
 
 ## 12. Activity Management
@@ -522,9 +541,9 @@ sequenceDiagram
 选用哪种模式由 Quality Budget 决定，不由 Portal 决定。
 
 目标提交点必须严格：目标已经完成安装、收到一次更新、渲染过至少一帧被
-接受的画面，并且转场遮罩足以隐藏来源世界。当前 Runtime 已在目标
-World Session 成功安装后同步 `?world=`，安装失败会保留来源 URL；输入焦点、
-`popstate` 历史导航与 World 内 `focus` 状态仍未完成原子提交。
+接受的画面，并且转场遮罩足以隐藏来源世界。当前 Runtime 只在目标
+World Session 成功安装后提交 `?world=`、`focus=` 和输入所有权；安装失败会
+保留来源 Session，并将地址栏恢复到来源语义位置。
 
 URL 只会在旅程提交后变化：
 
@@ -533,8 +552,10 @@ URL 只会在旅程提交后变化：
 /?world=archipelago&focus=claude-nexus
 ```
 
-目标行为是让浏览器后退/前进也启动同一种事务；当前版本尚未监听
-`popstate`，必要时回退到静态 Portfolio shell 的策略也仍待实现。
+浏览器后退/前进由 Runtime 的 `popstate` 协调器接回同一种可取消 Portal
+Journey；有效目标成功后提交，失败则恢复当前历史条目，未知 World id 会规范化
+到 Cosmic。项目、骑行照片、岛屿、江湖角色和工作室展品都通过各自 World
+Binding 把稳定语义 ID 恢复为本地视觉焦点。
 
 ## 15. 静态宿主与无障碍
 
@@ -562,9 +583,10 @@ Astro 输出包含完整 Portfolio：
 
 ### Runtime 契约测试
 
-当前契约测试已经覆盖三个 World Manifest、World Session 安装回滚、
-Resource Scope 释放、Portal Journey 失败与取消、帧暂停和初始
-Quality Budget。目标是继续让每个 World Adapter 都通过同一个测试 harness：
+当前契约测试已经覆盖五个 World Manifest、World Session 安装回滚、
+Resource Scope 释放、Portal Journey 失败与取消、World Focus 恢复、帧暂停、
+初始 Quality Budget 和动态质量滞回。目标是继续让每个 World Adapter 都通过
+同一个测试 harness：
 
 - 安装可以被中止；
 - 不会启动私有帧循环；
@@ -581,11 +603,11 @@ Quality Budget。目标是继续让每个 World Adapter 都通过同一个测试
 - 准备过程中取消；
 - 提交前回滚；
 - 提交后来源销毁失败；
-- 旅程过程中的历史导航，目前待补。
+- 旅程过程中的历史导航与 World 内焦点恢复。
 
 ### 性能测试
 
-- Quality Budget 滞回，目前待补；
+- Quality Budget 持续慢帧降档、冷却和稳定帧恢复；
 - 页面隐藏后的暂停；
 - 多次 Journey 后 GPU 资源不持续单调增长；
 - 每个质量档的桌面与移动端视觉截图；
@@ -653,7 +675,22 @@ Quality Budget。目标是继续让每个 World Adapter 都通过同一个测试
 - Jianghu 不拥有共享 renderer，但仍通过空 Render View 服从 Runtime 的最终
   render phase。
 
-### Phase 7：世界创作模板
+### Phase 7：第四个 World Adapter
+
+- Linework 已使用 Runtime 共享 renderer、正交相机、几何边线和轻量后期接入。
+- 线稿房间通过稳定 Portfolio Project ID 映射工作桌、书架与墙面作品，并通过
+  `qiuner` 与 `life` 条目把个人介绍和骑行照片映射为照片墙。
+- 显示器、吊扇和门只维护 World Session 内的瞬时交互状态；真实时钟、植物摆动
+  与扫描线遵守 Runtime 提供的减少动态效果偏好，销毁会话后不保留状态。
+
+### Phase 8：第五个 World Adapter
+
+- Studio 已使用 Runtime 共享 renderer、透视相机、动态灯光和程序化室内几何接入。
+- 电脑、项目画与彩色照片墙通过稳定 Portfolio ID 读取 Content Kernel；桌灯、
+  唱片机、昼夜与镜头位置只保存在当前 World Session。
+- 桌面拖拽、滚轮和移动端双指输入由 Studio 安装并在销毁时完整移除，不建立私有 RAF。
+
+### Phase 9：世界创作模板
 
 - 只有在 Cosmic 和 Archipelago 都满足完整所有权接口后，才抽取小型示例世界。
 - 记录新增世界所需的美术资源、映射、预算和契约测试。
