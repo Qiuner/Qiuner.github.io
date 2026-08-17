@@ -4,6 +4,8 @@ import type { WorldRegistry } from "../runtime/contracts";
 import { archipelagoManifest } from "./archipelago/manifest";
 import { cosmicManifest } from "./cosmic/manifest";
 import { jianghuManifest } from "./jianghu/manifest";
+import { lineworkManifest } from "./linework/manifest";
+import { studioManifest } from "./studio/manifest";
 import { WORLD_NAMING } from "./worlds.config";
 
 export const worldRegistry = {
@@ -18,5 +20,13 @@ export const worldRegistry = {
   [WORLD_NAMING.jianghu.id]: {
     manifest: jianghuManifest,
     load: async () => (await import("./jianghu")).jianghuWorld,
+  },
+  [WORLD_NAMING.linework.id]: {
+    manifest: lineworkManifest,
+    load: async () => (await import("./linework")).lineworkWorld,
+  },
+  [WORLD_NAMING.studio.id]: {
+    manifest: studioManifest,
+    load: async () => (await import("./studio")).studioWorld,
   },
 } satisfies WorldRegistry;

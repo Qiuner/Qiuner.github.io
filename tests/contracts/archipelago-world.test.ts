@@ -13,7 +13,10 @@ const world = {
   dispose: vi.fn(),
   setPaused: vi.fn(),
   setQuality: vi.fn(),
+  leave: vi.fn(),
+  fastTravelTo: vi.fn(() => true),
   onOpenProject: null as ((islandId: string, projectId: string) => void) | null,
+  onFocusChange: null as ((islandId: string | null) => void) | null,
   onPortalPreload: null as ((targetWorldId: string) => void) | null,
   onPortalRequest: null as ((targetWorldId: string) => void) | null,
 };
@@ -70,11 +73,20 @@ function scope(): WorldScope {
     story: { read: vi.fn(), refresh: vi.fn() },
     collections: {
       read: vi.fn(),
+      focus: vi.fn(() => true),
       subscribe: vi.fn(() => ({ dispose: vi.fn() })),
       exit: vi.fn(),
     },
     input: { pointer: new THREE.Vector2() },
     loader: { manager: new THREE.LoadingManager(), hide: vi.fn() },
+    focus: {
+      read: vi.fn(() => null),
+      register: vi.fn((apply) => {
+        apply(null);
+        return { dispose: vi.fn() };
+      }),
+      commit: vi.fn(),
+    },
     portals: {
       register: vi.fn(() => ({
         dispose: vi.fn(),
@@ -119,6 +131,7 @@ function scope(): WorldScope {
 beforeEach(() => {
   vi.clearAllMocks();
   world.onOpenProject = null;
+  world.onFocusChange = null;
   world.onPortalPreload = null;
   world.onPortalRequest = null;
   document.body.innerHTML = "";

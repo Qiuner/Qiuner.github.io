@@ -175,6 +175,7 @@ export class World {
   private nextGrowAt = 2.5;
   /** 点击作品宝箱时由 World Module 注入，场景本身不负责浏览器导航。 */
   onOpenProject: ((islandId: string, projectId: string) => void) | null = null;
+  onFocusChange: ((islandId: string | null) => void) | null = null;
   /** Portal 意图由场景产生，预加载和 Journey 提交仍由 Runtime Portal 执行。 */
   onPortalPreload: ((targetWorldId: KnownWorldId) => void) | null = null;
   onPortalRequest: ((targetWorldId: KnownWorldId) => void) | null = null;
@@ -210,7 +211,7 @@ export class World {
     // 阴影预算由 Runtime 授予；World 只配置自己的灯光，不再从 URL 推断设备能力。
     if (shadows) {
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.sun.castShadow = true;
       this.sun.shadow.mapSize.set(2048, 2048);
       const sc = this.sun.shadow.camera;
@@ -428,8 +429,8 @@ export class World {
       camera: this.camera,
       getPaused: () => this.paused,
       land: () => this.navigation.land(),
-      leave: () => this.navigation.leave(),
-      fastTravelTo: (id) => this.navigation.fastTravelTo(id),
+      leave: () => this.leave(),
+      fastTravelTo: (id) => this.fastTravelTo(id),
       findDockedChestHit: (raycaster) => {
         if (!store.dockedId) return undefined;
         const obj = this.islands.get(store.dockedId);
@@ -561,6 +562,15 @@ export class World {
   /** UI 返回按钮使用同一个导航出口，避免 Vue 面板直接触碰 Navigation 内部实现。 */
   leave(): void {
     this.navigation.leave();
+    this.onFocusChange?.(null);
+  }
+
+  fastTravelTo(id: string): boolean {
+    const island = islandById(id);
+    if (!island || statusOf(island) === "foggy") return false;
+    this.navigation.fastTravelTo(id);
+    this.onFocusChange?.(id);
+    return true;
   }
 
   private requestWorldPortal(targetWorldId: KnownWorldId): void {

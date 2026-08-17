@@ -1,7 +1,11 @@
 // Jianghu World 的 Runtime 适配器；它把 DOM 江湖世界接入 WorldModule 契约。
 // Jianghu 的主要画面是 DOM，但仍发布空 Render View 以服从 Runtime 渲染流程。
 import * as THREE from "three";
-import type { ActivityLevel, WorldModule } from "../../runtime/contracts";
+import type {
+  ActivityLevel,
+  PortalJourneyState,
+  WorldModule,
+} from "../../runtime/contracts";
 import { jianghuManifest } from "./manifest";
 import { JianghuScene } from "./jianghu-scene";
 import { WORLD_PORTALS } from "../portals.config";
@@ -22,6 +26,10 @@ export const jianghuWorld: WorldModule = {
     });
     document.body.append(jianghuScene.root);
     jianghuScene.setPaused(activity !== "active");
+    jianghuScene.onFocusChange = (agentId) => scope.focus.commit(agentId);
+    const focusRegistration = scope.focus.register((focusId) =>
+      jianghuScene.focusAgent(focusId),
+    );
 
     const activityRegistration = scope.lifecycle.onActivity((level) => {
       activity = level;
@@ -29,6 +37,7 @@ export const jianghuWorld: WorldModule = {
     });
     scope.resources.defer(() => {
       activityRegistration.dispose();
+      focusRegistration.dispose();
       jianghuScene.dispose();
     });
 
@@ -38,7 +47,12 @@ export const jianghuWorld: WorldModule = {
     scope.resources.defer(() => frameRegistration.dispose());
 
     const portal = scope.portals.register({
-      ...WORLD_PORTALS.jianghuToCosmic,
+      ...WORLD_PORTALS.jianghuToLinework,
+      onStateChange(state: PortalJourneyState) {
+        jianghuScene.setPortalState(state);
+        const sourceCovered = state === "crossing" || state === "arriving";
+        jianghuScene.setPaused(activity !== "active" || sourceCovered);
+      },
     });
     returnPortal = portal;
     portal.setProximity(1);
@@ -46,5 +60,6 @@ export const jianghuWorld: WorldModule = {
 
     // DOM World 也发布 Render View，避免 Runtime 的最终 render phase 出现空视图。
     scope.render.publish({ scene, camera });
+    scope.loader.hide();
   },
 };

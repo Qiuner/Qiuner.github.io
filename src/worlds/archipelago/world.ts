@@ -68,11 +68,9 @@ export const archipelagoWorld: WorldModule = {
       portal = scope.portals.register({
         ...descriptor,
         onStateChange(state: PortalJourneyState) {
-          const journeyActive =
-            state === "preparing" ||
-            state === "crossing" ||
-            state === "arriving";
-          world.setPaused(activity !== "active" || journeyActive);
+          // preparing 仍让漩涡和船只捕获继续推进；遮罩覆盖后才冻结昂贵模拟。
+          const sourceCovered = state === "crossing" || state === "arriving";
+          world.setPaused(activity !== "active" || sourceCovered);
         },
       });
       portal.setProximity(1);
@@ -85,6 +83,7 @@ export const archipelagoWorld: WorldModule = {
       );
       if (project) openProject(project.url);
     };
+    world.onFocusChange = (islandId) => scope.focus.commit(islandId);
     world.onPortalPreload = (targetWorldId) => {
       setPortal(targetWorldId)?.preload();
     };
@@ -96,6 +95,13 @@ export const archipelagoWorld: WorldModule = {
       quality.postProcessing !== "off",
     );
     world.setPaused(activity !== "active");
+    const focusRegistration = scope.focus.register((focusId) => {
+      if (!focusId) {
+        world.leave();
+        return true;
+      }
+      return world.fastTravelTo(focusId);
+    });
 
     const uiRoot = document.createElement("div");
     uiRoot.className = "archipelago-ui-root";
@@ -158,6 +164,7 @@ export const archipelagoWorld: WorldModule = {
       frameRegistration.dispose();
       activityRegistration.dispose();
       qualityRegistration.dispose();
+      focusRegistration.dispose();
       uninstallUiActions();
       app.unmount();
       uiRoot.remove();

@@ -14,10 +14,22 @@ export interface PortfolioMetric {
 
 export interface PortfolioMedia {
   id: string;
-  role: "cover" | "gallery";
+  role: "cover" | "gallery" | "portrait";
   src: string;
   alt: string;
   caption?: string;
+}
+
+export interface PortfolioPerson {
+  id: string;
+  name: string;
+  shortName: string;
+  location: string;
+  summary: string;
+  description: string;
+  interests: readonly string[];
+  portrait: PortfolioMedia;
+  links: readonly PortfolioLink[];
 }
 
 export interface PortfolioProject {
@@ -37,4 +49,5 @@ export interface PortfolioCollection {
   summary: string;
   description: string;
   entryIds: readonly string[];
+  media: readonly PortfolioMedia[];
 }

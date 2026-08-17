@@ -1331,9 +1331,9 @@ kbd {
 
 @media (max-width: 720px) {
   .hud-top {
-    top: 12px;
-    left: 12px;
-    right: 12px;
+    top: max(12px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
     min-height: 74px;
   }
   .hud-top > .progress {
@@ -1384,8 +1384,8 @@ kbd {
     font-size: 12px;
   }
   .island-list {
-    top: 66px;
-    left: 12px;
+    top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+    left: max(12px, env(safe-area-inset-left));
   }
   .finder-btn {
     width: 112px;
@@ -1420,12 +1420,12 @@ kbd {
   }
   .minimap {
     --minimap-size: min(38vw, 150px);
-    right: 8px;
-    bottom: 132px;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(132px, calc(env(safe-area-inset-bottom) + 120px));
   }
   .tidal-gate {
-    right: 8px;
-    bottom: 292px;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(292px, calc(env(safe-area-inset-bottom) + 280px));
     min-width: 136px;
     min-height: 54px;
     padding: 8px 10px;

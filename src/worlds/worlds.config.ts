@@ -34,12 +34,35 @@ export const WORLD_NAMING = {
     urlWorldParam: "jianghu",
     commitScope: "jianghu",
   },
+  linework: {
+    id: "linework",
+    title: "线稿工作室",
+    englishTitle: "Linework World",
+    chineseTitle: "线稿世界",
+    codeDir: "src/worlds/linework",
+    assetBasePath: "linework-world",
+    entryPoster: "linework-world/entry-poster.webp",
+    urlWorldParam: "linework",
+    commitScope: "linework",
+  },
+  studio: {
+    id: "studio",
+    title: "Qiuner Studio",
+    englishTitle: "Studio World",
+    chineseTitle: "工作室世界",
+    codeDir: "src/worlds/studio",
+    assetBasePath: "studio-world",
+    entryPoster: "studio-world/entry-poster.webp",
+    urlWorldParam: "studio",
+    commitScope: "studio",
+  },
 } as const;
 
 export type KnownWorldId = keyof typeof WORLD_NAMING;
 
 export const KNOWN_WORLD_IDS = Object.keys(WORLD_NAMING) as KnownWorldId[];
 export const WORLD_QUERY_PARAM = "world";
+export const WORLD_FOCUS_QUERY_PARAM = "focus";
 
 export function getWorldUrlParam(id: KnownWorldId): string {
   return WORLD_NAMING[id].urlWorldParam;

@@ -1,0 +1,497 @@
+/* Studio UI 只负责第五世界的进入层、环境控制和内容面板。 */
+/* WebGL canvas 及其层级继续由 Runtime 统一拥有。 */
+html[data-world="studio"],
+html[data-world="studio"] body {
+  color-scheme: dark;
+  overflow: hidden;
+}
+
+html[data-world="studio"] .site-header,
+html[data-world="studio"] .route-rail,
+html[data-world="studio"] .story,
+html[data-world="studio"] .contact,
+html[data-world="studio"] .collection-detail,
+html[data-world="studio"] .portal-trigger {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.studio-ui-root {
+  --ink: #f5f2e9;
+  --panel: rgba(18, 20, 23, 0.94);
+  --rule: rgba(255, 255, 255, 0.2);
+  --accent: #6ee7ff;
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  color: var(--ink);
+  font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+
+.studio-ui-root[hidden],
+.studio-enter[hidden],
+.studio-detail[hidden],
+.studio-media[hidden] {
+  display: none;
+}
+
+.studio-ui-root button,
+.studio-ui-root a,
+.studio-detail {
+  pointer-events: auto;
+}
+
+.studio-mast {
+  position: absolute;
+  top: 24px;
+  left: 28px;
+  max-width: 360px;
+  padding: 12px 14px;
+  border-left: 2px solid var(--accent);
+  background: rgba(12, 14, 17, 0.7);
+  backdrop-filter: blur(12px);
+}
+
+.studio-mast span,
+.studio-mast p {
+  display: block;
+  margin: 0;
+  color: rgba(245, 242, 233, 0.68);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.studio-mast .studio-title {
+  display: block;
+  margin: 3px 0 2px;
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.studio-toolbar {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.studio-toolbar button,
+.studio-portal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(12, 14, 17, 0.76);
+  color: var(--ink);
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+}
+
+.studio-toolbar button b,
+.studio-portal b {
+  font-size: 10px;
+}
+
+.studio-toggle-dot {
+  width: 24px;
+  height: 14px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+}
+
+.studio-toggle-dot::after {
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 2px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  transition: transform 180ms ease-out;
+}
+
+.studio-toolbar button[aria-pressed="true"] {
+  color: #071216;
+  background: var(--accent);
+}
+
+.studio-toolbar button[aria-pressed="true"] .studio-toggle-dot::after {
+  transform: translateX(10px);
+}
+
+.studio-toolbar button:hover,
+.studio-toolbar button:focus-visible,
+.studio-portal:hover,
+.studio-portal:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid rgba(110, 231, 255, 0.34);
+  outline-offset: 2px;
+}
+
+.studio-portal {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+}
+
+.studio-portal span {
+  color: var(--accent);
+  font-size: 18px;
+}
+
+.studio-index {
+  position: absolute;
+  bottom: 24px;
+  left: 28px;
+  display: grid;
+  grid-template-columns: repeat(2, 150px);
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.studio-index button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(12, 14, 17, 0.76);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+}
+
+.studio-index button span {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.studio-index button b {
+  overflow: hidden;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-index button:hover,
+.studio-index button:focus-visible,
+.studio-index button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #071216;
+  outline: 2px solid rgba(110, 231, 255, 0.34);
+  outline-offset: 2px;
+}
+
+.studio-index button:hover span,
+.studio-index button:focus-visible span,
+.studio-index button[aria-pressed="true"] span {
+  color: #071216;
+}
+
+.studio-enter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 8, 0.76);
+  pointer-events: auto;
+  backdrop-filter: blur(3px);
+}
+
+.studio-enter-copy {
+  width: min(420px, calc(100vw - 40px));
+  padding: 32px;
+  text-align: center;
+}
+
+.studio-enter-copy > span {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.studio-enter-copy h2 {
+  margin: 8px 0 24px;
+  font-size: 30px;
+}
+
+.studio-enter-copy button {
+  min-width: 180px;
+  min-height: 48px;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.studio-enter-copy button:hover,
+.studio-enter-copy button:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #071216;
+  outline: none;
+}
+
+.studio-hint {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  max-width: min(420px, calc(100vw - 40px));
+  margin: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(12, 14, 17, 0.78);
+  font-size: 11px;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+  backdrop-filter: blur(10px);
+}
+
+.studio-hint.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.studio-detail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(410px, 40vw);
+  padding: 86px 30px 30px;
+  border-left: 1px solid var(--rule);
+  background: var(--panel);
+  overflow-y: auto;
+  backdrop-filter: blur(18px);
+}
+
+.studio-close {
+  position: absolute;
+  top: 24px;
+  right: 26px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.studio-close:hover,
+.studio-close:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+
+.studio-object {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.studio-detail h2 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.15;
+}
+
+.studio-summary {
+  margin: 16px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.studio-description {
+  color: rgba(245, 242, 233, 0.72);
+  font-size: 13px;
+  line-height: 1.72;
+  white-space: pre-line;
+}
+
+.studio-media {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  grid-template-rows: repeat(2, 78px);
+  gap: 5px;
+  margin: 20px 0;
+}
+
+.studio-media img {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--rule);
+  object-fit: cover;
+}
+
+.studio-media img:first-child {
+  grid-row: 1 / 3;
+}
+
+.studio-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 22px 0;
+}
+
+.studio-tags span {
+  padding: 4px 7px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  color: rgba(245, 242, 233, 0.76);
+  font-size: 9px;
+}
+
+.studio-links {
+  display: grid;
+  border-top: 1px solid var(--rule);
+}
+
+.studio-links a {
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.studio-links a:hover,
+.studio-links a:focus-visible {
+  color: var(--accent);
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .studio-mast {
+    top: max(14px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    max-width: calc(100vw - 120px);
+    padding: 9px 11px;
+  }
+
+  .studio-mast .studio-title {
+    font-size: 16px;
+  }
+
+  .studio-mast p {
+    display: none;
+  }
+
+  .studio-toolbar {
+    top: auto;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    transform: none;
+  }
+
+  .studio-index {
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(62px, calc(env(safe-area-inset-bottom) + 52px));
+    left: max(14px, env(safe-area-inset-left));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .studio-index button {
+    grid-template-columns: 24px minmax(0, 1fr);
+    min-height: 44px;
+    padding: 5px 7px;
+    text-align: left;
+  }
+
+  .studio-index button b {
+    font-size: 9px;
+  }
+
+  .studio-index button span {
+    font-size: 8px;
+  }
+
+  .studio-toolbar button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 9px;
+  }
+
+  .studio-toolbar button b {
+    display: none;
+  }
+
+  .studio-portal {
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .studio-portal b {
+    display: none;
+  }
+
+  .studio-hint {
+    bottom: max(166px, calc(env(safe-area-inset-bottom) + 154px));
+  }
+
+  .studio-detail {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 58vh;
+    padding: 62px max(22px, env(safe-area-inset-right))
+      max(24px, env(safe-area-inset-bottom))
+      max(22px, env(safe-area-inset-left));
+    border-top: 1px solid var(--rule);
+    border-left: 0;
+  }
+
+  .studio-detail h2 {
+    padding-right: 46px;
+    font-size: 23px;
+  }
+
+  .studio-close {
+    right: max(18px, env(safe-area-inset-right));
+  }
+
+  .studio-ui-root.is-detail-open .studio-index,
+  .studio-ui-root.is-detail-open .studio-toolbar,
+  .studio-ui-root.is-detail-open .studio-hint {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-toggle-dot::after,
+  .studio-hint {
+    transition: none;
+  }
+}

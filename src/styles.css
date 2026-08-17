@@ -718,23 +718,19 @@ html[data-world="archipelago"] .portal-trigger {
     transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
   transform: scale(1);
 }
-.portal-tide {
-  mix-blend-mode: screen;
+.portal-effect {
+  pointer-events: none;
   opacity: 0;
-  transition:
-    opacity 0.44s,
-    transform 1.3s cubic-bezier(0.16, 0.8, 0.2, 1);
   position: absolute;
-  inset: -20%;
-  transform: translateY(72%) scaleY(0.25);
+  inset: 0;
+  transition: opacity 0.44s;
 }
-.portal-layer[data-transition="threshold"] .portal-tide {
-  background: repeating-linear-gradient(
-    176deg,
-    #59e6ffcc 0 2px,
-    #3976ff5c 2px 8px,
-    #05070af5 8px 17px
-  );
+.portal-layer[data-transition="threshold"] .portal-effect {
+  opacity: 1;
+  background: #05070a;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.62s cubic-bezier(0.65, 0, 0.35, 1);
 }
 .portal-transition p {
   right: var(--pad);
@@ -745,11 +741,11 @@ html[data-world="archipelago"] .portal-trigger {
   margin: 0;
   font-size: 9px;
   font-weight: 900;
+  z-index: 2;
   opacity: 0;
   position: absolute;
   transition: opacity 0.24s;
 }
-.portal-layer[data-state="preparing"] .portal-transition,
 .portal-layer[data-state="crossing"] .portal-transition,
 .portal-layer[data-state="arriving"] .portal-transition,
 .portal-layer[data-state="unavailable"] .portal-transition,
@@ -762,10 +758,11 @@ html[data-world="archipelago"] .portal-trigger {
   filter: saturate(0.6) contrast(1.4) hue-rotate(18deg);
   transform: scale(1.18);
 }
-.portal-layer[data-state="crossing"] .portal-tide,
-.portal-layer[data-state="unavailable"] .portal-tide {
-  opacity: 0.94;
-  transform: translateY(0) scaleY(1);
+.portal-layer[data-transition="threshold"][data-state="crossing"]
+  .portal-effect,
+.portal-layer[data-transition="threshold"][data-state="unavailable"]
+  .portal-effect {
+  transform: scaleX(1);
 }
 .portal-layer[data-state="unavailable"] .portal-transition p,
 .portal-layer[data-state="rollback"] .portal-transition p {
@@ -779,7 +776,7 @@ html[data-world="archipelago"] .portal-trigger {
   transition: opacity 0.72s;
 }
 .portal-layer[data-transition="tidal"] .portal-transition {
-  background: #03131d;
+  background: #020812;
 }
 .portal-layer[data-transition="tidal"] .portal-transition img {
   transform-origin: var(--portal-origin-x, 50vw)
@@ -789,45 +786,73 @@ html[data-world="archipelago"] .portal-trigger {
     opacity 0.56s,
     transform 0.86s cubic-bezier(0.16, 0.8, 0.2, 1);
 }
-.portal-layer[data-transition="tidal"] .portal-tide {
+.portal-layer[data-transition="tidal"] .portal-effect {
   mix-blend-mode: normal;
   opacity: 1;
   background:
     radial-gradient(
-      circle at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
-      #d8ffffb8 0 0.7vmax,
-      #69e7f26b 1.1vmax,
-      transparent 5vmax
+      ellipse at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
+      #d9ffffd4 0 0.45vmax,
+      #6ff4f092 0.8vmax,
+      transparent 7vmax
     ),
     repeating-radial-gradient(
-      circle at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
-      transparent 0 7vmax,
-      #8ef2f124 7.3vmax 7.7vmax,
-      transparent 8.2vmax 12vmax
+      ellipse at 52% -16%,
+      transparent 0 9vmax,
+      #b4ffff18 9.4vmax 9.75vmax,
+      transparent 10.2vmax 16vmax
     ),
-    linear-gradient(180deg, #0d6579 0%, #075064 42%, #03131d 100%);
-  clip-path: circle(
-    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+    linear-gradient(
+      164deg,
+      #3bc6cb 0%,
+      #08778a 24%,
+      #07475f 52%,
+      #031b31 76%,
+      #020812 100%
+    );
+  clip-path: ellipse(
+    0 0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
   );
   inset: 0;
   transform: none;
-  transition: opacity 0.5s;
+  filter: saturate(1.08) contrast(1.04);
+  transition:
+    clip-path 0.78s cubic-bezier(0.16, 0.8, 0.2, 1),
+    filter 0.5s,
+    opacity 0.5s,
+    transform 0.56s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.portal-layer[data-transition="tidal"] .portal-tide::after {
+.portal-layer[data-transition="tidal"] .portal-effect::before {
   content: "";
-  opacity: 0.32;
-  background: repeating-linear-gradient(
-    172deg,
-    transparent 0 15px,
-    #9eeff22e 16px 18px,
-    transparent 19px 31px
+  mix-blend-mode: screen;
+  opacity: 0.62;
+  background: repeating-conic-gradient(
+    from 198deg at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
+    transparent 0deg 5.4deg,
+    #baffff1f 5.8deg 6.45deg,
+    transparent 6.9deg 13deg
   );
   position: absolute;
-  inset: -12%;
+  inset: -18%;
+  transform-origin: var(--portal-origin-x, 50vw)
+    var(--portal-origin-y, 50vh);
+  animation: portal-tide-rays 1.8s ease-in-out infinite alternate;
+}
+.portal-layer[data-transition="tidal"] .portal-effect::after {
+  content: "";
+  mix-blend-mode: screen;
+  opacity: 0.38;
+  background: repeating-linear-gradient(
+    176deg,
+    transparent 0 18px,
+    #c1ffff24 19px 20px,
+    transparent 22px 37px
+  );
+  position: absolute;
+  inset: -16%;
   animation: portal-tide-flow 1.4s linear infinite;
 }
-.portal-layer[data-transition="tidal"] .portal-transition::before,
-.portal-layer[data-transition="tidal"] .portal-transition::after {
+.portal-layer[data-transition="tidal"] .portal-transition::before {
   content: "";
   pointer-events: none;
   opacity: 0;
@@ -835,36 +860,65 @@ html[data-world="archipelago"] .portal-trigger {
   border-radius: 50%;
   box-shadow:
     0 0 22px #59e6ffb8,
+    0 0 70px #59e6ff52,
     inset 0 0 18px #d8ffff80;
-  width: 11vmax;
-  aspect-ratio: 1;
+  width: 18vmax;
+  height: 6.4vmax;
   position: absolute;
   top: var(--portal-origin-y, 50vh);
   left: var(--portal-origin-x, 50vw);
-  transform: translate(-50%, -50%) scale(0.18);
+  transform: translate(-50%, -50%) rotate(-5deg) scale(0.12);
+}
+.portal-layer[data-transition="tidal"] .portal-transition::after {
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 18% 50%, #efffff 0 0.6%, transparent 1.2%),
+    radial-gradient(ellipse at 51% 48%, #d5ffff 0 0.8%, transparent 1.55%),
+    radial-gradient(ellipse at 82% 52%, #efffff 0 0.5%, transparent 1.1%),
+    linear-gradient(
+      180deg,
+      transparent 0 43%,
+      #d8ffffe6 47%,
+      #71e9e9b8 50%,
+      transparent 57%
+    );
+  position: absolute;
+  inset: -12%;
+  clip-path: polygon(
+    0 44%,
+    18% 48%,
+    37% 42%,
+    58% 51%,
+    78% 45%,
+    100% 50%,
+    100% 62%,
+    0 58%
+  );
 }
 .portal-layer[data-transition="tidal"][data-state="crossing"]
   .portal-transition
   img {
-  filter: saturate(0.78) contrast(1.2) hue-rotate(8deg);
-  transform: scale(1.16);
+  filter: saturate(0.68) contrast(1.32) brightness(0.72) hue-rotate(8deg)
+    blur(0.5px);
+  transform: scale(1.2);
 }
-.portal-layer[data-transition="tidal"][data-state="crossing"] .portal-tide,
-.portal-layer[data-transition="tidal"][data-state="unavailable"] .portal-tide {
+.portal-layer[data-transition="tidal"][data-state="crossing"] .portal-effect,
+.portal-layer[data-transition="tidal"][data-state="unavailable"] .portal-effect {
   opacity: 1;
-  clip-path: circle(
-    165vmax at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  clip-path: ellipse(
+    175vmax 126vmax at var(--portal-origin-x, 50vw)
+      var(--portal-origin-y, 50vh)
   );
-  transition:
-    clip-path 0.78s cubic-bezier(0.16, 0.8, 0.2, 1),
-    opacity 0.5s;
+  filter: saturate(1.18) contrast(1.08) brightness(0.72);
 }
 .portal-layer[data-transition="tidal"][data-state="crossing"]
   .portal-transition::before {
-  opacity: 0.7;
-  transform: translate(-50%, -50%) scale(13);
+  opacity: 0.82;
+  transform: translate(-50%, -50%) rotate(2deg) scale(12);
   transition:
-    opacity 0.72s,
+    opacity 0.68s,
     transform 0.78s cubic-bezier(0.16, 0.8, 0.2, 1);
 }
 .portal-layer[data-transition="tidal"][data-state="arriving"]
@@ -877,28 +931,366 @@ html[data-world="archipelago"] .portal-trigger {
   opacity: 0;
   transition: none;
 }
-.portal-layer[data-transition="tidal"][data-state="arriving"] .portal-tide {
-  opacity: 0;
-  transition: opacity 0.42s 0.08s;
+.portal-layer[data-transition="tidal"][data-state="arriving"] .portal-effect {
+  clip-path: ellipse(175vmax 126vmax at 50% 50%);
+  animation: portal-tide-surface-release 0.56s
+    cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .portal-layer[data-transition="tidal"][data-state="arriving"]
   .portal-transition::after {
-  animation: portal-foam-release 0.56s cubic-bezier(0.16, 0.8, 0.2, 1)
-    both;
+  animation: portal-surface-rise 0.56s cubic-bezier(0.16, 0.8, 0.2, 1) both;
 }
 .portal-layer[data-transition="tidal"][data-state="rollback"]
   .portal-transition {
   opacity: 1;
   transition: none;
 }
-.portal-layer[data-transition="tidal"][data-state="rollback"] .portal-tide {
+.portal-layer[data-transition="tidal"][data-state="rollback"] .portal-effect {
   opacity: 0.45;
-  clip-path: circle(
-    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  clip-path: ellipse(
+    0 0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
   );
   transition:
     clip-path 0.72s cubic-bezier(0.4, 0, 0.2, 1),
     opacity 0.5s;
+}
+.portal-layer[data-transition="ink"] .portal-transition {
+  background: #eee9dc;
+}
+.portal-layer[data-transition="ink"] .portal-transition img {
+  transform-origin: var(--portal-origin-x, 50vw)
+    var(--portal-origin-y, 50vh);
+}
+.portal-layer[data-transition="ink"] .portal-effect {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 28% 24%, #343330 0 5%, transparent 5.5%),
+    radial-gradient(circle at 74% 34%, #111 0 9%, transparent 9.5%),
+    radial-gradient(circle at 42% 78%, #252522 0 12%, transparent 12.5%),
+    #090909;
+  border-radius: 42% 58% 54% 46% / 57% 38% 62% 43%;
+  width: 18vmax;
+  aspect-ratio: 1;
+  inset: auto;
+  top: var(--portal-origin-y, 50vh);
+  left: var(--portal-origin-x, 50vw);
+  transform: translate(-50%, -50%) rotate(-8deg) scale(0.04);
+  transition:
+    border-radius 0.72s,
+    transform 0.76s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.4s;
+}
+.portal-layer[data-transition="ink"] .portal-effect::before,
+.portal-layer[data-transition="ink"] .portal-effect::after {
+  content: "";
+  background: #111;
+  border-radius: 61% 39% 47% 53% / 42% 58% 42% 58%;
+  position: absolute;
+}
+.portal-layer[data-transition="ink"] .portal-effect::before {
+  inset: -18% 14% 22% -15%;
+  transform: rotate(17deg);
+}
+.portal-layer[data-transition="ink"] .portal-effect::after {
+  inset: 16% -22% -12% 23%;
+  opacity: 0.78;
+  transform: rotate(-21deg);
+}
+.portal-layer[data-transition="ink"] .portal-transition p,
+.portal-layer[data-transition="paper"] .portal-transition p,
+.portal-layer[data-transition="blueprint"] .portal-transition p {
+  color: #171918;
+}
+.portal-layer[data-transition="ink"][data-state="crossing"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="ink"][data-state="unavailable"]
+  .portal-transition
+  img {
+  filter: grayscale(1) contrast(1.65) blur(1px);
+  transform: scale(1.08);
+}
+.portal-layer[data-transition="ink"][data-state="crossing"] .portal-effect,
+.portal-layer[data-transition="ink"][data-state="unavailable"] .portal-effect {
+  border-radius: 54% 46% 39% 61% / 46% 55% 45% 54%;
+  transform: translate(-50%, -50%) rotate(5deg) scale(18);
+}
+.portal-layer[data-transition="ink"][data-state="arriving"]
+  .portal-transition,
+.portal-layer[data-transition="paper"][data-state="arriving"]
+  .portal-transition,
+.portal-layer[data-transition="blueprint"][data-state="arriving"]
+  .portal-transition,
+.portal-layer[data-transition="starlight"][data-state="arriving"]
+  .portal-transition,
+.portal-layer[data-transition="aperture"][data-state="arriving"]
+  .portal-transition {
+  background: transparent;
+}
+.portal-layer[data-transition="ink"][data-state="arriving"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="paper"][data-state="arriving"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="blueprint"][data-state="arriving"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="starlight"][data-state="arriving"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="aperture"][data-state="arriving"]
+  .portal-transition
+  img {
+  opacity: 0;
+  transition: none;
+}
+.portal-layer[data-transition="ink"][data-state="arriving"] .portal-effect {
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(9deg) scale(20);
+}
+.portal-layer[data-transition="ink"][data-state="rollback"] .portal-effect {
+  transform: translate(-50%, -50%) rotate(-8deg) scale(0.04);
+}
+.portal-layer[data-transition="starlight"] .portal-transition {
+  background: #02030a;
+}
+.portal-layer[data-transition="starlight"] .portal-transition img {
+  transform-origin: var(--portal-origin-x, 50vw)
+    var(--portal-origin-y, 50vh);
+}
+.portal-layer[data-transition="starlight"] .portal-effect {
+  opacity: 1;
+  background:
+    radial-gradient(
+      circle at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
+      #fff 0 0.35vmax,
+      #8be8ff 0.6vmax,
+      #5557ca 3vmax,
+      #10132f 12vmax,
+      #02030a 48vmax
+    );
+  clip-path: circle(
+    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+  transition:
+    clip-path 0.74s cubic-bezier(0.16, 0.8, 0.2, 1),
+    opacity 0.42s;
+}
+.portal-layer[data-transition="starlight"] .portal-effect::before {
+  content: "";
+  opacity: 0.72;
+  background: repeating-conic-gradient(
+    from 0deg at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
+    transparent 0deg 4deg,
+    #c6f6ffb8 4.2deg 4.35deg,
+    transparent 4.6deg 10deg
+  );
+  position: absolute;
+  inset: -18%;
+  transform-origin: var(--portal-origin-x, 50vw)
+    var(--portal-origin-y, 50vh);
+}
+.portal-layer[data-transition="starlight"][data-state="crossing"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="starlight"][data-state="unavailable"]
+  .portal-transition
+  img {
+  filter: saturate(0.35) contrast(1.7) brightness(1.35) blur(2px);
+  transform: scale(1.28);
+}
+.portal-layer[data-transition="starlight"][data-state="crossing"]
+  .portal-effect,
+.portal-layer[data-transition="starlight"][data-state="unavailable"]
+  .portal-effect {
+  clip-path: circle(
+    165vmax at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+}
+.portal-layer[data-transition="starlight"][data-state="crossing"]
+  .portal-effect::before {
+  animation: portal-star-warp 0.74s cubic-bezier(0.16, 0.8, 0.2, 1) both;
+}
+.portal-layer[data-transition="starlight"][data-state="arriving"]
+  .portal-effect {
+  opacity: 0;
+}
+.portal-layer[data-transition="starlight"][data-state="rollback"]
+  .portal-effect {
+  clip-path: circle(
+    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+}
+.portal-layer[data-transition="paper"] .portal-transition {
+  background: #151711;
+}
+.portal-layer[data-transition="paper"] .portal-effect {
+  opacity: 1;
+  background:
+    linear-gradient(90deg, transparent 0 8%, #282a251c 8.2% 8.35%, transparent 8.5%),
+    repeating-linear-gradient(0deg, #f1ede2 0 30px, #c9c4b62b 31px 32px);
+  box-shadow: 24px 0 70px #0008;
+  inset: -5%;
+  transform: translateX(-112%) rotate(-2deg);
+  transition:
+    transform 0.7s cubic-bezier(0.77, 0, 0.18, 1),
+    opacity 0.42s;
+}
+.portal-layer[data-transition="paper"] .portal-effect::after {
+  content: "";
+  background: linear-gradient(90deg, transparent, #fff9, #17191855);
+  width: 9vw;
+  position: absolute;
+  inset: 0 0 0 auto;
+}
+.portal-layer[data-transition="paper"][data-state="crossing"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="paper"][data-state="unavailable"]
+  .portal-transition
+  img {
+  filter: sepia(0.65) grayscale(0.72) contrast(1.25);
+  transform: scale(1.06) translateX(2%);
+}
+.portal-layer[data-transition="paper"][data-state="crossing"] .portal-effect,
+.portal-layer[data-transition="paper"][data-state="unavailable"]
+  .portal-effect {
+  transform: translateX(0) rotate(0);
+}
+.portal-layer[data-transition="paper"][data-state="arriving"] .portal-effect {
+  opacity: 0;
+  transform: translateX(108%) rotate(1deg);
+  transition:
+    transform 0.5s cubic-bezier(0.77, 0, 0.18, 1),
+    opacity 0.22s 0.18s;
+}
+.portal-layer[data-transition="paper"][data-state="rollback"] .portal-effect {
+  transform: translateX(-112%) rotate(-2deg);
+}
+.portal-layer[data-transition="blueprint"] .portal-transition {
+  background: #f4f1e8;
+}
+.portal-layer[data-transition="blueprint"] .portal-effect {
+  opacity: 1;
+  background-color: #f4f1e8;
+  background-image:
+    linear-gradient(#1a27251f 1px, transparent 1px),
+    linear-gradient(90deg, #1a27251f 1px, transparent 1px),
+    linear-gradient(#1a27254a 1px, transparent 1px),
+    linear-gradient(90deg, #1a27254a 1px, transparent 1px);
+  background-size:
+    24px 24px,
+    24px 24px,
+    120px 120px,
+    120px 120px;
+  clip-path: polygon(49.75% 0, 50.25% 0, 50.25% 100%, 49.75% 100%);
+  transition:
+    clip-path 0.72s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.4s;
+}
+.portal-layer[data-transition="blueprint"] .portal-effect::after {
+  content: "";
+  background: #d14a32;
+  box-shadow: 0 0 22px #d14a3299;
+  width: 2px;
+  position: absolute;
+  inset: 0 auto 0 50%;
+}
+.portal-layer[data-transition="blueprint"][data-state="crossing"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="blueprint"][data-state="unavailable"]
+  .portal-transition
+  img {
+  filter: grayscale(1) contrast(1.45) brightness(1.3);
+  transform: scale(1.04);
+}
+.portal-layer[data-transition="blueprint"][data-state="crossing"]
+  .portal-effect,
+.portal-layer[data-transition="blueprint"][data-state="unavailable"]
+  .portal-effect {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+}
+.portal-layer[data-transition="blueprint"][data-state="crossing"]
+  .portal-effect::after {
+  animation: portal-drafting-scan 0.72s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.portal-layer[data-transition="blueprint"][data-state="arriving"]
+  .portal-effect {
+  opacity: 0;
+}
+.portal-layer[data-transition="blueprint"][data-state="rollback"]
+  .portal-effect {
+  clip-path: polygon(49.75% 0, 50.25% 0, 50.25% 100%, 49.75% 100%);
+}
+.portal-layer[data-transition="aperture"] .portal-transition {
+  background: #020309;
+}
+.portal-layer[data-transition="aperture"] .portal-transition img {
+  transform-origin: var(--portal-origin-x, 50vw)
+    var(--portal-origin-y, 50vh);
+}
+.portal-layer[data-transition="aperture"] .portal-effect {
+  opacity: 1;
+  background: repeating-conic-gradient(
+    from 11deg at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh),
+    #03050a 0deg 20deg,
+    #161b26 20.5deg 39.5deg,
+    #4d5968 40deg 40.8deg
+  );
+  clip-path: circle(
+    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+  transition:
+    clip-path 0.7s cubic-bezier(0.65, 0, 0.35, 1),
+    opacity 0.42s;
+}
+.portal-layer[data-transition="aperture"] .portal-effect::after {
+  content: "";
+  border: 2px solid #e5b85c;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.4vmax #05070ad9,
+    0 0 40px #e5b85c73,
+    inset 0 0 24px #e5b85c73;
+  width: 14vmax;
+  aspect-ratio: 1;
+  position: absolute;
+  top: var(--portal-origin-y, 50vh);
+  left: var(--portal-origin-x, 50vw);
+  transform: translate(-50%, -50%) scale(0.12);
+}
+.portal-layer[data-transition="aperture"][data-state="crossing"]
+  .portal-transition
+  img,
+.portal-layer[data-transition="aperture"][data-state="unavailable"]
+  .portal-transition
+  img {
+  filter: contrast(1.55) brightness(0.7) saturate(0.42);
+  transform: scale(1.16) rotate(0.8deg);
+}
+.portal-layer[data-transition="aperture"][data-state="crossing"]
+  .portal-effect,
+.portal-layer[data-transition="aperture"][data-state="unavailable"]
+  .portal-effect {
+  clip-path: circle(
+    165vmax at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
+}
+.portal-layer[data-transition="aperture"][data-state="crossing"]
+  .portal-effect::after {
+  animation: portal-aperture-ring 0.7s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.portal-layer[data-transition="aperture"][data-state="arriving"]
+  .portal-effect {
+  opacity: 0;
+}
+.portal-layer[data-transition="aperture"][data-state="rollback"]
+  .portal-effect {
+  clip-path: circle(
+    0 at var(--portal-origin-x, 50vw) var(--portal-origin-y, 50vh)
+  );
 }
 .portal-journey-active .portal-layer,
 html[data-portal-journey] .portal-layer {
@@ -917,28 +1309,101 @@ html[data-portal-journey] .portal-layer {
   opacity: 0;
   visibility: hidden;
 }
+.portal-journey-active .archipelago-ui-root,
+.portal-journey-active .linework-ui-root,
+.portal-journey-active .studio-ui-root {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
 .portal-journey-active {
   overflow: hidden;
 }
 @keyframes portal-tide-flow {
   from {
-    transform: translateY(-3%);
+    transform: translate3d(-1.5%, -3%, 0) skewY(-1deg);
   }
   to {
-    transform: translateY(3%);
+    transform: translate3d(1.5%, 3%, 0) skewY(1deg);
   }
 }
-@keyframes portal-foam-release {
-  0% {
-    opacity: 0.9;
-    transform: translate(-50%, -50%) scale(0.5);
+@keyframes portal-tide-rays {
+  from {
+    opacity: 0.36;
+    transform: rotate(-1.5deg) scale(0.98);
   }
-  72% {
-    opacity: 0.5;
+  to {
+    opacity: 0.7;
+    transform: rotate(1.5deg) scale(1.04);
+  }
+}
+@keyframes portal-tide-surface-release {
+  0% {
+    opacity: 1;
+    filter: saturate(1.18) contrast(1.08) brightness(0.72);
+    transform: translateY(0) scaleY(1);
+  }
+  36% {
+    opacity: 0.92;
+    filter: saturate(1.24) brightness(0.96) blur(0.5px);
+    transform: translateY(-4%) scaleY(0.98);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(13);
+    filter: saturate(1.28) brightness(1.42) blur(2px);
+    transform: translateY(-18%) scaleY(0.84);
+  }
+}
+@keyframes portal-surface-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(38%) scaleY(1.8);
+  }
+  24% {
+    opacity: 0.95;
+  }
+  76% {
+    opacity: 0.58;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-46%) scaleY(0.72);
+  }
+}
+@keyframes portal-star-warp {
+  0% {
+    opacity: 0;
+    transform: scale(0.16) rotate(-4deg);
+  }
+  28% {
+    opacity: 0.82;
+  }
+  100% {
+    opacity: 0.16;
+    transform: scale(2.2) rotate(2deg);
+  }
+}
+@keyframes portal-drafting-scan {
+  0% {
+    opacity: 0;
+    left: 50%;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+    left: 100%;
+  }
+}
+@keyframes portal-aperture-ring {
+  0% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.12) rotate(-16deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(17) rotate(9deg);
   }
 }
 .story {
@@ -1534,10 +1999,16 @@ h1 span {
 @media (width<=720px) {
   :root {
     --pad: 18px;
-    --header: 64px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --header: calc(64px + var(--safe-top));
   }
   .site-header {
-    padding: 0 var(--pad);
+    height: var(--header);
+    padding: var(--safe-top) max(var(--pad), var(--safe-right)) 0
+      max(var(--pad), var(--safe-left));
     grid-template-columns: auto 1fr auto;
   }
   .brand-name {
@@ -1605,7 +2076,8 @@ h1 span {
     width: auto;
     padding: 9px 11px;
     display: flex;
-    inset: auto 18px 16px;
+    inset: auto max(18px, var(--safe-right))
+      max(16px, var(--safe-bottom)) max(18px, var(--safe-left));
     transform: none;
   }
   .route-line,
@@ -1735,7 +2207,7 @@ h1 span {
     margin-top: 16px;
   }
   .detail-navigation {
-    bottom: 14px;
+    bottom: max(14px, var(--safe-bottom));
   }
   .metrics {
     margin-top: 24px;
@@ -1785,7 +2257,7 @@ h1 span {
   }
   .contact footer {
     right: var(--pad);
-    bottom: 72px;
+    bottom: max(72px, calc(var(--safe-bottom) + 56px));
     left: var(--pad);
     flex-direction: column;
     align-items: flex-start;

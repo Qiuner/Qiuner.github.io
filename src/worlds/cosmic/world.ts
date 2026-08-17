@@ -1106,6 +1106,15 @@ export const cosmicWorld: WorldModule = {
       },
     });
     scope.resources.defer(() => portalRegistration.dispose());
+    const focusRegistration = scope.focus.register((focusId) =>
+      scope.collections.focus(focusId),
+    );
+    const collectionRegistration = scope.collections.subscribe((navigation) => {
+      scope.focus.commit(navigation.focusId);
+    });
+    scope.resources.defer(() => focusRegistration.dispose());
+    scope.resources.defer(() => collectionRegistration.dispose());
+    scope.resources.defer(() => scope.collections.exit());
 
     const readSceneProgress = (): number => scope.story.read().progress;
 
@@ -1225,8 +1234,16 @@ export const cosmicWorld: WorldModule = {
         portalRegistration.preload();
       }
       tidalUniforms.uTime.value = elapsed;
-      tidalUniforms.uProximity.value = portalProximity;
-      portalOuter.scale.setScalar(crossing ? 1.08 : 1);
+      tidalUniforms.uProximity.value = Math.max(
+        portalProximity,
+        crossing ? 1 : 0,
+      );
+      portalOuter.scale.setScalar(crossing ? 1.16 : 1);
+      (portalOuter.material as THREE.MeshStandardMaterial).emissiveIntensity =
+        crossing ? 4.2 : 1.6;
+      if (crossing && !reducedMotion.matches) {
+        portalInner.rotation.z += 0.055 * frameScale;
+      }
       qCore.scale.setScalar(
         THREE.MathUtils.lerp(1, crossing ? 0.08 : 0.42, portalProximity),
       );

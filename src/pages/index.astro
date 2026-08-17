@@ -22,6 +22,7 @@ const openSourceProjects = cosmicBinding.projects.map((binding) => ({
 }));
 const cyclingSlides = [
   {
+    focusId: "ride-04-shuikou-bike",
     number: "01",
     eyebrow: "RIDE LOG",
     title: "水口镇的第一张车照",
@@ -32,6 +33,7 @@ const cyclingSlides = [
     alt: "水口镇拍车与江湖照片",
   },
   {
+    focusId: "ride-01-flat-tire-tools",
     number: "02",
     eyebrow: "DAY 01",
     title: "第一次自己补胎",
@@ -42,6 +44,7 @@ const cyclingSlides = [
     alt: "第一次自己补胎满地找工具",
   },
   {
+    focusId: "ride-02-flat-tire-repair",
     number: "03",
     eyebrow: "DAY 01",
     title: "补胎完成后的确认",
@@ -52,6 +55,7 @@ const cyclingSlides = [
     alt: "第一次自己补胎满地找工具2",
   },
   {
+    focusId: "ride-03-tankou-camp",
     number: "04",
     eyebrow: "CAMP",
     title: "谭口村的露营夜",
@@ -62,6 +66,7 @@ const cyclingSlides = [
     alt: "骑行到闽清县云龙乡谭口村露营",
   },
   {
+    focusId: "ride-05-shuikou-town",
     number: "05",
     eyebrow: "TOWN",
     title: "水口镇的公路与广场",
@@ -72,6 +77,7 @@ const cyclingSlides = [
     alt: "水口镇的广场与公路",
   },
   {
+    focusId: "ride-06-nanping-hotel",
     number: "06",
     eyebrow: "STAY",
     title: "把车推进酒店",
@@ -82,6 +88,7 @@ const cyclingSlides = [
     alt: "骑行到南平雅豪酒店把车推进来",
   },
   {
+    focusId: "ride-07-minjiang-rainbow",
     number: "07",
     eyebrow: "RIVER",
     title: "闽江边遇到彩虹",
@@ -177,7 +184,7 @@ const routes = [
       </button>
       <div class="portal-transition" data-portal-transition aria-hidden="true">
         <img data-portal-snapshot alt="" />
-        <div class="portal-tide" aria-hidden="true"></div>
+        <div class="portal-effect" aria-hidden="true"></div>
         <p data-portal-status role="status" aria-live="polite"></p>
       </div>
     </div>
@@ -287,6 +294,7 @@ const routes = [
               index === 0 && "is-active",
             ]}
             data-collection-item="open-source"
+            data-collection-focus={project.id}
             data-collection-label={project.titleLines.join(" ")}
             aria-hidden={index === 0 ? "false" : "true"}
           >
@@ -324,6 +332,7 @@ const routes = [
               index === 0 && "is-active",
             ]}
             data-collection-item="life"
+            data-collection-focus={slide.focusId}
             data-collection-label={slide.title}
             aria-hidden={index === 0 ? "false" : "true"}
           >

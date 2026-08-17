@@ -2,6 +2,7 @@
 // 世界坐标、相机路径、视觉角色和布局都必须放在各 World Binding 中。
 import type {
   PortfolioCollection,
+  PortfolioPerson,
   PortfolioProject,
 } from "./types";
 
@@ -21,6 +22,14 @@ export const portfolio = {
     summary: "我是 Qiu，一名来自福州的开发者。",
     description:
       "喜欢 AI、编程、游戏，也喜欢那些刚刚开始改变工作方式的新事物。",
+    interests: ["AI", "编程", "游戏"],
+    portrait: {
+      id: "qiuner-avatar",
+      role: "portrait",
+      src: "/assets/avatar.webp",
+      alt: "Qiuner 的个人头像",
+      caption: "Qiuner",
+    },
     links: [
       {
         id: "github",
@@ -33,7 +42,7 @@ export const portfolio = {
         href: "https://blog.csdn.net/qq_61654952",
       },
     ],
-  },
+  } satisfies PortfolioPerson,
   collections: [
     {
       id: "open-source",
@@ -46,6 +55,7 @@ export const portfolio = {
         "ai-application-roadmap",
         "isometric-contributions-plus",
       ],
+      media: [],
     },
     {
       id: "internship",
@@ -54,6 +64,7 @@ export const portfolio = {
       description:
         "记录职责、协作、关键决策，以及一个想法如何在现实约束中抵达结果。",
       entryIds: [],
+      media: [],
     },
     {
       id: "life",
@@ -62,6 +73,57 @@ export const portfolio = {
       description:
         "爆胎、补胎、露营、沿闽江前进、把车推进酒店，也把一次长途骑行变成屏幕之外的个人注脚。",
       entryIds: [],
+      media: [
+        {
+          id: "ride-01-flat-tire-tools",
+          role: "gallery",
+          src: "/assets/cycling/ride-01-flat-tire-tools.webp",
+          alt: "骑行第一天爆胎后摆在地上的补胎工具",
+          caption: "第一天爆胎，第一次自己找工具补胎。",
+        },
+        {
+          id: "ride-02-flat-tire-repair",
+          role: "gallery",
+          src: "/assets/cycling/ride-02-flat-tire-repair.webp",
+          alt: "长途骑行途中修补自行车轮胎",
+          caption: "把停在路边的问题，变成继续出发的办法。",
+        },
+        {
+          id: "ride-03-tankou-camp",
+          role: "gallery",
+          src: "/assets/cycling/ride-03-tankou-camp.webp",
+          alt: "福建闽清谭口村的露营与野炊",
+          caption: "抵达谭口村，露营、煮饭，也采到一些野果。",
+        },
+        {
+          id: "ride-04-shuikou-bike",
+          role: "gallery",
+          src: "/assets/cycling/ride-04-shuikou-bike.webp",
+          alt: "水口镇路边停放的长途骑行自行车",
+          caption: "骑到水口镇，在公路边给车和旅程留一张照片。",
+        },
+        {
+          id: "ride-05-shuikou-town",
+          role: "gallery",
+          src: "/assets/cycling/ride-05-shuikou-town.webp",
+          alt: "水口镇沿公路展开的街道与建筑",
+          caption: "沿公路生长的小镇，是货车司机停靠歇息的地方。",
+        },
+        {
+          id: "ride-06-nanping-hotel",
+          role: "gallery",
+          src: "/assets/cycling/ride-06-nanping-hotel.webp",
+          alt: "推进南平酒店房间里的自行车",
+          caption: "没有合适的停车处，就把自行车推进酒店房间。",
+        },
+        {
+          id: "ride-07-minjiang-rainbow",
+          role: "gallery",
+          src: "/assets/cycling/ride-07-minjiang-rainbow.webp",
+          alt: "沿闽江骑行途中遇见的彩虹",
+          caption: "沿闽江继续向前时，路上出现了一道彩虹。",
+        },
+      ],
     },
     {
       id: "projects",
@@ -70,6 +132,7 @@ export const portfolio = {
       description:
         "课程、比赛、实验与长期项目，在这里保留过程、结果和继续生长的方向。",
       entryIds: [],
+      media: [],
     },
   ] satisfies readonly PortfolioCollection[],
   projects: [
@@ -183,6 +246,7 @@ const collectionsById = new Map(
 export type PortfolioProjectId = (typeof portfolio.projects)[number]["id"];
 export type PortfolioCollectionId =
   (typeof portfolio.collections)[number]["id"];
+export type PortfolioPersonId = (typeof portfolio.person)["id"];
 
 function validatePortfolio(): void {
   const projectIds = new Set<string>();
@@ -228,6 +292,16 @@ function validatePortfolio(): void {
         );
       }
     }
+
+    const mediaIds = new Set<string>();
+    for (const media of collection.media) {
+      if (mediaIds.has(media.id)) {
+        throw new Error(
+          `Duplicate media ID in Portfolio Collection ${collection.id}: ${media.id}`,
+        );
+      }
+      mediaIds.add(media.id);
+    }
   }
 }
 
@@ -243,4 +317,9 @@ export function portfolioCollectionById(id: PortfolioCollectionId) {
   const collection = collectionsById.get(id);
   if (!collection) throw new Error(`Unknown Portfolio Collection: ${id}`);
   return collection;
+}
+
+export function portfolioPersonById(id: PortfolioPersonId) {
+  if (portfolio.person.id !== id) throw new Error(`Unknown Portfolio Person: ${id}`);
+  return portfolio.person;
 }

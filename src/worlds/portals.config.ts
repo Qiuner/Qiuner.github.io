@@ -1,6 +1,7 @@
 // Portal 配置集中声明跨世界路线的 id、目标和 UI 文案。
 // WorldModule 仍负责何时注册和如何计算 proximity。
 import { WORLD_NAMING } from "./worlds.config";
+import type { PortalDescriptor } from "../runtime/contracts";
 
 export const WORLD_PORTALS = {
   cosmicToArchipelago: {
@@ -10,6 +11,11 @@ export const WORLD_PORTALS = {
     label: "ENTER THE TIDAL GATE",
     targetLabel: "ARCHIPELAGO",
     transitionStyle: "tidal",
+    transitionStatus: {
+      preparing: "GATHERING THE TIDE",
+      crossing: "RIDING THE CURRENT",
+      arriving: "SHORELINE FOUND",
+    },
   },
   archipelagoToJianghu: {
     id: "archipelago-jianghu-gate",
@@ -17,6 +23,12 @@ export const WORLD_PORTALS = {
     eyebrow: "WORLD GATE",
     label: "ENTER JIANGHU",
     targetLabel: "JIANGHU",
+    transitionStyle: "ink",
+    transitionStatus: {
+      preparing: "WETTING THE BRUSH",
+      crossing: "CROSSING THE INK",
+      arriving: "SCROLL UNFOLDED",
+    },
   },
   archipelagoToCosmic: {
     id: "archipelago-cosmic-gate",
@@ -24,13 +36,50 @@ export const WORLD_PORTALS = {
     eyebrow: "WORLD GATE / ARCANE CURRENT",
     label: "RETURN TO COSMIC",
     targetLabel: "COSMIC",
-    transitionStyle: "tidal",
+    transitionStyle: "starlight",
+    transitionStatus: {
+      preparing: "ALIGNING ORBIT",
+      crossing: "ENTERING LIGHTSPEED",
+      arriving: "ORBIT STABLE",
+    },
   },
-  jianghuToCosmic: {
-    id: "jianghu-cosmic-gate",
+  jianghuToLinework: {
+    id: "jianghu-linework-gate",
+    targetWorldId: WORLD_NAMING.linework.id,
+    eyebrow: "WORLD GATE / 推门见白",
+    label: "ENTER THE LINEWORK STUDIO",
+    targetLabel: "LINEWORK",
+    transitionStyle: "paper",
+    transitionStatus: {
+      preparing: "TURNING THE PAGE",
+      crossing: "BETWEEN THE LINES",
+      arriving: "PAGE READY",
+    },
+  },
+  lineworkToStudio: {
+    id: "linework-studio-gate",
+    targetWorldId: WORLD_NAMING.studio.id,
+    eyebrow: "WORLD GATE / FROM SKETCH TO SPACE",
+    label: "ENTER THE STUDIO",
+    targetLabel: "STUDIO",
+    transitionStyle: "blueprint",
+    transitionStatus: {
+      preparing: "READING THE DRAWING",
+      crossing: "BUILDING THE ROOM",
+      arriving: "STUDIO ASSEMBLED",
+    },
+  },
+  studioToCosmic: {
+    id: "studio-cosmic-gate",
     targetWorldId: WORLD_NAMING.cosmic.id,
-    eyebrow: "WORLD GATE / 回到世界一",
-    label: "RETURN TO COSMIC",
+    eyebrow: "WORLD GATE / ORBITAL DOOR",
+    label: "OPEN THE COSMIC DOOR",
     targetLabel: "COSMIC",
+    transitionStyle: "aperture",
+    transitionStatus: {
+      preparing: "OPENING THE APERTURE",
+      crossing: "CHASING STARLIGHT",
+      arriving: "ORBIT ACQUIRED",
+    },
   },
-} as const;
+} as const satisfies Record<string, PortalDescriptor>;

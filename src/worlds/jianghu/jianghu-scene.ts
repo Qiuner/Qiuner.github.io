@@ -1,6 +1,7 @@
 // Jianghu World 的 DOM 场景：负责江湖世界 UI、人物对话和访客移动。
 // Runtime 负责生命周期；本文件只持有 DOM、局部状态和 sprite 路径。
 import { WORLD_NAMING } from "../worlds.config";
+import type { PortalJourneyState } from "../../runtime/contracts";
 import {
   JIANGHU_AGENTS,
   JIANGHU_SCENE_SIZE,
@@ -34,7 +35,8 @@ const css = `
 .jianghu-world-root{position:fixed;inset:0;z-index:82;overflow:hidden;background:#070b12;color:#ead9ae;user-select:none}
 .jianghu-world-root *{box-sizing:border-box}
 .jianghu-stage-wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,#182826,#06070d 72%)}
-.jianghu-stage{position:relative;width:min(100vw,calc(100vh * 1.846));aspect-ratio:1920/1040;overflow:hidden;box-shadow:0 0 120px rgba(0,0,0,.65)}
+.jianghu-stage-wrap:after{content:"";position:absolute;inset:-25%;z-index:40;pointer-events:none;opacity:0;background:radial-gradient(circle at 88% 10%,rgba(255,246,211,.92) 0 2%,rgba(229,190,119,.38) 8%,rgba(137,242,255,.12) 21%,transparent 46%);transform:scale(.35);transform-origin:88% 10%;transition:opacity .36s ease,transform .46s cubic-bezier(.2,.8,.2,1)}
+.jianghu-stage{position:relative;width:min(100vw,calc(100vh * 1.846));aspect-ratio:1920/1040;overflow:hidden;box-shadow:0 0 120px rgba(0,0,0,.65);transition:transform .46s cubic-bezier(.2,.8,.2,1),filter .46s ease}
 .jianghu-stage-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .jianghu-vignette{position:absolute;inset:0;z-index:20;pointer-events:none;background:radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,.52) 100%),linear-gradient(180deg,rgba(8,23,20,.28),transparent 24%,rgba(7,11,18,.5))}
 .jianghu-agent{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);cursor:pointer;transition:left 3.8s linear,top 3.8s linear,opacity .4s,filter .4s;z-index:10;appearance:none;border:0;background:transparent;padding:0;margin:0;color:inherit;font:inherit}
@@ -53,6 +55,17 @@ const css = `
 .jianghu-controls button{background:rgba(16,37,34,.92);border:2px solid rgba(217,201,155,.45);color:#d9c99b;font-size:11px;font-weight:900;letter-spacing:.12em;padding:7px 12px;cursor:pointer;box-shadow:2px 2px 0 rgba(2,8,7,.9)}
 .jianghu-controls button:hover{border-color:#f2b84b;color:#fff7dc;transform:translate(-1px,-1px);box-shadow:3px 3px 0 rgba(2,8,7,.9)}
 .jianghu-help{position:absolute;z-index:45;left:26px;bottom:22px;color:rgba(232,217,176,.72);font:800 10px/1.6 Segoe UI,Microsoft YaHei,sans-serif;letter-spacing:.14em;text-shadow:0 2px 8px #000}
+.jianghu-mobile-controls{position:absolute;z-index:46;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:none;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:5px;pointer-events:auto}
+.jianghu-mobile-controls button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:1px solid rgba(232,217,176,.58);border-radius:4px;background:rgba(9,25,25,.9);color:#fff7dc;font:900 18px/1 Segoe UI,Microsoft YaHei,sans-serif;touch-action:none;box-shadow:0 5px 16px rgba(0,0,0,.38)}
+.jianghu-mobile-controls button[data-jianghu-move="up"]{grid-column:2}
+.jianghu-mobile-controls button[data-jianghu-move="left"]{grid-column:1;grid-row:2}
+.jianghu-mobile-controls button[data-jianghu-move="down"]{grid-column:2;grid-row:2}
+.jianghu-mobile-controls button[data-jianghu-move="right"]{grid-column:3;grid-row:2}
+.jianghu-mobile-controls button[data-jianghu-talk]{grid-column:3;grid-row:1;color:#89f2ff}
+.jianghu-mobile-controls button:active{border-color:#89f2ff;background:rgba(24,62,58,.96)}
+.jianghu-world-root[data-portal-state="preparing"] .jianghu-stage,.jianghu-world-root[data-portal-state="crossing"] .jianghu-stage{transform:scale(1.035);filter:saturate(.78) brightness(1.12)}
+.jianghu-world-root[data-portal-state="preparing"] .jianghu-stage-wrap:after,.jianghu-world-root[data-portal-state="crossing"] .jianghu-stage-wrap:after{opacity:1;transform:scale(1)}
+.jianghu-world-root[data-portal-state="preparing"] .jianghu-controls,.jianghu-world-root[data-portal-state="preparing"] .jianghu-help{opacity:0;transition:opacity .18s}
 .jianghu-world-root.is-dialog-open .jianghu-agent,.jianghu-world-root.is-dialog-open .jianghu-guest{pointer-events:none}
 .jianghu-world-root.is-dialog-open .jianghu-agent .jianghu-bubble,.jianghu-world-root.is-dialog-open .jianghu-guest .jianghu-bubble{display:none}
 .jianghu-dialog{position:absolute;inset:0;z-index:3000;pointer-events:auto;cursor:pointer;background:linear-gradient(180deg,rgba(5,8,12,.08),rgba(5,8,12,.22) 42%,rgba(5,8,12,.48) 100%)}
@@ -79,6 +92,10 @@ const css = `
 .jianghu-subtitle small{color:rgba(137,242,255,.82);font:850 12px/1 Segoe UI,Microsoft YaHei,sans-serif;letter-spacing:.18em}
 .jianghu-subtitle p{position:relative;z-index:1;max-width:980px;min-height:72px;margin:0 auto;padding-right:130px;color:#fff8df;font:850 clamp(24px,2.4vw,40px)/1.55 "Kaiti SC","STKaiti","KaiTi",serif;text-shadow:0 3px 8px #000,0 0 1px #000}
 @media (max-width: 760px){
+  .jianghu-controls{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right))}
+  .jianghu-controls button{min-height:44px;padding:7px 10px;font-size:10px}
+  .jianghu-help{display:none}
+  .jianghu-mobile-controls{display:grid}
   .jianghu-dialog-portrait.left{left:2%;width:34vw}
   .jianghu-dialog-portrait.right{right:-4%;width:46vw}
   .jianghu-subtitle{min-height:32vh;padding:56px 22px 32px}
@@ -97,6 +114,7 @@ html[data-world="jianghu"] .portal-layer{opacity:0;pointer-events:none}
 
 export class JianghuScene {
   readonly root: HTMLElement;
+  onFocusChange: ((agentId: string | null) => void) | null = null;
   private readonly baseUrl: string;
   private readonly style: HTMLStyleElement;
   private readonly agentEls = new Map<string, HTMLElement>();
@@ -132,6 +150,21 @@ export class JianghuScene {
     this.paused = paused;
   }
 
+  setPortalState(state: PortalJourneyState): void {
+    this.root.dataset.portalState = state;
+  }
+
+  focusAgent(agentId: string | null): boolean {
+    if (!agentId) {
+      this.closeDialogue();
+      return true;
+    }
+    const agent = this.agents.find((candidate) => candidate.id === agentId);
+    if (!agent) return false;
+    this.openDialogue(agent);
+    return true;
+  }
+
   update(elapsed: number, delta: number): void {
     if (this.paused || this.disposed) return;
     if (elapsed >= this.nextSceneAt) {
@@ -160,7 +193,7 @@ export class JianghuScene {
       <img class="jianghu-stage-bg" src="${this.baseUrl}${WORLD_NAMING.jianghu.sceneBackground}" alt="" draggable="false" />
       <div class="jianghu-controls">
         <button type="button" data-jianghu-handoff>观察动线</button>
-        <button type="button" data-jianghu-return>回到世界一</button>
+        <button type="button" data-jianghu-return>前往线稿世界</button>
       </div>
       <div class="jianghu-help">WASD / 方向键移动访客 · 靠近人物时按 E 对话</div>
       <div class="jianghu-vignette" aria-hidden="true"></div>
@@ -189,7 +222,42 @@ export class JianghuScene {
       </div>
     `;
     stageWrap.append(stage);
+    const mobileControls = document.createElement("div");
+    mobileControls.className = "jianghu-mobile-controls";
+    mobileControls.setAttribute("aria-label", "访客移动控制");
+    mobileControls.innerHTML = `
+      <button type="button" data-jianghu-move="up" aria-label="向上移动">↑</button>
+      <button type="button" data-jianghu-move="left" aria-label="向左移动">←</button>
+      <button type="button" data-jianghu-move="down" aria-label="向下移动">↓</button>
+      <button type="button" data-jianghu-move="right" aria-label="向右移动">→</button>
+      <button type="button" data-jianghu-talk aria-label="和最近的人物对话">聊</button>
+    `;
+    stageWrap.append(mobileControls);
     this.root.append(stageWrap);
+
+    const moveKeys = { up: "w", left: "a", down: "s", right: "d" } as const;
+    mobileControls
+      .querySelectorAll<HTMLButtonElement>("[data-jianghu-move]")
+      .forEach((button) => {
+        const direction = button.dataset.jianghuMove as keyof typeof moveKeys;
+        const key = moveKeys[direction];
+        const release = (): void => {
+          this.keys.delete(key);
+        };
+        button.addEventListener("pointerdown", (event) => {
+          button.setPointerCapture(event.pointerId);
+          this.keys.add(key);
+        });
+        button.addEventListener("pointerup", release);
+        button.addEventListener("pointercancel", release);
+        button.addEventListener("lostpointercapture", release);
+      });
+    mobileControls
+      .querySelector<HTMLButtonElement>("[data-jianghu-talk]")
+      ?.addEventListener("click", () => {
+        const nearest = this.findNearestAgent();
+        if (nearest) this.openDialogue(nearest);
+      });
 
     for (const agent of this.agents) {
       const el = document.createElement("button");
@@ -271,6 +339,7 @@ export class JianghuScene {
     this.dialogue = { agent, lineIndex: 0, lines: this.dialogueLinesFor(agent) };
     this.root.classList.add("is-dialog-open");
     this.renderDialogue();
+    this.onFocusChange?.(agent.id);
   }
 
   private renderDialogue(): void {
@@ -313,6 +382,7 @@ export class JianghuScene {
   }
 
   private closeDialogue(): void {
+    const hadDialogue = this.dialogue !== null;
     this.dialogue = null;
     this.root.classList.remove("is-dialog-open");
     const dialog = this.root.querySelector<HTMLElement>("[data-jianghu-dialog]");
@@ -320,6 +390,7 @@ export class JianghuScene {
     this.root.querySelectorAll<HTMLElement>(".jianghu-dialog-portrait").forEach((portrait) => {
       portrait.classList.remove("is-speaking", "is-muted");
     });
+    if (hadDialogue) this.onFocusChange?.(null);
   }
 
   private playScene(elapsed: number): void {
