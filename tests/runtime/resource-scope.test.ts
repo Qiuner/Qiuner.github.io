@@ -7,11 +7,15 @@ describe("RuntimeResourceScope", () => {
     const scope = new RuntimeResourceScope();
     scope.defer(() => order.push("first"));
     scope.defer(() => order.push("second"));
+    expect(scope.pendingCleanupCount).toBe(2);
+    expect(scope.isDisposed).toBe(false);
 
     scope.dispose();
     scope.dispose();
 
     expect(order).toEqual(["second", "first"]);
+    expect(scope.pendingCleanupCount).toBe(0);
+    expect(scope.isDisposed).toBe(true);
   });
 
   it("cleans up late registrations immediately after disposal", () => {

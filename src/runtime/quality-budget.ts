@@ -10,7 +10,7 @@ export interface QualitySignals {
   deviceMemoryGb?: number;
 }
 
-const BUDGETS = {
+export const QUALITY_BUDGETS = {
   high: {
     tier: "high",
     pixelRatioCap: 1.8,
@@ -56,20 +56,33 @@ const BUDGETS = {
 export function selectInitialQualityBudget(
   signals: QualitySignals,
 ): QualityBudget {
-  if (signals.saveData) return BUDGETS.low;
+  if (signals.saveData) return QUALITY_BUDGETS.low;
   if (signals.reducedMotion) {
-    return signals.isMobile ? BUDGETS.low : BUDGETS.balanced;
+    return signals.isMobile
+      ? QUALITY_BUDGETS.low
+      : QUALITY_BUDGETS.balanced;
   }
 
   const constrained =
     signals.hardwareConcurrency <= 4 ||
     (signals.deviceMemoryGb !== undefined && signals.deviceMemoryGb <= 4);
-  if (signals.isMobile || constrained) return BUDGETS.low;
+  if (signals.isMobile || constrained) return QUALITY_BUDGETS.low;
 
   const capable =
     signals.hardwareConcurrency >= 8 &&
     (signals.deviceMemoryGb === undefined || signals.deviceMemoryGb >= 8);
-  return capable ? BUDGETS.high : BUDGETS.balanced;
+  return capable ? QUALITY_BUDGETS.high : QUALITY_BUDGETS.balanced;
+}
+
+export function applyDebugQualityOverride(
+  budget: QualityBudget,
+  search: string,
+): QualityBudget {
+  const params = new URLSearchParams(search);
+  if (params.get("debug") !== "runtime") return budget;
+  const requested = params.get("quality");
+  if (!requested || !(requested in QUALITY_BUDGETS)) return budget;
+  return QUALITY_BUDGETS[requested as keyof typeof QUALITY_BUDGETS];
 }
 
 export function readBrowserQualitySignals(

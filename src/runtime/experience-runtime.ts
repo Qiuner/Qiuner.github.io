@@ -8,35 +8,26 @@ import type {
   WorldRegistry,
 } from "./contracts";
 import { CollectionDirector } from "./collection-director";
+import { AdaptiveQualityController } from "./adaptive-quality";
 import { FrameScheduler } from "./frame-scheduler";
 import { PortalDirector } from "./portal-director";
 import {
+  applyDebugQualityOverride,
   readBrowserQualitySignals,
   selectInitialQualityBudget,
 } from "./quality-budget";
 import { ThreeRendererHost } from "./renderer-host";
 import { RuntimeResourceScope } from "./resource-scope";
+import { installRuntimeDiagnostics } from "./runtime-diagnostics";
 import { DomStoryProgress } from "./story-progress";
+import { WorldHistoryDirector } from "./world-history";
 import {
   installWorldSession,
   type WorldSession,
 } from "./world-session";
-import {
-  WORLD_NAMING,
-  WORLD_QUERY_PARAM,
-} from "../worlds/worlds.config";
+import type { KnownWorldId } from "../worlds/worlds.config";
 
-function syncWorldUrl(worldId: string): void {
-  const worldConfig = Object.values(WORLD_NAMING).find((world) => world.id === worldId);
-  if (!worldConfig) return;
-  const url = new URL(window.location.href);
-  if (worldId === WORLD_NAMING.cosmic.id) {
-    url.searchParams.delete(WORLD_QUERY_PARAM);
-  } else {
-    url.searchParams.set(WORLD_QUERY_PARAM, worldConfig.urlWorldParam);
-  }
-  window.history.replaceState(window.history.state, "", url);
-}
+type WorldHistoryCommit = "replace" | "push" | "traverse";
 
 export async function startExperience(
   canvas: HTMLCanvasElement,
@@ -52,14 +43,21 @@ export async function startExperience(
   const collections = new CollectionDirector();
   resources.defer(() => collections.dispose());
   let activeSession: WorldSession | null = null;
-  let activeWorldId = initialWorld.manifest.id;
+  let activeWorldId = initialWorld.manifest.id as KnownWorldId;
+  let sessionGeneration = 0;
+  let sessionsInstalled = 0;
+  let sessionsDisposed = 0;
+  let contextLost = false;
   const pointer = new THREE.Vector2();
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   );
   const isMobile = window.matchMedia("(max-width: 720px)").matches;
-  const quality = selectInitialQualityBudget(
-    readBrowserQualitySignals(reducedMotion, isMobile),
+  let quality = applyDebugQualityOverride(
+    selectInitialQualityBudget(
+      readBrowserQualitySignals(reducedMotion, isMobile),
+    ),
+    window.location.search,
   );
 
   document.documentElement.dataset.webglBoot = "starting";
@@ -76,6 +74,49 @@ export async function startExperience(
   }
 
   document.documentElement.dataset.webglBoot = "running";
+
+  const handleContextLost = (event: Event): void => {
+    // Three.js 负责重建底层 GL 对象；Runtime 负责暂停业务帧与 World 活动状态。
+    event.preventDefault();
+    contextLost = true;
+    document.documentElement.dataset.webglBoot = "context-lost";
+    activeSession?.lifecycle.setActivity("distant");
+    frame.stop();
+  };
+  const handleContextRestored = (): void => {
+    contextLost = false;
+    document.documentElement.dataset.webglBoot = "running";
+    rendering.resize();
+    activeSession?.lifecycle.setQuality(quality);
+    if (!document.hidden) {
+      activeSession?.lifecycle.setActivity("active");
+      frame.start();
+    }
+  };
+  canvas.addEventListener("webglcontextlost", handleContextLost);
+  canvas.addEventListener("webglcontextrestored", handleContextRestored);
+  resources.defer(() => {
+    canvas.removeEventListener("webglcontextlost", handleContextLost);
+    canvas.removeEventListener("webglcontextrestored", handleContextRestored);
+  });
+
+  const adaptiveQuality = new AdaptiveQualityController(quality, (budget) => {
+    quality = budget;
+    document.documentElement.dataset.quality = budget.tier;
+    document.documentElement.dataset.qualitySource = "adaptive";
+    rendering.setQuality(budget);
+    activeSession?.lifecycle.setQuality(budget);
+  });
+  const qualityRegistration = frame.add("effects", (frameContext) => {
+    adaptiveQuality.sample(
+      frameContext.rawDelta,
+      frameContext.elapsed,
+      !document.hidden &&
+        !document.documentElement.dataset.portalJourney &&
+        activeSession?.lifecycle.activity === "active",
+    );
+  }, -100);
+  resources.defer(() => qualityRegistration.dispose());
 
   const worldPreloads = new Map<string, Promise<void>>();
   const preloadWorld = (targetWorldId: string): Promise<void> => {
@@ -119,7 +160,7 @@ export async function startExperience(
         canvas.toBlob(resolve, "image/webp", 0.88);
       }),
     reducedMotion,
-    async (targetWorldId, signal) => {
+    async (targetWorldId, focusId, signal, source) => {
       const entry = registry[targetWorldId];
       if (!entry || targetWorldId === activeWorldId) return false;
       const target = await entry.load();
@@ -128,13 +169,31 @@ export async function startExperience(
           `Registry Manifest mismatch for World "${targetWorldId}".`,
         );
       }
-      await installWorld(targetWorldId, target, "near", signal);
+      await installWorld(
+        targetWorldId as KnownWorldId,
+        target,
+        "near",
+        source === "portal" ? "push" : "traverse",
+        focusId,
+        signal,
+      );
       return true;
     },
     () => quality.portalMode,
     preloadWorld,
   );
   resources.defer(() => portals.dispose());
+
+  const worldHistory = new WorldHistoryDirector(
+    () => ({
+      worldId: activeWorldId,
+      focusId: activeSession?.focus.read() ?? null,
+    }),
+    (targetWorldId, focusId) =>
+      portals.navigateFromHistory(targetWorldId, focusId),
+    (focusId) => activeSession?.focus.restore(focusId) ?? focusId === null,
+  );
+  resources.defer(() => worldHistory.dispose());
 
   const manager = new THREE.LoadingManager();
   const loader: LoaderPort = {
@@ -181,7 +240,7 @@ export async function startExperience(
     if (document.hidden) {
       activeSession?.lifecycle.setActivity("distant");
       frame.stop();
-    } else {
+    } else if (!contextLost) {
       activeSession?.lifecycle.setActivity("active");
       frame.start();
     }
@@ -199,16 +258,18 @@ export async function startExperience(
   );
 
   const installWorld = async (
-    worldId: string,
+    worldId: KnownWorldId,
     world: WorldModule,
     activity: "active" | "near",
+    historyCommit: WorldHistoryCommit,
+    initialFocusId: string | null,
     signal?: AbortSignal,
   ): Promise<void> => {
     // 安装期先暴露目标 World，让宿主壳层立即套用对应显隐规则；失败时再由下方回滚。
     const previousWorldDataset = document.documentElement.dataset.world;
     document.documentElement.dataset.world = worldId;
     // 先让目标 World 完整发布 Render View，再替换 activeSession；这样失败时来源世界仍在。
-    let nextSession: WorldSession;
+    let nextSession: WorldSession | null = null;
     const renderer = rendering.renderer;
     const previousRendererState = {
       toneMapping: renderer.toneMapping,
@@ -231,8 +292,22 @@ export async function startExperience(
         quality,
         activity,
         signal,
+        initialFocusId,
+        onFocusCommit: (focusId) => {
+          if (activeSession?.id === worldId) {
+            worldHistory.push(worldId, focusId);
+          }
+        },
       });
+      // World Session、地址栏和输入所有权只在目标首帧就绪后一起提交。
+      const committedFocusId = nextSession.focus.read();
+      if (historyCommit === "push") {
+        worldHistory.push(worldId, committedFocusId);
+      } else if (historyCommit === "replace") {
+        worldHistory.replace(worldId, committedFocusId);
+      }
     } catch (error) {
+      nextSession?.dispose();
       renderer.toneMapping = previousRendererState.toneMapping;
       renderer.toneMappingExposure =
         previousRendererState.toneMappingExposure;
@@ -248,31 +323,69 @@ export async function startExperience(
       throw error;
     }
 
+    if (!nextSession) {
+      throw new Error(`World "${worldId}" did not create a Session.`);
+    }
+
     const previousSession = activeSession;
     activeSession = nextSession;
     activeWorldId = worldId;
+    sessionGeneration += 1;
+    sessionsInstalled += 1;
     document.documentElement.dataset.world = worldId;
-    syncWorldUrl(worldId);
     nextSession.lifecycle.setActivity(document.hidden ? "distant" : "active");
     handleResize();
     // 目标世界已经接管渲染后再释放旧世界，避免转场中出现空白帧。
-    previousSession?.dispose();
+    if (previousSession) {
+      previousSession.dispose();
+      sessionsDisposed += 1;
+    }
   };
 
   try {
-    await installWorld(initialWorld.manifest.id, initialWorld, "active");
+    await installWorld(
+      initialWorld.manifest.id as KnownWorldId,
+      initialWorld,
+      "active",
+      "replace",
+      worldHistory.readLocation().focusId,
+    );
   } catch (error) {
     resources.dispose();
     rendering.dispose();
     throw error;
   }
+  worldHistory.start();
 
-  frame.add("render", () => {
+  const renderRegistration = frame.add("render", () => {
     const view = activeSession?.render.current();
     if (!view) return;
     if (view.render) view.render();
     else rendering.renderer.render(view.scene, view.camera);
   });
+  resources.defer(() => renderRegistration.dispose());
+
+  const diagnostics = installRuntimeDiagnostics({
+    renderer: rendering.renderer,
+    readSnapshot: () => ({
+      activeWorldId,
+      context: contextLost ? "lost" : "active",
+      frameTasks: frame.taskCount,
+      frameRunning: frame.isRunning,
+      runtimeCleanups: resources.pendingCleanupCount,
+      sessionCleanups: activeSession?.diagnostics().cleanupCount ?? 0,
+      sessionGeneration,
+      sessionsInstalled,
+      sessionsDisposed,
+    }),
+    navigate: (targetWorldId) =>
+      targetWorldId === activeWorldId
+        ? Promise.resolve(true)
+        : portals.navigateFromHistory(targetWorldId, null),
+    loseContext: () => rendering.renderer.forceContextLoss(),
+    restoreContext: () => rendering.renderer.forceContextRestore(),
+  });
+  if (diagnostics) resources.defer(() => diagnostics.dispose());
 
   handleResize();
   frame.start();
@@ -297,7 +410,10 @@ export async function startExperience(
 
   return () => {
     frame.stop();
-    activeSession?.dispose();
+    if (activeSession) {
+      activeSession.dispose();
+      sessionsDisposed += 1;
+    }
     resources.dispose();
     rendering.dispose();
   };

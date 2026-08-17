@@ -30,6 +30,14 @@ export class FrameScheduler implements FramePort {
   private started = false;
   private running = false;
 
+  get taskCount(): number {
+    return this.tasks.length;
+  }
+
+  get isRunning(): boolean {
+    return this.running;
+  }
+
   add(
     phase: FramePhase,
     task: (frame: FrameContext) => void,
@@ -75,6 +83,7 @@ export class FrameScheduler implements FramePort {
     const frame: FrameContext = {
       frame: this.frame,
       elapsed: (now - this.startTime) / 1000,
+      rawDelta,
       // 后台标签页恢复时可能产生很长 delta，截断它避免动画瞬移。
       delta: Math.min(rawDelta, 1 / 30),
     };

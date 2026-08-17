@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { selectInitialQualityBudget } from "../../src/runtime/quality-budget";
+import {
+  applyDebugQualityOverride,
+  QUALITY_BUDGETS,
+  selectInitialQualityBudget,
+} from "../../src/runtime/quality-budget";
 
 describe("selectInitialQualityBudget", () => {
   it("grants high quality only to capable desktop devices", () => {
@@ -46,5 +50,28 @@ describe("selectInitialQualityBudget", () => {
 
     expect(budget.portalMode).toBe("snapshot");
     expect(budget.effectDensity).toBeLessThan(1);
+  });
+});
+
+describe("applyDebugQualityOverride", () => {
+  it("allows an explicit tier only in Runtime diagnostics mode", () => {
+    expect(
+      applyDebugQualityOverride(
+        QUALITY_BUDGETS.high,
+        "?debug=runtime&quality=low",
+      ),
+    ).toBe(QUALITY_BUDGETS.low);
+    expect(
+      applyDebugQualityOverride(QUALITY_BUDGETS.high, "?quality=low"),
+    ).toBe(QUALITY_BUDGETS.high);
+  });
+
+  it("ignores unknown diagnostic tiers", () => {
+    expect(
+      applyDebugQualityOverride(
+        QUALITY_BUDGETS.balanced,
+        "?debug=runtime&quality=ultra",
+      ),
+    ).toBe(QUALITY_BUDGETS.balanced);
   });
 });

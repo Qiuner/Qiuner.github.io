@@ -16,8 +16,10 @@ describe("FrameScheduler", () => {
 
     const task = vi.fn();
     const scheduler = new FrameScheduler();
-    scheduler.add("animation", task);
+    const registration = scheduler.add("animation", task);
+    expect(scheduler.taskCount).toBe(1);
     scheduler.start();
+    expect(scheduler.isRunning).toBe(true);
 
     const first = callbacks.values().next().value;
     expect(first).toBeTypeOf("function");
@@ -28,5 +30,8 @@ describe("FrameScheduler", () => {
 
     scheduler.stop();
     expect(callbacks.size).toBe(0);
+    expect(scheduler.isRunning).toBe(false);
+    registration.dispose();
+    expect(scheduler.taskCount).toBe(0);
   });
 });

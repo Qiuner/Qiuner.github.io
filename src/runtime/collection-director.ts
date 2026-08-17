@@ -11,6 +11,7 @@ type CollectionListener = (snapshot: CollectionNavigationSnapshot) => void;
 const OVERVIEW: CollectionNavigationSnapshot = {
   mode: "overview",
   collectionId: null,
+  focusId: null,
   itemIndex: 0,
   itemCount: 0,
 };
@@ -85,6 +86,36 @@ export class CollectionDirector implements CollectionNavigationPort {
     };
   }
 
+  focus(focusId: string | null): boolean {
+    if (!focusId) {
+      this.exit();
+      return true;
+    }
+    const panel = this.panels.find(
+      (candidate) => candidate.dataset.collectionFocus === focusId,
+    );
+    const collectionId = panel?.dataset.collectionItem;
+    if (!panel || !collectionId) return false;
+    const collectionPanels = this.panels.filter(
+      (candidate) => candidate.dataset.collectionItem === collectionId,
+    );
+    const itemIndex = collectionPanels.indexOf(panel);
+    if (itemIndex < 0) return false;
+
+    this.snapshot = {
+      mode: "detail",
+      collectionId,
+      focusId,
+      itemIndex,
+      itemCount: collectionPanels.length,
+    };
+    document.body.classList.add("collection-detail-active");
+    document.documentElement.dataset.collectionMode = collectionId;
+    this.render();
+    this.emit();
+    return true;
+  }
+
   exit(): void {
     if (this.snapshot.mode === "overview") return;
     this.snapshot = { ...OVERVIEW };
@@ -126,6 +157,10 @@ export class CollectionDirector implements CollectionNavigationPort {
     this.snapshot = {
       mode: "detail",
       collectionId,
+      focusId:
+        this.panels.find(
+          (panel) => panel.dataset.collectionItem === collectionId,
+        )?.dataset.collectionFocus ?? null,
       itemIndex: 0,
       itemCount,
     };
@@ -197,7 +232,10 @@ export class CollectionDirector implements CollectionNavigationPort {
       Math.max(0, this.snapshot.itemIndex + direction),
     );
     if (nextIndex === this.snapshot.itemIndex) return;
-    this.snapshot = { ...this.snapshot, itemIndex: nextIndex };
+    const focusId = this.panels.filter(
+      (panel) => panel.dataset.collectionItem === this.snapshot.collectionId,
+    )[nextIndex]?.dataset.collectionFocus ?? null;
+    this.snapshot = { ...this.snapshot, focusId, itemIndex: nextIndex };
     this.render();
     this.emit();
   }

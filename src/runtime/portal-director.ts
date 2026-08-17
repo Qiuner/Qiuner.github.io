@@ -22,7 +22,9 @@ interface PortalElements {
 type SnapshotCapture = () => Promise<Blob | null>;
 type WorldNavigator = (
   targetWorldId: string,
+  focusId: string | null,
   signal: AbortSignal,
+  source: "portal" | "history",
 ) => Promise<boolean>;
 type WorldPreloader = (targetWorldId: string) => Promise<void>;
 type TransitionMode = QualityBudget["portalMode"];
@@ -90,6 +92,13 @@ export class PortalDirector implements PortalPort {
         if (this.elements) this.elements.root.hidden = true;
       },
     };
+  }
+
+  navigateFromHistory(
+    targetWorldId: string,
+    focusId: string | null,
+  ): Promise<boolean> {
+    return this.runJourney(targetWorldId, focusId, "history");
   }
 
   dispose(): void {
@@ -162,10 +171,12 @@ export class PortalDirector implements PortalPort {
     if (this.elements) {
       this.elements.root.dataset.state = state;
       this.elements.trigger.disabled = state !== "armed";
-      this.elements.transition.setAttribute(
-        "aria-hidden",
-        String(!this.isJourneyActive()),
-      );
+      const transitionVisible =
+        state === "crossing" ||
+        state === "arriving" ||
+        state === "unavailable" ||
+        state === "rollback";
+      this.elements.transition.setAttribute("aria-hidden", String(!transitionVisible));
     }
     this.descriptor?.onStateChange?.(state);
   }
@@ -182,24 +193,27 @@ export class PortalDirector implements PortalPort {
 
   private handleRequest = (): void => {
     if (!this.descriptor || this.state !== "armed") return;
-    void this.runJourney();
+    void this.runJourney(this.descriptor.targetWorldId, null, "portal");
   };
 
   private requestJourney(descriptor: PortalDescriptor): void {
     if (this.descriptor !== descriptor) return;
     if (this.state !== "armed") return;
-    void this.runJourney();
+    void this.runJourney(descriptor.targetWorldId, null, "portal");
   }
 
   private handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === "Escape" && this.isJourneyActive()) {
-      this.generation += 1;
-      void this.rollback("JOURNEY CANCELLED");
+    if (event.key === "Escape" && this.isJourneyCancellable()) {
+      this.cancelAndRollback("JOURNEY CANCELLED");
     }
   };
 
-  private async runJourney(): Promise<void> {
-    // 快照捕获本身不能取消，所以同时使用 generation 和 AbortController 忽略过期异步续段。
+  private async runJourney(
+    targetWorldId: string,
+    focusId: string | null,
+    source: "portal" | "history",
+  ): Promise<boolean> {
+    // AbortController 负责终止 Runtime 安装；generation 负责忽略无法取消的快照捕获续段。
     const generation = ++this.generation;
     this.cancelJourney();
     const journey = new AbortController();
@@ -211,23 +225,30 @@ export class PortalDirector implements PortalPort {
     const transitionMode = this.transitionMode();
     document.documentElement.dataset.portalMode = transitionMode;
     this.installTransitionOrigin();
-    this.updateStatus("ACQUIRING TIDAL SIGNAL");
+    this.updateStatus(
+      this.journeySourceDescriptor?.transitionStatus?.preparing ??
+        "PREPARING THE THRESHOLD",
+    );
     this.setState("preparing");
+
+    // 先把 preparing 状态交给来源 World，让门体完成一段可见蓄力，再用快照接管画面。
+    await this.wait(
+      this.reducedMotion.matches || transitionMode === "static" ? 20 : 420,
+      journey.signal,
+    );
+    if (!this.isCurrent(generation, journey.signal)) return false;
 
     const snapshot =
       transitionMode === "static"
         ? null
         : await this.captureSnapshot().catch(() => null);
-    if (!this.isCurrent(generation, journey.signal)) return;
+    if (!this.isCurrent(generation, journey.signal)) return false;
     this.installSnapshot(snapshot);
-
-    await this.wait(
-      this.reducedMotion.matches || transitionMode === "static" ? 20 : 260,
-      journey.signal,
-    );
-    if (!this.isCurrent(generation, journey.signal)) return;
     document.documentElement.dataset.portalJourney = "crossing";
-    this.updateStatus("CROSSING THE THRESHOLD");
+    this.updateStatus(
+      this.journeySourceDescriptor?.transitionStatus?.crossing ??
+        "CROSSING THE THRESHOLD",
+    );
     this.setState("crossing");
 
     await this.wait(
@@ -235,33 +256,35 @@ export class PortalDirector implements PortalPort {
         ? 40
         : transitionMode === "static"
           ? 180
-          : 620,
+          : 800,
       journey.signal,
     );
-    if (!this.isCurrent(generation, journey.signal)) return;
-    const targetWorldId = this.descriptor?.targetWorldId;
-    if (!targetWorldId) return;
+    if (!this.isCurrent(generation, journey.signal)) return false;
     const committed = await this.navigate(
       targetWorldId,
+      focusId,
       journey.signal,
+      source,
     ).catch((error) => {
       if (journey.signal.aborted) return false;
       console.error(`[runtime] Portal target failed: ${targetWorldId}`, error);
       return false;
     });
-    if (!this.isCurrent(generation, journey.signal)) return;
+    if (!this.isCurrent(generation, journey.signal)) return false;
 
     if (!committed) {
       this.updateStatus("TARGET WORLD IS STILL BEING PREPARED");
       this.setState("unavailable");
       await this.wait(this.reducedMotion.matches ? 120 : 1050, journey.signal);
-      if (!this.isCurrent(generation, journey.signal)) return;
+      if (!this.isCurrent(generation, journey.signal)) return false;
       await this.rollback("RETURNING TO SOURCE WORLD");
-      return;
+      return false;
     }
 
     document.documentElement.dataset.portalJourney = "arriving";
-    this.updateStatus("WORLD READY");
+    this.updateStatus(
+      this.journeySourceDescriptor?.transitionStatus?.arriving ?? "WORLD READY",
+    );
     this.setState("arriving");
     await this.wait(
       this.reducedMotion.matches
@@ -271,8 +294,19 @@ export class PortalDirector implements PortalPort {
           : 560,
       journey.signal,
     );
-    if (!this.isCurrent(generation, journey.signal)) return;
+    if (!this.isCurrent(generation, journey.signal)) return false;
     this.completeJourney();
+    return true;
+  }
+
+  private cancelAndRollback(status: string): void {
+    const sourceDescriptor = this.journeySourceDescriptor;
+    this.generation += 1;
+    // 先终止目标 World 的安装事务；回滚动画使用独立信号，避免被同一次取消同步跳过。
+    this.cancelJourney();
+    this.journey = new AbortController();
+    this.journeySourceDescriptor = sourceDescriptor;
+    void this.rollback(status);
   }
 
   private async rollback(status: string): Promise<void> {
@@ -333,6 +367,14 @@ export class PortalDirector implements PortalPort {
     this.elements.trigger.setAttribute(
       "aria-label",
       `${descriptor.label}：${descriptor.targetLabel}`,
+    );
+  }
+
+  private isJourneyCancellable(): boolean {
+    return (
+      this.state === "preparing" ||
+      this.state === "crossing" ||
+      this.state === "unavailable"
     );
   }
 

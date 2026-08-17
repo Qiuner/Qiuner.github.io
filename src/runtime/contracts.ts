@@ -50,6 +50,7 @@ export type FramePhase =
 export interface FrameContext {
   frame: number;
   elapsed: number;
+  rawDelta: number;
   delta: number;
 }
 
@@ -89,6 +90,14 @@ export interface LoaderPort {
   hide(): void;
 }
 
+export interface WorldFocusPort {
+  read(): string | null;
+  register(
+    apply: (focusId: string | null) => boolean,
+  ): Registration;
+  commit(focusId: string | null): void;
+}
+
 export interface LifecyclePort {
   readonly activity: ActivityLevel;
   readonly quality: QualityBudget;
@@ -101,12 +110,14 @@ export type CollectionNavigationMode = "overview" | "detail";
 export interface CollectionNavigationSnapshot {
   mode: CollectionNavigationMode;
   collectionId: string | null;
+  focusId: string | null;
   itemIndex: number;
   itemCount: number;
 }
 
 export interface CollectionNavigationPort {
   read(): CollectionNavigationSnapshot;
+  focus(focusId: string | null): boolean;
   subscribe(
     listener: (snapshot: CollectionNavigationSnapshot) => void,
   ): Registration;
@@ -128,13 +139,29 @@ export interface PortalTransitionOrigin {
   y: number;
 }
 
+export type PortalTransitionStyle =
+  | "threshold"
+  | "tidal"
+  | "ink"
+  | "starlight"
+  | "paper"
+  | "blueprint"
+  | "aperture";
+
+export interface PortalTransitionStatus {
+  preparing: string;
+  crossing: string;
+  arriving: string;
+}
+
 export interface PortalDescriptor {
   id: string;
   targetWorldId: string;
   eyebrow: string;
   label: string;
   targetLabel: string;
-  transitionStyle?: "threshold" | "tidal";
+  transitionStyle?: PortalTransitionStyle;
+  transitionStatus?: PortalTransitionStatus;
   getTransitionOrigin?(): PortalTransitionOrigin;
   onStateChange?(state: PortalJourneyState): void;
 }
@@ -180,6 +207,7 @@ export interface WorldScope {
   readonly collections: CollectionNavigationPort;
   readonly input: InputPort;
   readonly loader: LoaderPort;
+  readonly focus: WorldFocusPort;
   readonly portals: PortalPort;
   readonly rendering: RendererHost;
   readonly render: RenderPort;

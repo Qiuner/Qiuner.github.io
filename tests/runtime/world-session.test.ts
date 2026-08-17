@@ -56,9 +56,11 @@ function dependencies() {
       read: vi.fn(() => ({
         mode: "overview" as const,
         collectionId: null,
+        focusId: null,
         itemIndex: 0,
         itemCount: 0,
       })),
+      focus: vi.fn(() => true),
       subscribe: vi.fn(() => ({ dispose: vi.fn() })),
       exit: vi.fn(),
     },

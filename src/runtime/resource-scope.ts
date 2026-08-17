@@ -6,6 +6,14 @@ export class RuntimeResourceScope implements ResourceScope {
   private cleanups: Array<() => void> = [];
   private disposed = false;
 
+  get pendingCleanupCount(): number {
+    return this.cleanups.length;
+  }
+
+  get isDisposed(): boolean {
+    return this.disposed;
+  }
+
   defer(cleanup: () => void): Registration {
     if (this.disposed) {
       cleanup();

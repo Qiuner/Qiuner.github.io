@@ -17,6 +17,7 @@ import type {
 } from "./contracts";
 import { RuntimeLifecycle } from "./lifecycle";
 import { RuntimeResourceScope } from "./resource-scope";
+import { RuntimeWorldFocus } from "./world-focus";
 
 export class RuntimeRenderPort implements RenderPort {
   private view: RenderView | null = null;
@@ -50,12 +51,19 @@ export interface WorldSessionDependencies {
   quality: QualityBudget;
   activity: ActivityLevel;
   signal?: AbortSignal;
+  initialFocusId?: string | null;
+  onFocusCommit?: (focusId: string | null) => void;
 }
 
 export interface WorldSession {
   readonly id: WorldId;
   readonly render: RuntimeRenderPort;
   readonly lifecycle: RuntimeLifecycle;
+  readonly focus: RuntimeWorldFocus;
+  diagnostics(): {
+    cleanupCount: number;
+    disposed: boolean;
+  };
   dispose(): void;
 }
 
@@ -87,7 +95,12 @@ export async function installWorldSession(
     dependencies.activity,
     dependencies.quality,
   );
+  const focus = new RuntimeWorldFocus(
+    dependencies.initialFocusId ?? null,
+    dependencies.onFocusCommit ?? (() => undefined),
+  );
   resources.defer(() => lifecycle.dispose());
+  resources.defer(() => focus.dispose());
   resources.defer(() =>
     dependencies.signal?.removeEventListener("abort", abortFromParent),
   );
@@ -109,6 +122,7 @@ export async function installWorldSession(
       collections: dependencies.collections,
       input: dependencies.input,
       loader: dependencies.loader,
+      focus,
       portals: dependencies.portals,
       rendering: dependencies.rendering,
       render,
@@ -146,6 +160,11 @@ export async function installWorldSession(
     id: worldId,
     render,
     lifecycle,
+    focus,
+    diagnostics: () => ({
+      cleanupCount: resources.pendingCleanupCount,
+      disposed,
+    }),
     dispose: () => {
       if (disposed) return;
       disposed = true;

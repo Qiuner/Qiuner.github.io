@@ -14,6 +14,11 @@ const reducedMotion = {
   dispatchEvent: vi.fn(),
 } satisfies MediaQueryList;
 
+const standardMotion = {
+  ...reducedMotion,
+  matches: false,
+} satisfies MediaQueryList;
+
 beforeEach(() => {
   document.body.innerHTML = `
     <div data-portal-layer hidden>
@@ -31,6 +36,39 @@ beforeEach(() => {
 });
 
 describe("PortalDirector", () => {
+  it("keeps the source World visible for Portal anticipation before capture", async () => {
+    vi.useFakeTimers();
+    const capture = vi.fn(async () => null);
+    const director = new PortalDirector(
+      capture,
+      standardMotion,
+      async () => true,
+    );
+    const portal = director.register({
+      id: "anticipation-portal",
+      targetWorldId: "target",
+      eyebrow: "Portal",
+      label: "Enter",
+      targetLabel: "Target",
+    });
+    portal.setProximity(1);
+
+    portal.request();
+    expect(
+      document.querySelector<HTMLElement>("[data-portal-layer]")?.dataset.state,
+    ).toBe("preparing");
+    expect(capture).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(419);
+    expect(capture).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(capture).toHaveBeenCalledOnce();
+
+    await vi.runAllTimersAsync();
+    director.dispose();
+    vi.useRealTimers();
+  });
+
   it("preloads the registered target without starting a Journey", async () => {
     const navigate = vi.fn(async () => true);
     const preloadWorld = vi.fn(async () => undefined);
@@ -78,7 +116,12 @@ describe("PortalDirector", () => {
     await vi.runAllTimersAsync();
 
     const root = document.querySelector<HTMLElement>("[data-portal-layer]");
-    expect(navigate).toHaveBeenCalledWith("missing", expect.any(AbortSignal));
+    expect(navigate).toHaveBeenCalledWith(
+      "missing",
+      null,
+      expect.any(AbortSignal),
+      "portal",
+    );
     expect(root?.dataset.state).toBe("armed");
     expect(document.body.classList.contains("portal-journey-active")).toBe(
       false,
@@ -118,6 +161,63 @@ describe("PortalDirector", () => {
     expect(document.body.classList.contains("portal-journey-active")).toBe(
       false,
     );
+    vi.useRealTimers();
+  });
+
+  it("aborts target installation before rolling back an escaped Journey", async () => {
+    vi.useFakeTimers();
+    const navigationSignals: AbortSignal[] = [];
+    let targetCommitted = false;
+    const navigate = vi.fn(
+      async (
+        _targetWorldId: string,
+        _focusId: string | null,
+        signal: AbortSignal,
+      ) => {
+        navigationSignals.push(signal);
+        return new Promise<boolean>((resolve) => {
+          signal.addEventListener(
+            "abort",
+            () => {
+              resolve(false);
+            },
+            { once: true },
+          );
+        }).then((committed) => {
+          targetCommitted = committed;
+          return committed;
+        });
+      },
+    );
+    const director = new PortalDirector(
+      async () => null,
+      reducedMotion,
+      navigate,
+    );
+    const portal = director.register({
+      id: "source-portal",
+      targetWorldId: "target",
+      eyebrow: "Portal",
+      label: "Enter",
+      targetLabel: "Target",
+    });
+    portal.setProximity(1);
+    portal.request();
+
+    await vi.advanceTimersByTimeAsync(60);
+    expect(navigationSignals).toHaveLength(1);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await vi.advanceTimersByTimeAsync(40);
+
+    expect(navigationSignals[0]?.aborted).toBe(true);
+    expect(targetCommitted).toBe(false);
+    expect(
+      document.querySelector<HTMLElement>("[data-portal-layer]")?.dataset.state,
+    ).toBe("armed");
+    expect(document.body.classList.contains("portal-journey-active")).toBe(
+      false,
+    );
+    director.dispose();
     vi.useRealTimers();
   });
 
@@ -193,6 +293,44 @@ describe("PortalDirector", () => {
     vi.useRealTimers();
   });
 
+  it("does not roll back after the target World has committed", async () => {
+    vi.useFakeTimers();
+    let director: PortalDirector;
+    const navigate = vi.fn(async () => {
+      director.register({
+        id: "target-portal",
+        targetWorldId: "next",
+        eyebrow: "Portal",
+        label: "Continue",
+        targetLabel: "Next",
+        transitionStyle: "threshold",
+      });
+      return true;
+    });
+    director = new PortalDirector(async () => null, reducedMotion, navigate);
+    const source = director.register({
+      id: "source-portal",
+      targetWorldId: "target",
+      eyebrow: "Portal",
+      label: "Enter",
+      targetLabel: "Target",
+      transitionStyle: "tidal",
+    });
+    source.setProximity(1);
+    source.request();
+
+    await vi.advanceTimersByTimeAsync(60);
+    const root = document.querySelector<HTMLElement>("[data-portal-layer]");
+    expect(root?.dataset.state).toBe("arriving");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(root?.dataset.state).toBe("dormant");
+    expect(root?.dataset.transition).toBe("threshold");
+    director.dispose();
+    vi.useRealTimers();
+  });
+
   it("uses the registered Portal origin for the tidal transition", async () => {
     vi.useFakeTimers();
     const director = new PortalDirector(
@@ -219,6 +357,39 @@ describe("PortalDirector", () => {
     expect(root?.style.getPropertyValue("--portal-origin-y")).toBe("240px");
 
     await vi.runAllTimersAsync();
+    director.dispose();
+    vi.useRealTimers();
+  });
+
+  it("restores browser history through the same cancellable Journey", async () => {
+    vi.useFakeTimers();
+    const navigate = vi.fn(async () => true);
+    const director = new PortalDirector(
+      async () => null,
+      reducedMotion,
+      navigate,
+    );
+    director.register({
+      id: "current-portal",
+      targetWorldId: "next",
+      eyebrow: "Portal",
+      label: "Continue",
+      targetLabel: "Next",
+    });
+
+    const restored = director.navigateFromHistory(
+      "previous",
+      "claude-nexus",
+    );
+    await vi.runAllTimersAsync();
+
+    await expect(restored).resolves.toBe(true);
+    expect(navigate).toHaveBeenCalledWith(
+      "previous",
+      "claude-nexus",
+      expect.any(AbortSignal),
+      "history",
+    );
     director.dispose();
     vi.useRealTimers();
   });
