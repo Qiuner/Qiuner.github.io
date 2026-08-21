@@ -951,6 +951,17 @@ export class World {
 
   dispose(): void {
     this.disposed = true;
+    const debugWindow = window as typeof window & {
+      __seek?: unknown;
+      __world?: unknown;
+      __store?: unknown;
+    };
+    // 调试桥归当前 World 实例所有；只清理自己的引用，避免旧 Session 误删新实例。
+    if (debugWindow.__world === this) {
+      delete debugWindow.__seek;
+      delete debugWindow.__world;
+      delete debugWindow.__store;
+    }
     this.controls.detach();
     this.whirlpoolPortals.dispose();
     this.maelstrom.dispose();

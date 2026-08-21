@@ -35,11 +35,12 @@ export const cosmicBinding = {
     {
       portfolioId: "internship",
       number: "03",
-      route: "WORK",
-      eyebrow: "WORKING WITH REAL CONSTRAINTS",
-      titleLines: ["Internship", "Experience."],
+      route: "COLLAB",
+      eyebrow: "ENGINEERING ACROSS PROJECTS",
+      titleLines: ["Open Source", "Collaboration."],
       align: "right",
-      signals: ["ROLE", "TEAM", "DECISIONS", "OUTCOME"],
+      signals: ["DSH DESKTOP", "DSH TUI", "WEB UI", "67 MERGED PRS"],
+      enterLabel: "EXPLORE COLLABORATION",
     },
     {
       portfolioId: "life",
@@ -102,6 +103,21 @@ export const cosmicBinding = {
     titleLines: readonly string[];
     align: "left" | "right";
     visual: "nexus" | "roadmap" | "isometric";
+  }[],
+  collaborations: [
+    {
+      portfolioId: "dsh-ecosystem-engineering",
+      number: "01",
+      eyebrow: "COMMUNITY ENGINEERING",
+      titleLines: ["DSH Ecosystem", "Engineering"],
+      align: "left",
+    },
+  ] satisfies readonly {
+    portfolioId: PortfolioProjectId;
+    number: string;
+    eyebrow: string;
+    titleLines: readonly string[];
+    align: "left" | "right";
   }[],
   contact: {
     number: "06",

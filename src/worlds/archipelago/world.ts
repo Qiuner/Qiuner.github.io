@@ -54,7 +54,6 @@ export const archipelagoWorld: WorldModule = {
     let quality: QualityBudget = scope.lifecycle.quality;
     let portal: PortalRegistration | null = null;
     let portalTarget: KnownWorldId | null = null;
-    let lastUpdateElapsed = Number.NEGATIVE_INFINITY;
 
     const setPortal = (targetWorldId: KnownWorldId): PortalRegistration | null => {
       const descriptor =
@@ -133,7 +132,6 @@ export const archipelagoWorld: WorldModule = {
     const activityRegistration = scope.lifecycle.onActivity((level) => {
       activity = level;
       world.setPaused(activity !== "active");
-      lastUpdateElapsed = Number.NEGATIVE_INFINITY;
     });
     const qualityRegistration = scope.lifecycle.onQuality((budget) => {
       quality = budget;
@@ -144,19 +142,7 @@ export const archipelagoWorld: WorldModule = {
     });
     const frameRegistration = scope.frame.add("animation", (frame) => {
       if (activity !== "active") return;
-      const interval = 1 / quality.animationRate;
-      if (
-        lastUpdateElapsed !== Number.NEGATIVE_INFINITY &&
-        frame.elapsed - lastUpdateElapsed + Number.EPSILON < interval
-      ) {
-        return;
-      }
-      const delta =
-        lastUpdateElapsed === Number.NEGATIVE_INFINITY
-          ? frame.delta
-          : Math.min(frame.elapsed - lastUpdateElapsed, 0.05);
-      lastUpdateElapsed = frame.elapsed;
-      world.update(delta);
+      world.update(frame.delta);
       publishArchipelagoFrame(frame.elapsed);
     });
 

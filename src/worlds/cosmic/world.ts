@@ -2,7 +2,6 @@
 // 它不创建自己的 renderer、RAF、resize listener 或全局生命周期。
 import * as THREE from "three";
 import type {
-  ActivityLevel,
   FrameContext,
   PortalJourneyState,
   QualityBudget,
@@ -86,7 +85,6 @@ export const cosmicWorld: WorldModule = {
     const isMobile = scope.rendering.isMobile;
     const renderer = scope.rendering.renderer;
     const pointer = scope.input.pointer;
-    let activity: ActivityLevel = scope.lifecycle.activity;
     let quality: QualityBudget = scope.lifecycle.quality;
 
     const scaledEffectCount = (count: number): number =>
@@ -941,6 +939,7 @@ export const cosmicWorld: WorldModule = {
       { collectionId: "open-source", itemIndex: 0, station: nexus },
       { collectionId: "open-source", itemIndex: 1, station: roadmap },
       { collectionId: "open-source", itemIndex: 2, station: lab },
+      { collectionId: "internship", itemIndex: 0, station: internship },
       { collectionId: "life", itemIndex: 0, station: rideLog },
     ] as const;
     const detailStations = detailStationSpecs.map(({ station }) => station);
@@ -1043,7 +1042,7 @@ export const cosmicWorld: WorldModule = {
     );
     scene.add(particles);
 
-    // 相机路径作为数据维护：总览沿 Z 轴推进，项目详情从开源站点沿 X 轴分叉。
+    // 相机路径作为数据维护：总览沿 Z 轴推进，详情分别进入开源、协作与生活支线。
     const overviewPath: CameraPath = {
       positions: [
         new THREE.Vector3(0, 0.2, 10.5),
@@ -1077,6 +1076,10 @@ export const cosmicWorld: WorldModule = {
       positions: [new THREE.Vector3(15, 0.15, -56.5)],
       targets: [new THREE.Vector3(14.3, 0.1, -66)],
     };
+    const collaborationDetailPath: CameraPath = {
+      positions: [new THREE.Vector3(1.1, 0.2, -31)],
+      targets: [new THREE.Vector3(-0.8, 0.15, -42)],
+    };
 
     const currentPosition = overviewPath.positions[0].clone();
     const currentTarget = overviewPath.targets[0].clone();
@@ -1087,7 +1090,6 @@ export const cosmicWorld: WorldModule = {
     let portalJourneyState: PortalJourneyState = "dormant";
     let portalPreloadStarted = false;
     let detailBlend = 0;
-    let lastUpdateElapsed = Number.NEGATIVE_INFINITY;
     const portalWorldPosition = new THREE.Vector3();
     const portalApproachPosition = new THREE.Vector3();
 
@@ -1157,24 +1159,8 @@ export const cosmicWorld: WorldModule = {
       particles.visible = visibleParticleCount > 0;
     };
 
-    const shouldUpdateFrame = (elapsed: number): boolean => {
-      if (activity === "distant" || activity === "dormant") return false;
-      const targetRate =
-        activity === "near"
-          ? Math.min(15, quality.animationRate)
-          : quality.animationRate;
-      const interval = 1 / targetRate;
-      if (elapsed - lastUpdateElapsed + Number.EPSILON < interval) return false;
-      return true;
-    };
-
-    const render = ({ elapsed }: FrameContext): void => {
-      if (!shouldUpdateFrame(elapsed)) return;
-      const animationDelta =
-        lastUpdateElapsed === Number.NEGATIVE_INFINITY
-          ? 1 / quality.animationRate
-          : Math.min(elapsed - lastUpdateElapsed, 0.1);
-      lastUpdateElapsed = elapsed;
+    const render = ({ elapsed, delta }: FrameContext): void => {
+      const animationDelta = Math.min(delta, 0.1);
 
       sceneProgress = readSceneProgress();
       const navigation = scope.collections.read();
@@ -1192,7 +1178,9 @@ export const cosmicWorld: WorldModule = {
         const detailPath =
           navigation.collectionId === "life"
             ? lifeDetailPath
-            : openSourceDetailPath;
+            : navigation.collectionId === "internship"
+              ? collaborationDetailPath
+              : openSourceDetailPath;
         const itemIndex = Math.min(
           navigation.itemIndex,
           detailPath.positions.length - 1,
@@ -1320,14 +1308,7 @@ export const cosmicWorld: WorldModule = {
     scope.render.publish({ scene, camera });
     const frameRegistration = scope.frame.add("animation", render);
     scope.resources.defer(() => frameRegistration.dispose());
-    const activityRegistration = scope.lifecycle.onActivity((level) => {
-      activity = level;
-      if (level === "active" || level === "near") {
-        lastUpdateElapsed = Number.NEGATIVE_INFINITY;
-      }
-    });
     const qualityRegistration = scope.lifecycle.onQuality(applyQuality);
-    scope.resources.defer(() => activityRegistration.dispose());
     scope.resources.defer(() => qualityRegistration.dispose());
 
     // World 被替换或体验结束时释放 GPU 分配，避免跨 Session 残留。

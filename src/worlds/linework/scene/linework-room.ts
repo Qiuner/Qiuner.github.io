@@ -65,6 +65,8 @@ export class LineworkRoom {
   private readonly portalFocus = new THREE.Vector3(4.2, 1.65, 1.35);
   private readonly fan = new THREE.Group();
   private readonly globe = new THREE.Group();
+  private readonly globeTilt = new THREE.Group();
+  private readonly globeSurface = new THREE.Group();
   private readonly doorPivot = new THREE.Group();
   private readonly plantStems = new THREE.Group();
   private readonly monitorContent = new THREE.Group();
@@ -155,11 +157,11 @@ export class LineworkRoom {
     if (!reducedMotion) {
       this.globeAngle += delta * (0.09 + this.portalCharge * 7.2);
     }
-    this.globe.rotation.y = reducedMotion ? 0.18 : this.globeAngle;
-    this.globe.rotation.z = reducedMotion
-      ? 0
-      : Math.sin(elapsed * 7) * this.portalCharge * 0.055;
-    this.globe.scale.setScalar(1 + this.portalCharge * 0.14);
+    this.globeSurface.rotation.y = reducedMotion ? 0.18 : this.globeAngle;
+    this.globeTilt.rotation.z =
+      -THREE.MathUtils.degToRad(23.5) +
+      (reducedMotion ? 0 : Math.sin(elapsed * 7) * this.portalCharge * 0.025);
+    this.globeSurface.scale.setScalar(1 + this.portalCharge * 0.08);
     if (!reducedMotion && this.fanOn) this.fanAngle += delta * 0.72;
     this.fan.rotation.y = this.fanAngle;
     this.doorPivot.rotation.y = THREE.MathUtils.lerp(
@@ -365,6 +367,39 @@ export class LineworkRoom {
       rotation: [-0.08, 0, 0],
       color: PAPER,
     });
+    const keyboardLines: THREE.Vector3[] = [];
+    for (let row = 0; row <= 3; row += 1) {
+      const z = -0.15 + row * 0.1;
+      keyboardLines.push(
+        new THREE.Vector3(0.54, 1.925, z),
+        new THREE.Vector3(1.22, 1.925, z),
+      );
+    }
+    for (let column = 0; column <= 7; column += 1) {
+      const x = 0.54 + column * 0.097;
+      keyboardLines.push(
+        new THREE.Vector3(x, 1.925, -0.15),
+        new THREE.Vector3(x, 1.925, 0.15),
+      );
+    }
+    this.addSegments(group, keyboardLines, ink);
+    const mouse = this.outlined(group, new THREE.SphereGeometry(0.14, 16, 10), {
+      position: [1.38, 1.94, -0.04],
+      color: PAPER,
+      ink,
+      threshold: 18,
+    });
+    mouse.scale.set(0.62, 0.28, 1);
+    const monitorCable = new THREE.Line(
+      lineGeometry([
+        new THREE.Vector3(-0.2, 1.98, -0.48),
+        new THREE.Vector3(-0.2, 1.83, -0.5),
+        new THREE.Vector3(-0.92, 1.72, -0.5),
+        new THREE.Vector3(-0.92, 1.18, -0.5),
+      ]),
+      ink,
+    );
+    group.add(monitorCable);
     const screenGrid: THREE.Vector3[] = [];
     for (let x = -0.95; x <= 0.55; x += 0.3) {
       screenGrid.push(new THREE.Vector3(x, 2.18, -0.34), new THREE.Vector3(x, 3.06, -0.34));
@@ -416,7 +451,7 @@ export class LineworkRoom {
     }
     const bookColors = [PAPER, 0xf7f7f7, PAPER, 0xeeeeee];
     for (let shelf = 0; shelf < 3; shelf += 1) {
-      for (let book = 0; book < 6; book += 1) {
+      for (let book = 0; book < 4; book += 1) {
         const height = 0.48 + ((book + shelf) % 3) * 0.1;
         this.box(
           group,
@@ -425,6 +460,15 @@ export class LineworkRoom {
           { ink, color: bookColors[(book + shelf) % bookColors.length] },
         );
       }
+      this.box(group, [0.72, 0.1, 0.54], [0.54, 0.84 + shelf, 0.14], {
+        ink,
+        color: bookColors[(shelf + 1) % bookColors.length],
+      });
+      this.box(group, [0.62, 0.1, 0.5], [0.58, 0.96 + shelf, 0.14], {
+        ink,
+        color: bookColors[(shelf + 2) % bookColors.length],
+        rotation: [0, 0.04 * (shelf % 2 === 0 ? 1 : -1), 0],
+      });
     }
     this.addHitTarget(group, binding.id, [2.6, 4.6, 1.2], [0, 2.25, 0]);
   }
@@ -542,7 +586,19 @@ export class LineworkRoom {
     this.box(group, [0.16, 0.55, 0.16], [1.18, 0.2, -0.42]);
     this.box(group, [0.16, 0.55, 0.16], [-1.18, 0.2, 0.42]);
     this.box(group, [0.16, 0.55, 0.16], [1.18, 0.2, 0.42]);
-    this.addSegments(group, [new THREE.Vector3(0, 0.36, 0.67), new THREE.Vector3(0, 1.01, 0.67)]);
+    for (const x of [-0.67, 0.67]) {
+      this.box(group, [1.24, 0.16, 1.02], [x, 1.08, 0.12], {
+        color: PAPER,
+      });
+      this.box(group, [1.18, 0.78, 0.18], [x, 1.5, -0.26], {
+        color: PAPER,
+        rotation: [0, 0, x < 0 ? -0.025 : 0.025],
+      });
+    }
+    this.box(group, [0.54, 0.5, 0.2], [0.84, 1.51, -0.08], {
+      color: PAPER,
+      rotation: [0, 0, -0.12],
+    });
   }
 
   private buildCoffeeTable(): void {
@@ -553,7 +609,22 @@ export class LineworkRoom {
     for (const x of [-0.9, 0.9]) {
       for (const z of [-0.42, 0.42]) this.box(group, [0.12, 0.74, 0.12], [x, 0.37, z]);
     }
-    this.box(group, [0.48, 0.1, 0.34], [0.2, 0.9, -0.05], { color: PAPER });
+    this.box(group, [0.56, 0.08, 0.38], [0.18, 0.88, -0.04], { color: PAPER });
+    this.box(group, [0.48, 0.07, 0.34], [0.24, 0.96, -0.02], {
+      color: PAPER,
+      rotation: [0, 0.08, 0],
+    });
+    this.outlined(group, new THREE.CylinderGeometry(0.11, 0.1, 0.2, 16), {
+      position: [-0.45, 0.94, 0.16],
+      color: PAPER,
+      threshold: 12,
+    });
+    this.outlined(group, new THREE.TorusGeometry(0.1, 0.018, 6, 20, Math.PI * 1.55), {
+      position: [-0.34, 0.98, 0.16],
+      rotation: [0, 0, -Math.PI / 2],
+      color: PAPER,
+      threshold: 8,
+    });
   }
 
   private buildDoorAndClock(): void {
@@ -581,6 +652,24 @@ export class LineworkRoom {
       threshold: 12,
     });
     const handMaterial = new THREE.LineBasicMaterial({ color: GRAPHITE });
+    const clockTicks: THREE.Vector3[] = [];
+    for (let index = 0; index < 12; index += 1) {
+      const angle = (index / 12) * Math.PI * 2;
+      const innerRadius = index % 3 === 0 ? 0.39 : 0.43;
+      clockTicks.push(
+        new THREE.Vector3(
+          Math.sin(angle) * innerRadius,
+          Math.cos(angle) * innerRadius,
+          0.09,
+        ),
+        new THREE.Vector3(
+          Math.sin(angle) * 0.49,
+          Math.cos(angle) * 0.49,
+          0.09,
+        ),
+      );
+    }
+    this.addSegments(clock, clockTicks, handMaterial);
     this.clockHourHand = new THREE.Line(
       lineGeometry([new THREE.Vector3(0, 0, 0.09), new THREE.Vector3(0, 0.29, 0.09)]),
       handMaterial,
@@ -594,6 +683,11 @@ export class LineworkRoom {
       new THREE.LineBasicMaterial({ color: 0x777777, transparent: true, opacity: 0.58 }),
     );
     clock.add(this.clockHourHand, this.clockMinuteHand, this.clockSecondHand);
+    this.outlined(clock, new THREE.SphereGeometry(0.035, 10, 8), {
+      position: [0, 0, 0.12],
+      color: BLACK,
+      threshold: 14,
+    });
     this.updateClock();
   }
 
@@ -635,37 +729,139 @@ export class LineworkRoom {
     const stems: THREE.Vector3[] = [];
     for (let index = 0; index < 8; index += 1) {
       const angle = -1.2 + index * 0.34;
+      const tip = new THREE.Vector3(
+        Math.sin(angle) * 0.82,
+        2.0 + (index % 3) * 0.18,
+        Math.cos(angle) * 0.32,
+      );
       stems.push(
         new THREE.Vector3(0, 0.85, 0),
-        new THREE.Vector3(Math.sin(angle) * 0.82, 2.0 + (index % 3) * 0.18, Math.cos(angle) * 0.32),
+        tip,
       );
+      const leaf = this.outlined(group, new THREE.CircleGeometry(0.24, 16), {
+        position: [tip.x, tip.y, tip.z],
+        rotation: [0, index % 2 === 0 ? 0.22 : -0.22, -angle * 0.55],
+        color: PAPER,
+        threshold: 10,
+      });
+      leaf.scale.set(0.48, 1, 1);
     }
     this.addSegments(this.plantStems, stems);
     group.add(this.plantStems);
   }
 
   private buildGlobe(): void {
+    const radius = 0.78;
+    const centerY = 1.65;
+    const graticuleInk = new THREE.LineBasicMaterial({
+      color: GRAPHITE,
+      transparent: true,
+      opacity: 0.62,
+    });
+    const landInk = new THREE.LineBasicMaterial({
+      color: BLACK,
+      transparent: true,
+      opacity: 0.94,
+    });
+    const addLoop = (
+      points: readonly THREE.Vector3[],
+      material: THREE.LineBasicMaterial,
+    ): void => {
+      const loop = new THREE.LineLoop(lineGeometry(points), material);
+      loop.renderOrder = 3;
+      this.globeSurface.add(loop);
+    };
+    const spherePoint = (latitude: number, longitude: number): THREE.Vector3 => {
+      const lat = THREE.MathUtils.degToRad(latitude);
+      const lon = THREE.MathUtils.degToRad(longitude);
+      const contourRadius = radius + 0.012;
+      return new THREE.Vector3(
+        Math.cos(lat) * Math.cos(lon) * contourRadius,
+        Math.sin(lat) * contourRadius,
+        Math.cos(lat) * Math.sin(lon) * contourRadius,
+      );
+    };
+
     this.globe.position.set(4.2, 0, 1.35);
     this.scene.add(this.globe);
-    this.outlined(this.globe, new THREE.SphereGeometry(0.82, 24, 16), {
-      position: [0, 1.65, 0],
+    this.globeTilt.position.y = centerY;
+    this.globeTilt.rotation.z = -THREE.MathUtils.degToRad(23.5);
+    this.globe.add(this.globeTilt);
+    this.globeTilt.add(this.globeSurface);
+
+    this.outlined(this.globeSurface, new THREE.SphereGeometry(radius, 36, 24), {
       color: PAPER,
-      threshold: 26,
+      threshold: 28,
     });
-    this.outlined(this.globe, new THREE.TorusGeometry(0.84, 0.025, 6, 48), {
-      position: [0, 1.65, 0],
-      rotation: [Math.PI / 2, 0, 0],
+
+    for (const latitude of [-60, -30, 0, 30, 60]) {
+      const lat = THREE.MathUtils.degToRad(latitude);
+      const parallelRadius = Math.cos(lat) * (radius + 0.008);
+      const y = Math.sin(lat) * (radius + 0.008);
+      const points = Array.from({ length: 64 }, (_, index) => {
+        const angle = (index / 64) * Math.PI * 2;
+        return new THREE.Vector3(
+          Math.cos(angle) * parallelRadius,
+          y,
+          Math.sin(angle) * parallelRadius,
+        );
+      });
+      addLoop(points, graticuleInk);
+    }
+
+    for (let longitude = 0; longitude < 180; longitude += 30) {
+      const lon = THREE.MathUtils.degToRad(longitude);
+      const points = Array.from({ length: 64 }, (_, index) => {
+        const angle = (index / 64) * Math.PI * 2;
+        return new THREE.Vector3(
+          Math.cos(angle) * Math.cos(lon) * (radius + 0.008),
+          Math.sin(angle) * (radius + 0.008),
+          Math.cos(angle) * Math.sin(lon) * (radius + 0.008),
+        );
+      });
+      addLoop(points, graticuleInk);
+    }
+
+    const continentContours = [
+      [[65, -150], [52, -125], [28, -108], [12, -86], [-8, -78], [-28, -64], [-50, -70], [-22, -47], [4, -58], [22, -82], [48, -72], [62, -98]],
+      [[58, -8], [54, 24], [66, 56], [52, 92], [38, 124], [18, 108], [8, 78], [22, 56], [4, 42], [-34, 24], [-24, 6], [8, -16], [34, 2]],
+      [[-10, 114], [-18, 142], [-40, 150], [-44, 120], [-25, 110]],
+    ] as const;
+    continentContours.forEach((contour) => {
+      addLoop(
+        contour.map(([latitude, longitude]) =>
+          spherePoint(latitude, longitude),
+        ),
+        landInk,
+      );
+    });
+
+    this.outlined(this.globeTilt, new THREE.CylinderGeometry(0.032, 0.032, 1.86, 8), {
       color: PAPER,
       threshold: 8,
     });
-    this.outlined(this.globe, new THREE.TorusGeometry(0.84, 0.025, 6, 48), {
-      position: [0, 1.65, 0],
-      rotation: [0, Math.PI / 2, 0],
+    this.outlined(this.globeTilt, new THREE.TorusGeometry(0.91, 0.028, 8, 64), {
       color: PAPER,
       threshold: 8,
     });
-    this.box(this.globe, [0.12, 0.76, 0.12], [0, 0.62, 0]);
-    this.outlined(this.globe, new THREE.CylinderGeometry(0.52, 0.68, 0.16, 24), {
+    this.outlined(this.globeTilt, new THREE.CylinderGeometry(0.075, 0.075, 0.13, 10), {
+      position: [0, 0.975, 0],
+      color: PAPER,
+      threshold: 8,
+    });
+    this.outlined(this.globeTilt, new THREE.CylinderGeometry(0.075, 0.075, 0.13, 10), {
+      position: [0, -0.975, 0],
+      color: PAPER,
+      threshold: 8,
+    });
+
+    this.box(this.globe, [0.12, 0.54, 0.12], [0, 0.48, 0]);
+    this.outlined(this.globe, new THREE.CylinderGeometry(0.38, 0.48, 0.12, 24), {
+      position: [0, 0.22, 0],
+      color: PAPER,
+      threshold: 12,
+    });
+    this.outlined(this.globe, new THREE.CylinderGeometry(0.56, 0.68, 0.14, 24), {
       position: [0, 0.12, 0],
       color: PAPER,
       threshold: 12,
