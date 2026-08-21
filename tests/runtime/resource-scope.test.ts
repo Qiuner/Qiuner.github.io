@@ -44,4 +44,16 @@ describe("RuntimeResourceScope", () => {
     expect(cleanup).toHaveBeenCalledOnce();
     expect(error).toHaveBeenCalledOnce();
   });
+
+  it("does not repeat an earlier cleanup disposed by a later cleanup", () => {
+    const cleanup = vi.fn();
+    const scope = new RuntimeResourceScope();
+    const earlier = scope.defer(cleanup);
+    scope.defer(() => earlier.dispose());
+
+    scope.dispose();
+
+    expect(cleanup).toHaveBeenCalledOnce();
+    expect(scope.pendingCleanupCount).toBe(0);
+  });
 });

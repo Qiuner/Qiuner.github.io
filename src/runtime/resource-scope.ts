@@ -21,15 +21,18 @@ export class RuntimeResourceScope implements ResourceScope {
     }
 
     let active = true;
-    this.cleanups.push(cleanup);
+    const runCleanup = () => {
+      if (!active) return;
+      active = false;
+      cleanup();
+    };
+    this.cleanups.push(runCleanup);
 
     return {
       dispose: () => {
-        if (!active) return;
-        active = false;
-        const index = this.cleanups.indexOf(cleanup);
+        const index = this.cleanups.indexOf(runCleanup);
         if (index >= 0) this.cleanups.splice(index, 1);
-        cleanup();
+        runCleanup();
       },
     };
   }

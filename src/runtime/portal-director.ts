@@ -213,18 +213,21 @@ export class PortalDirector implements PortalPort {
     focusId: string | null,
     source: "portal" | "history",
   ): Promise<boolean> {
+    // 重入 Journey 仍属于最初来源；目标 Portal 的注册不能改写回滚落点和转场原点。
+    const sourceDescriptor =
+      this.journeySourceDescriptor ?? this.descriptor;
     // AbortController 负责终止 Runtime 安装；generation 负责忽略无法取消的快照捕获续段。
     const generation = ++this.generation;
     this.cancelJourney();
     const journey = new AbortController();
     this.journey = journey;
-    this.journeySourceDescriptor = this.descriptor;
+    this.journeySourceDescriptor = sourceDescriptor;
 
     document.body.classList.add("portal-journey-active");
     document.documentElement.dataset.portalJourney = "preparing";
     const transitionMode = this.transitionMode();
     document.documentElement.dataset.portalMode = transitionMode;
-    this.installTransitionOrigin();
+    this.installTransitionOrigin(sourceDescriptor);
     this.updateStatus(
       this.journeySourceDescriptor?.transitionStatus?.preparing ??
         "PREPARING THE THRESHOLD",
@@ -378,9 +381,9 @@ export class PortalDirector implements PortalPort {
     );
   }
 
-  private installTransitionOrigin(): void {
+  private installTransitionOrigin(descriptor: PortalDescriptor | null): void {
     if (!this.elements) return;
-    const origin = this.descriptor?.getTransitionOrigin?.();
+    const origin = descriptor?.getTransitionOrigin?.();
     const x = Number.isFinite(origin?.x)
       ? Math.min(window.innerWidth, Math.max(0, origin!.x))
       : window.innerWidth / 2;

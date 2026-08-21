@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import type {
+  FrameContext,
+  FramePhase,
   QualityBudget,
   WorldManifest,
   WorldModule,
@@ -199,5 +201,86 @@ describe("installWorldSession", () => {
 
     expect(installedScope.signal.aborted).toBe(true);
     expect(lateCleanup).toHaveBeenCalledOnce();
+  });
+
+  it("owns World frame registrations and applies the Session frame budget", async () => {
+    let runFrame: ((frame: FrameContext) => void) | null = null;
+    const disposeFrame = vi.fn();
+    const sessionDependencies = dependencies();
+    sessionDependencies.frame.add = vi.fn(
+      (_phase: FramePhase, task: (frame: FrameContext) => void) => {
+        runFrame = task;
+        return { dispose: disposeFrame };
+      },
+    );
+    const update = vi.fn();
+    const world = moduleWith((scope) => {
+      scope.frame.add("animation", update);
+      scope.render.publish({
+        scene: new THREE.Scene(),
+        camera: new THREE.Camera(),
+      });
+    });
+    const session = await installWorldSession("test-world", world, {
+      ...sessionDependencies,
+      quality: { ...quality, animationRate: 30 },
+    });
+    const tick = (frame: number, elapsed: number) =>
+      runFrame?.({ frame, elapsed, rawDelta: 0.016, delta: 0.016 });
+
+    tick(0, 0);
+    tick(1, 0.016);
+    tick(2, 0.034);
+
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update.mock.calls[1]?.[0].rawDelta).toBeCloseTo(0.034);
+
+    session.lifecycle.setActivity("distant");
+    tick(3, 0.08);
+    session.lifecycle.setActivity("active");
+    tick(4, 0.096);
+    expect(update).toHaveBeenCalledTimes(3);
+
+    session.dispose();
+    expect(disposeFrame).toHaveBeenCalledOnce();
+  });
+
+  it("owns Portal and collection registrations created by a World", async () => {
+    const disposePortal = vi.fn();
+    const disposeCollection = vi.fn();
+    const sessionDependencies = dependencies();
+    sessionDependencies.portals.register.mockReturnValue({
+      setProximity: vi.fn(),
+      preload: vi.fn(),
+      request: vi.fn(),
+      dispose: disposePortal,
+    });
+    sessionDependencies.collections.subscribe.mockReturnValue({
+      dispose: disposeCollection,
+    });
+    const world = moduleWith((scope) => {
+      scope.portals.register({
+        id: "test-portal",
+        targetWorldId: "target",
+        eyebrow: "Portal",
+        label: "Enter",
+        targetLabel: "Target",
+      });
+      scope.collections.subscribe(() => undefined);
+      scope.render.publish({
+        scene: new THREE.Scene(),
+        camera: new THREE.Camera(),
+      });
+    });
+
+    const session = await installWorldSession(
+      "test-world",
+      world,
+      sessionDependencies,
+    );
+    session.dispose();
+
+    expect(disposePortal).toHaveBeenCalledOnce();
+    expect(disposeCollection).toHaveBeenCalledOnce();
   });
 });

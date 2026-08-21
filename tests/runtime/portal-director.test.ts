@@ -293,6 +293,49 @@ describe("PortalDirector", () => {
     vi.useRealTimers();
   });
 
+  it("keeps the original source when a Journey is replaced after target registration", async () => {
+    vi.useFakeTimers();
+    let director: PortalDirector;
+    let replacementJourney: Promise<boolean> | null = null;
+    let navigationCount = 0;
+    const navigate = vi.fn(async () => {
+      navigationCount += 1;
+      if (navigationCount === 1) {
+        director.register({
+          id: "target-portal",
+          targetWorldId: "next",
+          eyebrow: "Portal",
+          label: "Continue",
+          targetLabel: "Next",
+          transitionStyle: "threshold",
+        });
+        replacementJourney = director.navigateFromHistory("previous", null);
+      }
+      return false;
+    });
+    director = new PortalDirector(async () => null, reducedMotion, navigate);
+    const source = director.register({
+      id: "source-portal",
+      targetWorldId: "target",
+      eyebrow: "Portal",
+      label: "Enter",
+      targetLabel: "Target",
+      transitionStyle: "tidal",
+    });
+    source.setProximity(1);
+    source.request();
+
+    await vi.runAllTimersAsync();
+    await expect(replacementJourney).resolves.toBe(false);
+
+    const root = document.querySelector<HTMLElement>("[data-portal-layer]");
+    expect(navigate).toHaveBeenCalledTimes(2);
+    expect(root?.dataset.state).toBe("armed");
+    expect(root?.dataset.transition).toBe("tidal");
+    director.dispose();
+    vi.useRealTimers();
+  });
+
   it("does not roll back after the target World has committed", async () => {
     vi.useFakeTimers();
     let director: PortalDirector;
