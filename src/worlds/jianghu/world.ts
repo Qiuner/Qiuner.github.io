@@ -19,10 +19,10 @@ export const jianghuWorld: WorldModule = {
     camera.position.z = 1;
 
     let activity: ActivityLevel = scope.lifecycle.activity;
-    let returnPortal: { request(): void } | null = null;
+    let lineworkPortal: { request(): void } | null = null;
     // JianghuScene 挂到 body，但创建、暂停和销毁都绑定在 Runtime 提供的 scope 上。
     const jianghuScene = new JianghuScene(import.meta.env.BASE_URL, undefined, () => {
-      returnPortal?.request();
+      lineworkPortal?.request();
     });
     document.body.append(jianghuScene.root);
     jianghuScene.setPaused(activity !== "active");
@@ -54,7 +54,7 @@ export const jianghuWorld: WorldModule = {
         jianghuScene.setPaused(activity !== "active" || sourceCovered);
       },
     });
-    returnPortal = portal;
+    lineworkPortal = portal;
     portal.setProximity(1);
     scope.resources.defer(() => portal.dispose());
 

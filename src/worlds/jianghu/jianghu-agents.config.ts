@@ -22,6 +22,8 @@ export const JIANGHU_SCENE_SIZE = {
   height: 1040,
 } as const;
 
+export const JIANGHU_PORTAL_AGENT_ID = "product-cocreate-agent";
+
 export const JIANGHU_AGENTS: readonly JianghuAgentSpec[] = [
   { id: "ceo", name: "总控台", role: "个人叙事主线", color: "#d43f2f", folder: "caocao", asset: "caocao", x: 965, y: 202, bubble: "第三世界接管活场景，所有界面都要会动。", status: "busy", dialogue: ["欢迎来到江湖世界。这里不是展板，而是把经历变成人物，让你一个个问过去。", "每次对话都会补上一块 Qiuner 的来路：做过什么、为什么做、下一座世界会长成什么。"] },
   { id: "strategist-agent", name: "世界编排", role: "世界结构", color: "#8b5cf6", folder: "zhangliang", asset: "zhangliang", x: 725, y: 258, bubble: "先定动线，再定入口和出口。", status: "online", dialogue: ["我负责把世界接起来：世界一是入口，海岛是作品航线，这里是人物访谈。", "你看到的不是菜单，而是一套可以继续扩展的网站叙事结构。"] },
@@ -39,7 +41,7 @@ export const JIANGHU_AGENTS: readonly JianghuAgentSpec[] = [
   { id: "meta-ads-agent", name: "转化实验", role: "产品实验", color: "#1877f2", folder: "lvbuwei", asset: "lvbuwei", x: 462, y: 888, bubble: "每个按钮都要知道自己为何存在。", status: "online", dialogue: ["我代表产品实验。每个世界都可以验证一种交互、一种风格、一种叙事。", "不满意就改，看到问题就立刻让它变好。"] },
   { id: "brand-audit-agent", name: "品牌巡检", role: "品牌感知", color: "#f2b84b", folder: "bole", asset: "bole", x: 955, y: 870, bubble: "这不是模板站，是风格博物馆。", status: "online", dialogue: ["我代表品牌感知。Qiuner 不是一个模板集合，而是在收集网站可能抵达的形态。", "当作品都变成场景，个人品牌会更像一个宇宙。"] },
   { id: "global-content-agent", name: "多域翻译", role: "跨域学习", color: "#10b981", folder: "xuanzang", asset: "xuanzang", x: 1315, y: 868, bubble: "SaaS、作品集、游戏、社区，都能接进来。", status: "online", dialogue: ["我代表跨域学习。技术栈可以换，世界语言也可以换。", "Vue 的海岛、原生 DOM 的人物江湖、未来 React 的世界，都能并存。"] },
-  { id: "product-cocreate-agent", name: "组件铸造", role: "创造工具", color: "#ec4899", folder: "cangjie", asset: "cangjie", x: 1700, y: 820, bubble: "把一次灵感铸成一个可复用世界。", status: "online", dialogue: ["我代表创造工具。最终这里会汇集很多网站风格，并让它们成为可复用资产。", "你不是在逛作品集，你是在看一个网站生成文明的雏形。"] },
+  { id: "product-cocreate-agent", name: "纸门匠", role: "第四世界引路人", color: "#ec4899", folder: "cangjie", asset: "cangjie", x: 1700, y: 820, bubble: "想去白纸之境，就来与我谈。", status: "online", dialogue: ["江湖用人物讲经历，下一座世界会把颜色收起，只留下空间、光和线。", "白纸门后，就是 Qiuner 的线稿工作室吗？", "那里有会亮的电脑、彩色照片墙，也有藏在房间里的项目与生活。", "请替我开门，我想亲自进去看看。", "好。沿着这道墨线往前走，纸门会在最后一句话后打开。"] },
   { id: "culture", name: "风格档案", role: "价值底色", color: "#7fd6bd", folder: "kongzi", asset: "kongzi", x: 287, y: 522, bubble: "所有网站风格，终将在这里归档。", status: "online", dialogue: ["我代表价值底色。技术很快，但真正留下来的，是你如何组织经验。", "把经历变成人物，让作品开口说话，这就是第三世界的入口。"] },
 ] as const;
 

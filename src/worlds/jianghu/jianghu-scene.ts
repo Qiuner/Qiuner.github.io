@@ -4,6 +4,7 @@ import { WORLD_NAMING } from "../worlds.config";
 import type { PortalJourneyState } from "../../runtime/contracts";
 import {
   JIANGHU_AGENTS,
+  JIANGHU_PORTAL_AGENT_ID,
   JIANGHU_SCENE_SIZE,
   JIANGHU_SCENES,
   type JianghuAgentSpec,
@@ -47,6 +48,10 @@ const css = `
 .jianghu-agent.is-busy .jianghu-sprite{animation:jianghu-breathe 1.5s ease-in-out infinite,jianghu-work .7s steps(2) infinite}
 .jianghu-sprite img{width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block}
 .jianghu-name{margin-top:2px;padding:2px 8px 3px;font:850 10px/1.35 Segoe UI,Microsoft YaHei,sans-serif;color:#f5e7be;background:rgba(14,17,19,.88);border:1px solid rgba(201,160,99,.45);box-shadow:0 2px 6px rgba(0,0,0,.5);letter-spacing:.08em;white-space:nowrap}
+.jianghu-agent.is-world-guide .jianghu-name{color:#fff8df;border-color:rgba(236,72,153,.72);box-shadow:0 0 0 1px rgba(255,244,214,.12),0 0 20px rgba(236,72,153,.32)}
+.jianghu-guide-hint{position:absolute;bottom:88px;left:50%;display:none;transform:translateX(-50%);padding:5px 9px;color:#1a1712;background:#fff8df;border:1px solid #ec4899;font:900 10px/1.35 Segoe UI,Microsoft YaHei,sans-serif;white-space:nowrap;box-shadow:3px 3px 0 rgba(8,12,15,.7)}
+.jianghu-agent.is-world-guide.is-near-guest .jianghu-guide-hint{display:block;animation:jianghu-guide-hint 1.4s ease-in-out infinite}
+.jianghu-world-root.is-dialog-open .jianghu-guide-hint{display:none}
 .jianghu-bubble{position:absolute;bottom:82px;left:50%;transform:translateX(-50%);max-width:230px;padding:5px 9px;background:rgba(12,18,20,.94);border:1px solid rgba(137,242,255,.48);color:#f7fbff;font:700 12px/1.35 Segoe UI,Microsoft YaHei,sans-serif;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.38);animation:jianghu-bubble 2.6s ease-in-out infinite}
 .jianghu-bubble:after{content:"";position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border-left:5px solid transparent;border-right:5px solid transparent;border-top:5px solid rgba(20,14,8,.94)}
 .jianghu-guest{position:absolute;display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);z-index:999;pointer-events:none}
@@ -107,15 +112,17 @@ const css = `
 @keyframes jianghu-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes jianghu-work{0%,100%{filter:brightness(1)}50%{filter:brightness(1.2)}}
 @keyframes jianghu-bubble{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-4px)}}
+@keyframes jianghu-guide-hint{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
 html[data-world="jianghu"],html[data-world="jianghu"] body{overflow:hidden}
 html[data-world="jianghu"] .site-header,html[data-world="jianghu"] .route-rail,html[data-world="jianghu"] .story,html[data-world="jianghu"] .contact{opacity:0;pointer-events:none}
-html[data-world="jianghu"] .portal-layer{opacity:0;pointer-events:none}
+html[data-world="jianghu"]:not([data-portal-journey]) .portal-layer{opacity:0;pointer-events:none}
 `;
 
 export class JianghuScene {
   readonly root: HTMLElement;
   onFocusChange: ((agentId: string | null) => void) | null = null;
   private readonly baseUrl: string;
+  private readonly onRequestPortal: () => void;
   private readonly style: HTMLStyleElement;
   private readonly agentEls = new Map<string, HTMLElement>();
   private readonly spriteEls = new Map<string, HTMLImageElement>();
@@ -132,16 +139,17 @@ export class JianghuScene {
   constructor(
     baseUrl: string,
     onRequestGuest: () => void = () => undefined,
-    onRequestReturn: () => void = () => undefined,
+    onRequestPortal: () => void = () => undefined,
   ) {
     this.baseUrl = baseUrl;
+    this.onRequestPortal = onRequestPortal;
     this.root = document.createElement("section");
     this.root.className = "jianghu-world-root";
     this.root.setAttribute("aria-label", `${WORLD_NAMING.jianghu.chineseTitle}第三世界`);
     this.style = document.createElement("style");
     this.style.textContent = css;
     document.head.append(this.style);
-    this.render(onRequestGuest, onRequestReturn);
+    this.render(onRequestGuest);
     window.addEventListener("keydown", this.handleKeydown);
     window.addEventListener("keyup", this.handleKeyup);
   }
@@ -184,7 +192,7 @@ export class JianghuScene {
     this.style.remove();
   }
 
-  private render(onRequestGuest: () => void, onRequestReturn: () => void): void {
+  private render(onRequestGuest: () => void): void {
     const stageWrap = document.createElement("div");
     stageWrap.className = "jianghu-stage-wrap";
     const stage = document.createElement("div");
@@ -258,16 +266,21 @@ export class JianghuScene {
         const nearest = this.findNearestAgent();
         if (nearest) this.openDialogue(nearest);
       });
+    this.root
+      .querySelector<HTMLButtonElement>("[data-jianghu-return]")
+      ?.addEventListener("click", () => this.onRequestPortal());
 
     for (const agent of this.agents) {
       const el = document.createElement("button");
       el.type = "button";
-      el.className = `jianghu-agent ${agent.status === "busy" ? "is-busy" : ""}`;
+      el.className = `jianghu-agent ${agent.status === "busy" ? "is-busy" : ""} ${agent.id === JIANGHU_PORTAL_AGENT_ID ? "is-world-guide" : ""}`;
+      el.dataset.jianghuAgent = agent.id;
       el.style.left = `${(agent.x / SCENE_W) * 100}%`;
       el.style.top = `${(agent.y / SCENE_H) * 100}%`;
       el.style.zIndex = String(Math.round(agent.y));
       el.innerHTML = `
         <div class="jianghu-bubble" hidden></div>
+        ${agent.id === JIANGHU_PORTAL_AGENT_ID ? '<div class="jianghu-guide-hint">按 E / 点「聊」· 请我开纸门</div>' : ""}
         <div class="jianghu-shadow"></div>
         <div class="jianghu-sprite"><img alt="" draggable="false" /></div>
         <div class="jianghu-name" style="border-top:2px solid ${agent.color}">${agent.name}</div>
@@ -300,7 +313,6 @@ export class JianghuScene {
     this.seatGuest();
     onRequestGuest();
     this.root.querySelector<HTMLButtonElement>("[data-jianghu-handoff]")?.addEventListener("click", () => this.playScene(performance.now() / 1000));
-    this.root.querySelector<HTMLButtonElement>("[data-jianghu-return]")?.addEventListener("click", onRequestReturn);
     // 对话用整层点击推进，减少底部按钮对画面的干扰；右上角保留低调关闭入口。
     this.root.querySelector<HTMLElement>("[data-jianghu-dialog]")?.addEventListener("click", () => this.advanceDialogue());
     this.root.querySelector<HTMLButtonElement>("[data-dialog-close]")?.addEventListener("click", (event) => {
@@ -374,7 +386,9 @@ export class JianghuScene {
   private advanceDialogue(): void {
     if (!this.dialogue) return;
     if (this.dialogue.lineIndex >= this.dialogue.lines.length - 1) {
+      const opensPortal = this.dialogue.agent.id === JIANGHU_PORTAL_AGENT_ID;
       this.closeDialogue();
+      if (opensPortal) this.onRequestPortal();
       return;
     }
     this.dialogue.lineIndex += 1;
@@ -463,6 +477,20 @@ export class JianghuScene {
     if (image) {
       image.src = `${this.baseUrl}${WORLD_NAMING.jianghu.assetBasePath}/agents/guest-girl/${moving ? (this.guest.frame ? "walk-b" : "walk-a") : "idle"}.webp`;
     }
+    this.updatePortalGuideHint();
+  }
+
+  private updatePortalGuideHint(): void {
+    const guide = this.agents.find(
+      (agent) => agent.id === JIANGHU_PORTAL_AGENT_ID,
+    );
+    const guideElement = this.agentEls.get(JIANGHU_PORTAL_AGENT_ID);
+    if (!guide || !guideElement) return;
+    const distance = Math.hypot(
+      guide.xNow - this.guest.x,
+      guide.yNow - this.guest.y,
+    );
+    guideElement.classList.toggle("is-near-guest", distance < 190);
   }
 
   private positionGuest(): void {
