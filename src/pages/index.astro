@@ -20,6 +20,10 @@ const openSourceProjects = cosmicBinding.projects.map((binding) => ({
   ...portfolioProjectById(binding.portfolioId),
   ...binding,
 }));
+const collaborationProjects = cosmicBinding.collaborations.map((binding) => ({
+  ...portfolioProjectById(binding.portfolioId),
+  ...binding,
+}));
 const cyclingSlides = [
   {
     focusId: "ride-04-shuikou-bike",
@@ -297,6 +301,42 @@ const routes = [
             data-collection-focus={project.id}
             data-collection-label={project.titleLines.join(" ")}
             aria-hidden={index === 0 ? "false" : "true"}
+          >
+            <div class="project-detail-copy">
+              <p class="eyebrow">
+                <span>{project.number}</span> {project.eyebrow}
+              </p>
+              <h2 set:html={project.titleLines.join("<br />")} />
+              <p class="lead">{project.summary}</p>
+              <p class="body-copy">{project.description}</p>
+              <dl class="metrics">
+                {project.metrics.map((metric) => (
+                  <div>
+                    <dt>{metric.label}</dt>
+                    <dd>{metric.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div class="chapter-links">
+                {project.links.map((link) => (
+                  <a href={link.href} target="_blank" rel="noreferrer">
+                    {link.label} ↗
+                  </a>
+                ))}
+              </div>
+            </div>
+          </article>
+        ))}
+        {collaborationProjects.map((project) => (
+          <article
+            class:list={[
+              "project-detail",
+              `detail-align-${project.align}`,
+            ]}
+            data-collection-item="internship"
+            data-collection-focus={project.id}
+            data-collection-label={project.titleLines.join(" ")}
+            aria-hidden="true"
           >
             <div class="project-detail-copy">
               <p class="eyebrow">

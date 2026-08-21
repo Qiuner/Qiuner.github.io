@@ -10,7 +10,7 @@ export const portfolio = {
   metadata: {
     title: "Qiuner | AI Builder",
     description:
-      "Qiuner 的 3D 个人作品集。沿着开源、实习、生活与项目四条路径，进入每一组经历的内部。",
+      "Qiuner 的 3D 个人作品集。沿着个人项目、开源协作、生活与实验四条路径，进入每一组经历的内部。",
     ogDescription:
       "A spatial portfolio of open-source work, experience, life and selected projects.",
   },
@@ -19,10 +19,10 @@ export const portfolio = {
     name: "QIUNER",
     shortName: "Q",
     location: "FUZHOU, CN",
-    summary: "我是 Qiu，一名来自福州的开发者。",
+    summary: "我是 Qiu，一名来自福州、专注 AI 产品与开源工具的开发者。",
     description:
-      "喜欢 AI、编程、游戏，也喜欢那些刚刚开始改变工作方式的新事物。",
-    interests: ["AI", "编程", "游戏"],
+      "持续构建浏览器工具、AI 工程知识与沉浸式 Web 体验，也参与跨项目、跨平台的开源协作。",
+    interests: ["AI 产品", "开源工程", "交互体验"],
     portrait: {
       id: "qiuner-avatar",
       role: "portrait",
@@ -59,11 +59,11 @@ export const portfolio = {
     },
     {
       id: "internship",
-      title: "Internship Experience",
-      summary: "真实团队、真实需求与真实交付。",
+      title: "Open Source Collaboration",
+      summary: "在 DSH 生态的三个社区项目中持续协作。",
       description:
-        "记录职责、协作、关键决策，以及一个想法如何在现实约束中抵达结果。",
-      entryIds: [],
+        "围绕桌面生命周期、Windows 与 TTY 输入、插件安装、跨平台构建和 Web UI 状态一致性，把问题定位、实现、测试与文档一起交付。",
+      entryIds: ["dsh-ecosystem-engineering"],
       media: [],
     },
     {
@@ -143,8 +143,8 @@ export const portfolio = {
       description:
         "文件夹、对话时间轴、提示词库与聊天导出，被重新组织成一个更顺手的浏览器工作空间。",
       metrics: [
-        { label: "STARS", value: "511", capturedAt: "2026-08-01" },
-        { label: "FORKS", value: "9", capturedAt: "2026-08-01" },
+        { label: "STARS", value: "690", capturedAt: "2026-08-20" },
+        { label: "FORKS", value: "14", capturedAt: "2026-08-20" },
         { label: "STATUS", value: "LIVE" },
       ],
       links: [
@@ -177,9 +177,9 @@ export const portfolio = {
       description:
         "从 Function Calling、MCP 到 Skills 与 Multi-agent，记录真正改变工程实践的关键节点。",
       metrics: [
-        { label: "STARS", value: "277", capturedAt: "2026-08-01" },
+        { label: "STARS", value: "278", capturedAt: "2026-08-20" },
+        { label: "FORKS", value: "3", capturedAt: "2026-08-20" },
         { label: "LANGUAGES", value: "02" },
-        { label: "MODEL", value: "OPEN" },
       ],
       links: [
         {
@@ -211,9 +211,9 @@ export const portfolio = {
       description:
         "用等距 3D 视图重新解释开发者贡献图，让时间、密度与持续积累从二维格子中长出来。",
       metrics: [
+        { label: "STARS", value: "8", capturedAt: "2026-08-20" },
+        { label: "FORKS", value: "2", capturedAt: "2026-08-20" },
         { label: "SPACE", value: "3D" },
-        { label: "DATA", value: "GIT" },
-        { label: "MODEL", value: "OPEN" },
       ],
       links: [
         {
@@ -232,6 +232,37 @@ export const portfolio = {
         },
       ],
       tags: ["Three.js", "Git", "Visualization"],
+    },
+    {
+      id: "dsh-ecosystem-engineering",
+      title: "DSH Ecosystem Engineering",
+      summary: "为 DSH Desktop、dsh-TUI 与 dsh-web-ui 持续贡献跨平台工程能力。",
+      description:
+        "从 Windows 与 TTY 输入、会话恢复和终端渲染，到桌面生命周期、诊断证据、插件安装与跨平台构建，在三个社区项目中完成问题定位、实现、回归测试和架构文档。",
+      metrics: [
+        { label: "MERGED PRS", value: "67", capturedAt: "2026-08-20" },
+        { label: "PROJECTS", value: "03", capturedAt: "2026-08-20" },
+        { label: "FOCUS", value: "CROSS-PLATFORM" },
+      ],
+      links: [
+        {
+          id: "dsh-desktop",
+          label: "DSH DESKTOP",
+          href: "https://github.com/anywhere-labs/deepseek-harness-desktop",
+        },
+        {
+          id: "dsh-tui",
+          label: "DSH TUI",
+          href: "https://github.com/ccch1mneyyy/dsh-TUI",
+        },
+        {
+          id: "dsh-web-ui",
+          label: "DSH WEB UI",
+          href: "https://github.com/zhu1090093659/dsh-web-ui",
+        },
+      ],
+      media: [],
+      tags: ["Open Source", "Desktop", "Terminal", "Cross-platform"],
     },
   ] satisfies readonly PortfolioProject[],
 } as const;
