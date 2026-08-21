@@ -9,6 +9,7 @@ import {
   portfolioProjectById,
 } from "../content/portfolio";
 import { cosmicBinding } from "../worlds/cosmic/binding";
+import { WORLD_NAMING } from "../worlds/worlds.config";
 
 const { metadata, person } = portfolio;
 const { navigation, hero, contact } = cosmicBinding;
@@ -24,6 +25,40 @@ const collaborationProjects = cosmicBinding.collaborations.map((binding) => ({
   ...portfolioProjectById(binding.portfolioId),
   ...binding,
 }));
+const worldChoices = [
+  {
+    id: "archipelago",
+    number: "01",
+    label: "群岛世界",
+    tone: "TIDE",
+    summary: "驾驶小船穿过作品海域。",
+    poster: `/${WORLD_NAMING.archipelago.entryPoster}`,
+  },
+  {
+    id: "jianghu",
+    number: "02",
+    label: "江湖世界",
+    tone: "INK",
+    summary: "进入夜色客栈和人物任务。",
+    poster: `/${WORLD_NAMING.jianghu.entryPoster}`,
+  },
+  {
+    id: "linework",
+    number: "03",
+    label: "线稿世界",
+    tone: "PAPER",
+    summary: "在白纸工作室查看陈设。",
+    poster: `/${WORLD_NAMING.linework.entryPoster}`,
+  },
+  {
+    id: "studio",
+    number: "04",
+    label: "工作室世界",
+    tone: "ROOM",
+    summary: "打开可交互的 3D 房间。",
+    poster: `/${WORLD_NAMING.studio.entryPoster}`,
+  },
+] as const;
 const cyclingSlides = [
   {
     focusId: "ride-04-shuikou-bike",
@@ -216,38 +251,66 @@ const routes = [
 
       {collections.map((collection, index) => (
         <section
-          class="chapter collection-overview"
+          class:list={[
+            "chapter",
+            "collection-overview",
+            collection.id === "projects" && "world-picker-overview",
+          ]}
           id={collection.id}
           data-scene={index + 1}
         >
           <div class={`chapter-copy align-${collection.align}`}>
-            <p class="eyebrow">
-              <span>{collection.number}</span> {collection.eyebrow}
-            </p>
-            <h1
-              class="collection-title"
-              set:html={collection.titleLines.join("<br />")}
-            />
-            <p class="lead">{collection.summary}</p>
-            <p class="body-copy">{collection.description}</p>
+            {collection.id === "projects" ? (
+              <div class="world-select" aria-label="选择要进入的世界">
+                {worldChoices.map((world) => (
+                  <button
+                    class="world-select-card"
+                    type="button"
+                    data-world-choice={world.id}
+                  >
+                    <img src={world.poster} alt="" loading="lazy" />
+                    <span>{world.number}</span>
+                    <b>{world.label}</b>
+                    <small>{world.tone}</small>
+                    <em>{world.summary}</em>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <>
+                <p class="eyebrow">
+                  <span>{collection.number}</span> {collection.eyebrow}
+                </p>
+                <h1
+                  class="collection-title"
+                  set:html={collection.titleLines.join("<br />")}
+                />
+                <p class="lead">{collection.summary}</p>
+                <p class="body-copy">{collection.description}</p>
 
-            {collection.enterLabel && (
-              <button
-                class="enter-collection"
-                type="button"
-                data-collection-enter={collection.id}
-              >
-                <span>{collection.enterLabel}</span>
-                <b aria-hidden="true">→</b>
-              </button>
+                {collection.enterLabel && (
+                  <button
+                    class="enter-collection"
+                    type="button"
+                    data-collection-enter={collection.id}
+                  >
+                    <span>{collection.enterLabel}</span>
+                    <b aria-hidden="true">→</b>
+                  </button>
+                )}
+              </>
             )}
           </div>
-          <div class="chapter-index" aria-hidden="true">
-            {collection.number}
-          </div>
-          <div class="next-signal" aria-hidden="true">
-            {collection.signals.map((signal) => <span>{signal}</span>)}
-          </div>
+          {collection.id !== "projects" && (
+            <>
+              <div class="chapter-index" aria-hidden="true">
+                {collection.number}
+              </div>
+              <div class="next-signal" aria-hidden="true">
+                {collection.signals.map((signal) => <span>{signal}</span>)}
+              </div>
+            </>
+          )}
         </section>
       ))}
 
@@ -327,10 +390,13 @@ const routes = [
             </div>
           </article>
         ))}
-        {collaborationProjects.map((project) => (
+        {collaborationProjects.map((project) => {
+          const cover = project.media.find((media) => media.role === "cover");
+          return (
           <article
             class:list={[
               "project-detail",
+              "collab-detail",
               `detail-align-${project.align}`,
             ]}
             data-collection-item="internship"
@@ -338,31 +404,40 @@ const routes = [
             data-collection-label={project.titleLines.join(" ")}
             aria-hidden="true"
           >
-            <div class="project-detail-copy">
-              <p class="eyebrow">
-                <span>{project.number}</span> {project.eyebrow}
-              </p>
-              <h2 set:html={project.titleLines.join("<br />")} />
-              <p class="lead">{project.summary}</p>
-              <p class="body-copy">{project.description}</p>
-              <dl class="metrics">
-                {project.metrics.map((metric) => (
-                  <div>
-                    <dt>{metric.label}</dt>
-                    <dd>{metric.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div class="chapter-links">
-                {project.links.map((link) => (
-                  <a href={link.href} target="_blank" rel="noreferrer">
-                    {link.label} ↗
-                  </a>
-                ))}
+            <div class="collab-detail-grid">
+              <div class="project-detail-copy collab-detail-copy">
+                <p class="eyebrow">
+                  <span>{project.number}</span> {project.eyebrow}
+                </p>
+                <h2 set:html={project.titleLines.join("<br />")} />
+                <p class="lead">{project.summary}</p>
+                <p class="body-copy">{project.description}</p>
+                <dl class="metrics">
+                  {project.metrics.map((metric) => (
+                    <div>
+                      <dt>{metric.label}</dt>
+                      <dd>{metric.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div class="chapter-links">
+                  {project.links.map((link) => (
+                    <a href={link.href} target="_blank" rel="noreferrer">
+                      {link.label} ↗
+                    </a>
+                  ))}
+                </div>
               </div>
+              {cover && (
+                <figure class="collab-detail-media">
+                  <img src={cover.src} alt={cover.alt} loading="lazy" />
+                  {cover.caption && <figcaption>{cover.caption}</figcaption>}
+                </figure>
+              )}
             </div>
           </article>
-        ))}
+          );
+        })}
         {cyclingSlides.map((slide, index) => (
           <article
             class:list={[
@@ -405,28 +480,6 @@ const routes = [
             </div>
           </article>
         ))}
-      </div>
-
-      <div class="detail-navigation">
-        <button
-          type="button"
-          data-collection-previous
-          title="上一个项目"
-          aria-label="上一个项目"
-        >
-          ←
-        </button>
-        <p data-collection-status role="status" aria-live="polite">
-          {openSourceProjects[0].titleLines.join(" ")}
-        </p>
-        <button
-          type="button"
-          data-collection-next
-          title="下一个项目"
-          aria-label="下一个项目"
-        >
-          →
-        </button>
       </div>
     </section>
 

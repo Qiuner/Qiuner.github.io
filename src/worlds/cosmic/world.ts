@@ -3,12 +3,14 @@
 import * as THREE from "three";
 import type {
   FrameContext,
+  PortalDescriptor,
   PortalJourneyState,
+  PortalRegistration,
   QualityBudget,
   WorldModule,
 } from "../../runtime/contracts";
 import { cosmicManifest } from "./manifest";
-import { WORLD_NAMING } from "../worlds.config";
+import { WORLD_NAMING, type KnownWorldId } from "../worlds.config";
 import { WORLD_PORTALS } from "../portals.config";
 
 type Vector3Tuple = readonly [number, number, number];
@@ -78,8 +80,8 @@ export const cosmicWorld: WorldModule = {
     const routeLinks = [
       ...document.querySelectorAll<HTMLElement>("[data-route]"),
     ];
-    const chapters = [
-      ...document.querySelectorAll<HTMLElement>("[data-scene]"),
+    const worldChoiceButtons = [
+      ...document.querySelectorAll<HTMLButtonElement>("[data-world-choice]"),
     ];
     const reducedMotion = scope.reducedMotion;
     const isMobile = scope.rendering.isMobile;
@@ -690,6 +692,63 @@ export const cosmicWorld: WorldModule = {
     internshipLabel.visible = false;
     internship.add(internshipLabel);
 
+    const createCollaborationStation = (
+      title: string,
+      accent: number,
+      positionX: number,
+      columnCount: number,
+    ): THREE.Group => {
+      const station = new THREE.Group();
+      station.position.set(positionX, 0.2, -42);
+      world.add(station);
+      const label = createTextSprite(title, `#${accent.toString(16).padStart(6, "0")}`, 0.46);
+      label.position.set(-1.45, 1.7, 0.1);
+      station.add(label);
+      for (let index = 0; index < columnCount; index += 1) {
+        const height = 0.72 + (index % 5) * 0.3;
+        const column = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, height, 0.32),
+          material(index % 3 === 0 ? accent : 0x3976ff, {
+            roughness: 0.28,
+            metalness: 0.74,
+            emissive: index % 3 === 0 ? accent : 0x102d77,
+            emissiveIntensity: index % 3 === 0 ? 0.32 : 0.44,
+          }),
+        );
+        column.position.set(
+          -1.52 + (index % 6) * 0.56,
+          height * 0.5 - 1.15 + Math.floor(index / 6) * 0.52,
+          ((index % 2) - 0.5) * 0.28,
+        );
+        station.add(column);
+        addEdges(column, index % 3 === 0 ? accent : 0x59e6ff, 0.58);
+      }
+      const orbit = createOrbit(2.72, accent, 0.42, 0.013);
+      orbit.rotation.set(0.82, 0.2 + positionX * 0.01, 0.16);
+      station.add(orbit);
+      addOrbitalNodes(station, accent, 2.9, 8);
+      return station;
+    };
+
+    const desktopCollab = createCollaborationStation(
+      "DSH DESKTOP / 38 PRS",
+      0xc8ff36,
+      -17,
+      12,
+    );
+    const tuiCollab = createCollaborationStation(
+      "DSH TUI / 30 PRS",
+      0x59e6ff,
+      0,
+      10,
+    );
+    const webCollab = createCollaborationStation(
+      "DSH WEB UI / 07 PRS",
+      0xff654b,
+      17,
+      7,
+    );
+
     const life = new THREE.Group();
     life.position.set(isMobile ? 0.8 : 2.5, 0.2, -66);
     world.add(life);
@@ -819,6 +878,7 @@ export const cosmicWorld: WorldModule = {
 
     const finalWorld = new THREE.Group();
     finalWorld.position.set(isMobile ? -0.5 : -2.1, 0.2, -90);
+    finalWorld.visible = false;
     world.add(finalWorld);
 
     finalWorld.add(
@@ -914,7 +974,6 @@ export const cosmicWorld: WorldModule = {
     qCore.position.copy(portalOuter.position);
     finalWorld.add(qCore);
     animatedObjects.push(qCore);
-    addOrbitalNodes(finalWorld, 0xff654b, 3, 14);
 
     const finalLabel = createTextSprite("BUILD USEFUL THINGS", "#c8ff36", 0.5);
     finalLabel.position.set(-0.5, -2.65, 0);
@@ -939,7 +998,9 @@ export const cosmicWorld: WorldModule = {
       { collectionId: "open-source", itemIndex: 0, station: nexus },
       { collectionId: "open-source", itemIndex: 1, station: roadmap },
       { collectionId: "open-source", itemIndex: 2, station: lab },
-      { collectionId: "internship", itemIndex: 0, station: internship },
+      { collectionId: "internship", itemIndex: 0, station: desktopCollab },
+      { collectionId: "internship", itemIndex: 1, station: tuiCollab },
+      { collectionId: "internship", itemIndex: 2, station: webCollab },
       { collectionId: "life", itemIndex: 0, station: rideLog },
     ] as const;
     const detailStations = detailStationSpecs.map(({ station }) => station);
@@ -951,6 +1012,9 @@ export const cosmicWorld: WorldModule = {
       lab.position.y = 1.9;
       rideLog.position.y = 1.9;
       internship.position.y = 1.65;
+      desktopCollab.position.y = 1.75;
+      tuiCollab.position.y = 1.75;
+      webCollab.position.y = 1.75;
       life.position.y = 1.7;
       finalWorld.position.y = 1.9;
     }
@@ -1072,15 +1136,22 @@ export const cosmicWorld: WorldModule = {
         new THREE.Vector3(45.7, 0.1, -18),
       ],
     };
+    const collaborationDetailPath: CameraPath = {
+      positions: [
+        new THREE.Vector3(-17, 0.15, -32.5),
+        new THREE.Vector3(0, 0.15, -32.5),
+        new THREE.Vector3(17, 0.15, -32.5),
+      ],
+      targets: [
+        new THREE.Vector3(-16.6, 0.12, -42),
+        new THREE.Vector3(0.4, 0.12, -42),
+        new THREE.Vector3(17.4, 0.12, -42),
+      ],
+    };
     const lifeDetailPath: CameraPath = {
       positions: [new THREE.Vector3(15, 0.15, -56.5)],
       targets: [new THREE.Vector3(14.3, 0.1, -66)],
     };
-    const collaborationDetailPath: CameraPath = {
-      positions: [new THREE.Vector3(1.1, 0.2, -31)],
-      targets: [new THREE.Vector3(-0.8, 0.15, -42)],
-    };
-
     const currentPosition = overviewPath.positions[0].clone();
     const currentTarget = overviewPath.targets[0].clone();
     const desiredPosition = new THREE.Vector3();
@@ -1093,20 +1164,91 @@ export const cosmicWorld: WorldModule = {
     const portalWorldPosition = new THREE.Vector3();
     const portalApproachPosition = new THREE.Vector3();
 
-    const portalRegistration = scope.portals.register({
-      ...WORLD_PORTALS.cosmicToArchipelago,
-      getTransitionOrigin: () => {
-        portalOuter.getWorldPosition(portalWorldPosition);
-        portalWorldPosition.project(camera);
-        return {
-          x: (portalWorldPosition.x * 0.5 + 0.5) * window.innerWidth,
-          y: (-portalWorldPosition.y * 0.5 + 0.5) * window.innerHeight,
-        };
-      },
-      onStateChange: (state) => {
-        portalJourneyState = state;
-      },
+    const createWorldChoiceDescriptor = (
+      targetWorldId: KnownWorldId,
+    ): PortalDescriptor => {
+      const base =
+        targetWorldId === "jianghu"
+          ? WORLD_PORTALS.archipelagoToJianghu
+          : targetWorldId === "linework"
+            ? WORLD_PORTALS.archipelagoToLinework
+            : targetWorldId === "studio"
+              ? WORLD_PORTALS.lineworkToStudio
+              : WORLD_PORTALS.cosmicToArchipelago;
+      const label =
+        targetWorldId === WORLD_NAMING.archipelago.id
+          ? "CHOOSE A WORLD"
+          : `ENTER ${WORLD_NAMING[targetWorldId].chineseTitle}`;
+      return {
+        ...base,
+        id: `cosmic-world-select-${targetWorldId}`,
+        targetWorldId,
+        eyebrow: `WORLD SELECT / ${WORLD_NAMING[targetWorldId].englishTitle.toUpperCase()}`,
+        label,
+        targetLabel: WORLD_NAMING[targetWorldId].englishTitle.toUpperCase(),
+        getTransitionOrigin: () => {
+          portalOuter.getWorldPosition(portalWorldPosition);
+          portalWorldPosition.project(camera);
+          return {
+            x: (portalWorldPosition.x * 0.5 + 0.5) * window.innerWidth,
+            y: (-portalWorldPosition.y * 0.5 + 0.5) * window.innerHeight,
+          };
+        },
+        onStateChange: (state) => {
+          portalJourneyState = state;
+        },
+      };
+    };
+
+    let activePortalTarget: KnownWorldId = WORLD_NAMING.archipelago.id;
+    let portalRegistration: PortalRegistration = scope.portals.register(
+      createWorldChoiceDescriptor(activePortalTarget),
+    );
+
+    const activateWorldPortal = (targetWorldId: KnownWorldId): void => {
+      if (targetWorldId === WORLD_NAMING.cosmic.id) {
+        document.querySelector("#origin")?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      if (activePortalTarget !== targetWorldId) {
+        portalRegistration.dispose();
+        activePortalTarget = targetWorldId;
+        portalRegistration = scope.portals.register(
+          createWorldChoiceDescriptor(targetWorldId),
+        );
+      }
+      portalRegistration.setProximity(1);
+      portalRegistration.preload();
+      portalRegistration.request();
+    };
+
+    worldChoiceButtons.forEach((button) => {
+      const targetWorldId = button.dataset.worldChoice as KnownWorldId | undefined;
+      if (!targetWorldId || !(targetWorldId in WORLD_NAMING)) return;
+      const handleClick = () => activateWorldPortal(targetWorldId);
+      const handlePreload = () => {
+        if (targetWorldId !== WORLD_NAMING.cosmic.id) {
+          if (activePortalTarget !== targetWorldId) {
+            portalRegistration.dispose();
+            activePortalTarget = targetWorldId;
+            portalRegistration = scope.portals.register(
+              createWorldChoiceDescriptor(targetWorldId),
+            );
+          }
+          portalRegistration.setProximity(1);
+          portalRegistration.preload();
+        }
+      };
+      button.addEventListener("click", handleClick);
+      button.addEventListener("pointerenter", handlePreload);
+      button.addEventListener("focus", handlePreload);
+      scope.resources.defer(() => {
+        button.removeEventListener("click", handleClick);
+        button.removeEventListener("pointerenter", handlePreload);
+        button.removeEventListener("focus", handlePreload);
+      });
     });
+
     scope.resources.defer(() => portalRegistration.dispose());
     const focusRegistration = scope.focus.register((focusId) =>
       scope.collections.focus(focusId),
@@ -1215,7 +1357,11 @@ export const cosmicWorld: WorldModule = {
 
       const portalProximity = isDetail
         ? 0
-        : THREE.MathUtils.smoothstep(sceneProgress, 3.42, 3.98);
+        : THREE.MathUtils.smoothstep(
+            sceneProgress,
+            overviewPath.positions.length - 1.58,
+            overviewPath.positions.length - 1.02,
+          );
       portalRegistration.setProximity(portalProximity);
       if (!portalPreloadStarted && portalProximity >= 0.28) {
         portalPreloadStarted = true;
@@ -1300,7 +1446,7 @@ export const cosmicWorld: WorldModule = {
       });
 
       if (!isDetail) {
-        updateRoute(Math.min(Math.round(sceneProgress), chapters.length - 1));
+        updateRoute(Math.min(Math.round(sceneProgress), routeLinks.length - 1));
       }
     };
 

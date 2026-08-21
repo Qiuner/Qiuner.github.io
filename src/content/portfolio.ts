@@ -59,11 +59,15 @@ export const portfolio = {
     },
     {
       id: "internship",
-      title: "Open Source Collaboration",
+      title: "参与开源经历",
       summary: "在 DSH 生态的三个社区项目中持续协作。",
       description:
-        "围绕桌面生命周期、Windows 与 TTY 输入、插件安装、跨平台构建和 Web UI 状态一致性，把问题定位、实现、测试与文档一起交付。",
-      entryIds: ["dsh-ecosystem-engineering"],
+        "不只介绍自己的项目，也把参与别人的开源项目、提交 PR、修复问题和补齐工程链路的经历单独展开。",
+      entryIds: [
+        "dsh-desktop-contribution",
+        "dsh-tui-contribution",
+        "dsh-web-ui-contribution",
+      ],
       media: [],
     },
     {
@@ -143,8 +147,8 @@ export const portfolio = {
       description:
         "文件夹、对话时间轴、提示词库与聊天导出，被重新组织成一个更顺手的浏览器工作空间。",
       metrics: [
-        { label: "STARS", value: "690", capturedAt: "2026-08-20" },
-        { label: "FORKS", value: "14", capturedAt: "2026-08-20" },
+        { label: "STARS", value: "693", capturedAt: "2026-08-21" },
+        { label: "FORKS", value: "14", capturedAt: "2026-08-21" },
         { label: "STATUS", value: "LIVE" },
       ],
       links: [
@@ -177,8 +181,8 @@ export const portfolio = {
       description:
         "从 Function Calling、MCP 到 Skills 与 Multi-agent，记录真正改变工程实践的关键节点。",
       metrics: [
-        { label: "STARS", value: "278", capturedAt: "2026-08-20" },
-        { label: "FORKS", value: "3", capturedAt: "2026-08-20" },
+        { label: "STARS", value: "278", capturedAt: "2026-08-21" },
+        { label: "FORKS", value: "3", capturedAt: "2026-08-21" },
         { label: "LANGUAGES", value: "02" },
       ],
       links: [
@@ -211,8 +215,8 @@ export const portfolio = {
       description:
         "用等距 3D 视图重新解释开发者贡献图，让时间、密度与持续积累从二维格子中长出来。",
       metrics: [
-        { label: "STARS", value: "8", capturedAt: "2026-08-20" },
-        { label: "FORKS", value: "2", capturedAt: "2026-08-20" },
+        { label: "STARS", value: "8", capturedAt: "2026-08-21" },
+        { label: "FORKS", value: "2", capturedAt: "2026-08-21" },
         { label: "SPACE", value: "3D" },
       ],
       links: [
@@ -234,35 +238,106 @@ export const portfolio = {
       tags: ["Three.js", "Git", "Visualization"],
     },
     {
-      id: "dsh-ecosystem-engineering",
-      title: "DSH Ecosystem Engineering",
-      summary: "为 DSH Desktop、dsh-TUI 与 dsh-web-ui 持续贡献跨平台工程能力。",
+      id: "dsh-desktop-contribution",
+      title: "DSH Desktop",
+      summary: "参与 DeepSeek Harness Desktop 的桌面端工程协作。",
       description:
-        "从 Windows 与 TTY 输入、会话恢复和终端渲染，到桌面生命周期、诊断证据、插件安装与跨平台构建，在三个社区项目中完成问题定位、实现、回归测试和架构文档。",
+        "围绕桌面生命周期、插件市场、跨平台构建、诊断证据和 Windows 兼容性持续提交修复、测试与架构文档，让桌面端问题能被复现、定位和回归。",
       metrics: [
-        { label: "MERGED PRS", value: "67", capturedAt: "2026-08-20" },
-        { label: "PROJECTS", value: "03", capturedAt: "2026-08-20" },
-        { label: "FOCUS", value: "CROSS-PLATFORM" },
+        { label: "MERGED PRS", value: "38", capturedAt: "2026-08-21" },
+        { label: "STARS", value: "17.2K", capturedAt: "2026-08-21" },
+        { label: "FOCUS", value: "DESKTOP" },
       ],
       links: [
         {
-          id: "dsh-desktop",
-          label: "DSH DESKTOP",
+          id: "repo",
+          label: "REPOSITORY",
           href: "https://github.com/anywhere-labs/deepseek-harness-desktop",
         },
         {
-          id: "dsh-tui",
-          label: "DSH TUI",
+          id: "latest-pr",
+          label: "LATEST PR",
+          href: "https://github.com/anywhere-labs/deepseek-harness-desktop/pull/456",
+        },
+      ],
+      media: [
+        {
+          id: "dsh-desktop-cover",
+          role: "cover",
+          src: "https://raw.githubusercontent.com/anywhere-labs/deepseek-harness-desktop/master/assets/desktop-preview.png",
+          alt: "DSH Desktop 桌面端界面预览",
+          caption: "DeepSeek Harness 的桌面窗口、托盘与插件市场体验",
+        },
+      ],
+      tags: ["Open Source", "Desktop", "Diagnostics", "Cross-platform"],
+    },
+    {
+      id: "dsh-tui-contribution",
+      title: "dsh-TUI",
+      summary: "参与 DSH 终端 UI 的输入、渲染和发布链路修复。",
+      description:
+        "集中处理 Windows TTY 输入、会话恢复、Ctrl 键行为、流式渲染、发布安装和异常退出等问题，把终端交互从“能跑”推进到更稳定、更可解释。",
+      metrics: [
+        { label: "MERGED PRS", value: "30", capturedAt: "2026-08-21" },
+        { label: "STARS", value: "2.2K", capturedAt: "2026-08-21" },
+        { label: "FOCUS", value: "TERMINAL" },
+      ],
+      links: [
+        {
+          id: "repo",
+          label: "REPOSITORY",
           href: "https://github.com/ccch1mneyyy/dsh-TUI",
         },
         {
-          id: "dsh-web-ui",
-          label: "DSH WEB UI",
-          href: "https://github.com/zhu1090093659/dsh-web-ui",
+          id: "latest-pr",
+          label: "LATEST PR",
+          href: "https://github.com/ccch1mneyyy/dsh-TUI/pull/366",
         },
       ],
-      media: [],
-      tags: ["Open Source", "Desktop", "Terminal", "Cross-platform"],
+      media: [
+        {
+          id: "dsh-tui-cover",
+          role: "cover",
+          src: "https://raw.githubusercontent.com/ccch1mneyyy/dsh-TUI/main/screenshots/splash.png",
+          alt: "dsh-TUI 终端首屏界面",
+          caption: "像素鲸鱼顶栏与终端 TUI 首屏",
+        },
+      ],
+      tags: ["Open Source", "Terminal", "Windows", "Input"],
+    },
+    {
+      id: "dsh-web-ui-contribution",
+      title: "dsh-web-ui",
+      summary: "参与 DSH Web UI 的状态一致性与插件体验修复。",
+      description:
+        "围绕任务面板、皮肤中心、远程移动端 UI、消息行识别和内容模糊等交互细节提交修复，让 Web UI 在复杂插件生态里保持状态清晰。",
+      metrics: [
+        { label: "MERGED PRS", value: "07", capturedAt: "2026-08-21" },
+        { label: "STARS", value: "5.3K", capturedAt: "2026-08-21" },
+        { label: "FOCUS", value: "WEB UI" },
+      ],
+      links: [
+        {
+          id: "repo",
+          label: "REPOSITORY",
+          href: "https://github.com/zhu1090093659/dsh-web-ui",
+        },
+        {
+          id: "latest-pr",
+          label: "LATEST PR",
+          href: "https://github.com/zhu1090093659/dsh-web-ui/pull/769",
+        },
+      ],
+      media: [
+        {
+          id: "dsh-web-ui-cover",
+          role: "cover",
+          src: "https://raw.githubusercontent.com/zhu1090093659/dsh-web-ui/main/docs/screenshots/13-hero-main.png",
+          alt: "DSH Web UI 主界面",
+          caption: "任务看板、插件入口与 Web GUI 工作台",
+        },
+      ],
+      tags: ["Open Source", "Web UI", "Plugins", "State"],
     },
   ] satisfies readonly PortfolioProject[],
 } as const;

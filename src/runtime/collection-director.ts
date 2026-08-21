@@ -29,20 +29,11 @@ export class CollectionDirector implements CollectionNavigationPort {
   private readonly backButton = document.querySelector<HTMLButtonElement>(
     "[data-collection-exit]",
   );
-  private readonly previousButton = document.querySelector<HTMLButtonElement>(
-    "[data-collection-previous]",
-  );
-  private readonly nextButton = document.querySelector<HTMLButtonElement>(
-    "[data-collection-next]",
-  );
   private readonly currentLabel = document.querySelector<HTMLElement>(
     "[data-collection-current]",
   );
   private readonly totalLabel = document.querySelector<HTMLElement>(
     "[data-collection-total]",
-  );
-  private readonly status = document.querySelector<HTMLElement>(
-    "[data-collection-status]",
   );
   private readonly listeners = new Set<CollectionListener>();
   private readonly pageLinks = [
@@ -58,8 +49,6 @@ export class CollectionDirector implements CollectionNavigationPort {
       button.addEventListener("click", this.handleEnter),
     );
     this.backButton?.addEventListener("click", this.handleExit);
-    this.previousButton?.addEventListener("click", this.handlePrevious);
-    this.nextButton?.addEventListener("click", this.handleNext);
     this.pageLinks.forEach((link) =>
       link.addEventListener("click", this.handlePageLink),
     );
@@ -133,8 +122,6 @@ export class CollectionDirector implements CollectionNavigationPort {
       button.removeEventListener("click", this.handleEnter),
     );
     this.backButton?.removeEventListener("click", this.handleExit);
-    this.previousButton?.removeEventListener("click", this.handlePrevious);
-    this.nextButton?.removeEventListener("click", this.handleNext);
     this.pageLinks.forEach((link) =>
       link.removeEventListener("click", this.handlePageLink),
     );
@@ -172,10 +159,6 @@ export class CollectionDirector implements CollectionNavigationPort {
   };
 
   private handleExit = (): void => this.exit();
-
-  private handlePrevious = (): void => this.step(-1);
-
-  private handleNext = (): void => this.step(1);
 
   private handlePageLink = (): void => {
     if (this.snapshot.mode === "detail") this.exit();
@@ -263,17 +246,6 @@ export class CollectionDirector implements CollectionNavigationPort {
     }
     if (this.totalLabel) {
       this.totalLabel.textContent = String(this.snapshot.itemCount).padStart(2, "0");
-    }
-    if (this.previousButton) this.previousButton.disabled = current <= 1;
-    if (this.nextButton) {
-      this.nextButton.disabled = current >= this.snapshot.itemCount;
-    }
-    if (this.status && isDetail) {
-      const activePanel = this.panels.find((panel) =>
-        panel.classList.contains("is-active"),
-      );
-      this.status.textContent =
-        activePanel?.dataset.collectionLabel ?? `项目 ${current}`;
     }
   }
 

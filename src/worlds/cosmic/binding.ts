@@ -37,10 +37,10 @@ export const cosmicBinding = {
       number: "03",
       route: "COLLAB",
       eyebrow: "ENGINEERING ACROSS PROJECTS",
-      titleLines: ["Open Source", "Collaboration."],
+      titleLines: ["参与开源", "经历."],
       align: "right",
-      signals: ["DSH DESKTOP", "DSH TUI", "WEB UI", "67 MERGED PRS"],
-      enterLabel: "EXPLORE COLLABORATION",
+      signals: ["DSH DESKTOP", "DSH TUI", "WEB UI", "75 MERGED PRS"],
+      enterLabel: "EXPLORE 03 PROJECTS",
     },
     {
       portfolioId: "life",
@@ -106,10 +106,24 @@ export const cosmicBinding = {
   }[],
   collaborations: [
     {
-      portfolioId: "dsh-ecosystem-engineering",
+      portfolioId: "dsh-desktop-contribution",
       number: "01",
-      eyebrow: "COMMUNITY ENGINEERING",
-      titleLines: ["DSH Ecosystem", "Engineering"],
+      eyebrow: "DESKTOP ENGINEERING",
+      titleLines: ["DSH", "Desktop"],
+      align: "left",
+    },
+    {
+      portfolioId: "dsh-tui-contribution",
+      number: "02",
+      eyebrow: "TERMINAL ENGINEERING",
+      titleLines: ["dsh", "TUI"],
+      align: "right",
+    },
+    {
+      portfolioId: "dsh-web-ui-contribution",
+      number: "03",
+      eyebrow: "WEB UI ENGINEERING",
+      titleLines: ["dsh", "Web UI"],
       align: "left",
     },
   ] satisfies readonly {
