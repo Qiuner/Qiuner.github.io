@@ -1,4 +1,4 @@
-/* Studio UI 只负责第五世界的进入层、环境控制和内容面板。 */
+/* Studio UI 只负责第五世界的环境控制和内容面板。 */
 /* WebGL canvas 及其层级继续由 Runtime 统一拥有。 */
 html[data-world="studio"],
 html[data-world="studio"] body {
@@ -31,7 +31,6 @@ html[data-world="studio"] .portal-trigger {
 }
 
 .studio-ui-root[hidden],
-.studio-enter[hidden],
 .studio-detail[hidden],
 .studio-media[hidden] {
   display: none;
@@ -41,35 +40,6 @@ html[data-world="studio"] .portal-trigger {
 .studio-ui-root a,
 .studio-detail {
   pointer-events: auto;
-}
-
-.studio-mast {
-  position: absolute;
-  top: 24px;
-  left: 28px;
-  max-width: 360px;
-  padding: 12px 14px;
-  border-left: 2px solid var(--accent);
-  background: rgba(12, 14, 17, 0.7);
-  backdrop-filter: blur(12px);
-}
-
-.studio-mast span,
-.studio-mast p {
-  display: block;
-  margin: 0;
-  color: rgba(245, 242, 233, 0.68);
-  font-size: 10px;
-  line-height: 1.4;
-}
-
-.studio-mast .studio-title {
-  display: block;
-  margin: 3px 0 2px;
-  color: var(--ink);
-  font-size: 21px;
-  font-weight: 800;
-  line-height: 1.1;
 }
 
 .studio-toolbar {
@@ -82,8 +52,7 @@ html[data-world="studio"] .portal-trigger {
   pointer-events: auto;
 }
 
-.studio-toolbar button,
-.studio-portal {
+.studio-toolbar button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -97,8 +66,7 @@ html[data-world="studio"] .portal-trigger {
   backdrop-filter: blur(12px);
 }
 
-.studio-toolbar button b,
-.studio-portal b {
+.studio-toolbar button b {
   font-size: 10px;
 }
 
@@ -130,23 +98,10 @@ html[data-world="studio"] .portal-trigger {
 }
 
 .studio-toolbar button:hover,
-.studio-toolbar button:focus-visible,
-.studio-portal:hover,
-.studio-portal:focus-visible {
+.studio-toolbar button:focus-visible {
   border-color: var(--accent);
   outline: 2px solid rgba(110, 231, 255, 0.34);
   outline-offset: 2px;
-}
-
-.studio-portal {
-  position: absolute;
-  top: 24px;
-  right: 28px;
-}
-
-.studio-portal span {
-  color: var(--accent);
-  font-size: 18px;
 }
 
 .studio-index {
@@ -202,53 +157,6 @@ html[data-world="studio"] .portal-trigger {
 .studio-index button:focus-visible span,
 .studio-index button[aria-pressed="true"] span {
   color: #071216;
-}
-
-.studio-enter {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(5, 6, 8, 0.76);
-  pointer-events: auto;
-  backdrop-filter: blur(3px);
-}
-
-.studio-enter-copy {
-  width: min(420px, calc(100vw - 40px));
-  padding: 32px;
-  text-align: center;
-}
-
-.studio-enter-copy > span {
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.studio-enter-copy h2 {
-  margin: 8px 0 24px;
-  font-size: 30px;
-}
-
-.studio-enter-copy button {
-  min-width: 180px;
-  min-height: 48px;
-  border: 1px solid var(--ink);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.studio-enter-copy button:hover,
-.studio-enter-copy button:focus-visible {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #071216;
-  outline: none;
 }
 
 .studio-hint {
@@ -389,21 +297,6 @@ html[data-world="studio"] .portal-trigger {
 }
 
 @media (max-width: 760px) {
-  .studio-mast {
-    top: max(14px, env(safe-area-inset-top));
-    left: max(14px, env(safe-area-inset-left));
-    max-width: calc(100vw - 120px);
-    padding: 9px 11px;
-  }
-
-  .studio-mast .studio-title {
-    font-size: 16px;
-  }
-
-  .studio-mast p {
-    display: none;
-  }
-
   .studio-toolbar {
     top: auto;
     bottom: max(14px, env(safe-area-inset-bottom));
@@ -441,18 +334,6 @@ html[data-world="studio"] .portal-trigger {
   }
 
   .studio-toolbar button b {
-    display: none;
-  }
-
-  .studio-portal {
-    top: max(14px, env(safe-area-inset-top));
-    right: max(14px, env(safe-area-inset-right));
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 10px;
-  }
-
-  .studio-portal b {
     display: none;
   }
 

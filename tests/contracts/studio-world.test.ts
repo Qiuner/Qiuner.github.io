@@ -36,7 +36,7 @@ describe("Studio World contract", () => {
     }
   });
 
-  it("completes the Portal cycle after Linework", () => {
+  it("continues the Portal route from Linework through Studio to Cosmic", () => {
     expect(WORLD_PORTALS.lineworkToStudio.targetWorldId).toBe(WORLD_NAMING.studio.id);
     expect(WORLD_PORTALS.studioToCosmic.targetWorldId).toBe(WORLD_NAMING.cosmic.id);
   });

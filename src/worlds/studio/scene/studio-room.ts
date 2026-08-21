@@ -67,6 +67,8 @@ export class StudioRoom {
   });
   private readonly sun = new THREE.DirectionalLight(0xfff0d1, 2.7);
   private readonly hemisphere = new THREE.HemisphereLight(0xe6efff, 0x655d52, 1.55);
+  private readonly windowFill = new THREE.DirectionalLight(0xcfe7ff, 1.15);
+  private readonly roomBounce = new THREE.PointLight(0xffdfbb, 1.1, 15, 1.65);
   private readonly deskLamp = new THREE.PointLight(0xffc879, 0, 5.4, 1.8);
   private readonly lampBulbMaterial = this.material({
     color: 0xffd9a0,
@@ -80,6 +82,13 @@ export class StudioRoom {
     emissiveIntensity: 0.72,
     roughness: 0.28,
     metalness: 0.32,
+  });
+  private readonly portalGuideMaterial = this.material({
+    color: 0x18343c,
+    emissive: ACCENT,
+    emissiveIntensity: 0.62,
+    roughness: 0.24,
+    metalness: 0.48,
   });
   private portalPanel: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
   private portalStars: THREE.PointsMaterial | null = null;
@@ -284,6 +293,10 @@ export class StudioRoom {
       this.portalStars.opacity = 0.86 + this.portalCharge * 0.14;
       this.portalStars.size = 0.045 + this.portalCharge * 0.075;
     }
+    const portalAttention = this.hovered === "portal" ? 0.62 : 0;
+    this.portalGuideMaterial.emissiveIntensity = reducedMotion
+      ? 0.62 + portalAttention + this.portalCharge
+      : 0.62 + portalAttention + Math.sin(elapsed * 1.8) * 0.1 + this.portalCharge * 1.8;
 
     const background = this.night ? NIGHT_BACKGROUND : DAY_BACKGROUND;
     if (this.scene.background instanceof THREE.Color) {
@@ -298,6 +311,16 @@ export class StudioRoom {
     this.sun.intensity = THREE.MathUtils.lerp(
       this.sun.intensity,
       this.night ? 0.28 : 2.7,
+      damping,
+    );
+    this.windowFill.intensity = THREE.MathUtils.lerp(
+      this.windowFill.intensity,
+      this.night ? 0.22 : 1.15,
+      damping,
+    );
+    this.roomBounce.intensity = THREE.MathUtils.lerp(
+      this.roomBounce.intensity,
+      this.night ? 0.3 : 1.1,
       damping,
     );
     this.deskLamp.intensity = THREE.MathUtils.lerp(
@@ -576,6 +599,11 @@ export class StudioRoom {
     this.sun.shadow.camera.bottom = -4;
     this.sun.shadow.bias = -0.0008;
     this.scene.add(this.sun);
+    this.windowFill.position.set(-7, 5.5, 3.5);
+    this.windowFill.target.position.set(0.5, 1.8, -1.2);
+    this.scene.add(this.windowFill, this.windowFill.target);
+    this.roomBounce.position.set(2.2, 2.7, 2.8);
+    this.scene.add(this.roomBounce);
     this.deskLamp.position.set(0.82, 3.05, -2.72);
     this.scene.add(this.deskLamp);
   }
@@ -925,19 +953,57 @@ export class StudioRoom {
 
   private buildPortal(): void {
     const frame = this.material({ color: 0x111418, roughness: 0.42, metalness: 0.3 });
-    const accent = this.material({
-      color: 0x14313a,
-      emissive: ACCENT,
-      emissiveIntensity: 0.7,
-      roughness: 0.22,
-      metalness: 0.5,
-    });
     for (const z of [2.18, 4.32]) {
       this.roundedBox(this.scene, [0.24, 4.2, 0.18], [5.78, 2.1, z], frame, 0.07);
-      this.roundedBox(this.scene, [0.27, 3.86, 0.045], [5.63, 2.1, z], accent, 0.018);
+      this.roundedBox(
+        this.scene,
+        [0.27, 3.86, 0.045],
+        [5.63, 2.1, z],
+        this.portalGuideMaterial,
+        0.018,
+      );
     }
     for (const y of [0.08, 4.12]) {
       this.roundedBox(this.scene, [0.24, 0.18, 2.32], [5.78, y, 3.25], frame, 0.07);
+    }
+    // 固定 HUD 被移除后，门框节奏灯、控制面板与地面导引共同承担入口提示。
+    for (const z of [2.27, 4.23]) {
+      for (let index = 0; index < 7; index += 1) {
+        this.roundedBox(
+          this.scene,
+          [0.09, 0.31, 0.075],
+          [5.58, 0.58 + index * 0.5, z],
+          this.portalGuideMaterial,
+          0.018,
+        );
+      }
+    }
+    this.roundedBox(this.scene, [0.56, 0.09, 2.22], [5.57, 0.045, 3.25], frame, 0.025);
+    this.roundedBox(
+      this.scene,
+      [0.61, 0.018, 1.94],
+      [5.55, 0.098, 3.25],
+      this.portalGuideMaterial,
+      0.008,
+    );
+    for (const z of [2.82, 3.25, 3.68]) {
+      this.roundedBox(
+        this.scene,
+        [1.72, 0.018, 0.035],
+        [4.55, 0.012, z],
+        this.portalGuideMaterial,
+        0.008,
+      );
+    }
+    this.roundedBox(this.scene, [0.1, 0.62, 0.42], [5.6, 1.18, 1.78], frame, 0.035);
+    for (let index = 0; index < 3; index += 1) {
+      this.roundedBox(
+        this.scene,
+        [0.03, 0.065, 0.23],
+        [5.54, 1.36 - index * 0.16, 1.78],
+        this.portalGuideMaterial,
+        0.012,
+      );
     }
     const portal = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 3.55), this.portalMaterial);
     portal.position.set(5.64, 2.1, 3.25);

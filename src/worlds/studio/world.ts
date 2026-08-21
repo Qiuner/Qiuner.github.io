@@ -74,7 +74,6 @@ export const studioWorld: WorldModule = {
       },
       onLampToggle: () => room.toggleLamp(),
       onNightChange: (night) => room.setNight(night),
-      onPortal: () => portal.request(),
     });
     document.body.append(overlay.root);
     overlay.setActivity(activity === "active");
