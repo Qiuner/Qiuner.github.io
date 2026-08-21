@@ -43,6 +43,19 @@ export const WORLD_PORTALS = {
       arriving: "ORBIT STABLE",
     },
   },
+  archipelagoToLinework: {
+    id: "archipelago-linework-gate",
+    targetWorldId: WORLD_NAMING.linework.id,
+    eyebrow: "WORLD GATE / INKLINE CURRENT",
+    label: "ENTER THE LINEWORK MAELSTROM",
+    targetLabel: "LINEWORK",
+    transitionStyle: "sketch",
+    transitionStatus: {
+      preparing: "CUTTING THE PAPER SEA",
+      crossing: "FOLLOWING THE INKLINE",
+      arriving: "WHITE ROOM FOUND",
+    },
+  },
   jianghuToLinework: {
     id: "jianghu-linework-gate",
     targetWorldId: WORLD_NAMING.linework.id,

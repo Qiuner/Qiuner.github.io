@@ -145,6 +145,7 @@ export type PortalTransitionStyle =
   | "ink"
   | "starlight"
   | "paper"
+  | "sketch"
   | "blueprint"
   | "aperture";
 

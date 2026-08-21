@@ -18,7 +18,7 @@ export const WORLD_NAMING = {
     englishTitle: "Archipelago World",
     chineseTitle: "群岛世界",
     codeDir: "src/worlds/archipelago",
-    entryPoster: "assets/isometric-preview.webp",
+    entryPoster: "archipelago-world/entry-poster.webp",
     urlWorldParam: "archipelago",
     commitScope: "archipelago",
   },

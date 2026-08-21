@@ -61,6 +61,7 @@ const ARCANE_WHIRLPOOL_POSITION: [number, number] = [146, -188];
 // 奥术入口与江湖巨口保持近似外径；海面开孔和交互半径都从该缩放同步推导。
 const ARCANE_WHIRLPOOL_SCALE = 3.6;
 const ARCANE_WHIRLPOOL_CUT_LOCAL_RADIUS = 6.55;
+const MAELSTROM_TARGET_WORLD_ID = WORLD_NAMING.linework.id;
 const BABEL_TOWER_FOAM_RADIUS = 21;
 const WORLD_LABEL_HEIGHT = 5.5;
 const WORLD_LABEL_TOP_GAP = 9.5;
@@ -258,7 +259,7 @@ export class World {
       this.fill,
       this.hemi,
     );
-    // 大漩涡只拥有岛内捕获演出；跨 World 预加载和提交仍由 Host Portal 负责。
+    // 08 大漩涡对应线稿世界；跨 World 预加载和提交仍由 Host Portal 负责。
     this.maelstrom.group.name = "ArchipelagoMaelstrom";
     this.maelstrom.group.position.set(-270, 0.9, 220);
     this.maelstrom.group.scale.setScalar(3.6);
@@ -270,7 +271,7 @@ export class World {
       this.maelstrom.group.position.y +
       WORLD_LABEL_TOP_GAP;
     this.maelstrom.group.add(
-      createDestinationLabel(WORLD_NAMING.jianghu.id, maelstromLabelY, 3.6),
+      createDestinationLabel(MAELSTROM_TARGET_WORLD_ID, maelstromLabelY, 3.6),
     );
     // 全局海面本身不透明；孔位收在各自水坡内侧，既露出深井又不在波浪边缘留下裂缝。
     const oceanUniforms = (this.ocean.material as THREE.ShaderMaterial)
@@ -719,8 +720,8 @@ export class World {
     );
     if (maelstromApproach.startedCapture) {
       this.controls.clearMovement();
-      this.onPortalPreload?.(WORLD_NAMING.jianghu.id);
-      showToast("海流突然失控，小船正在被卷入大漩涡。");
+      this.onPortalPreload?.(MAELSTROM_TARGET_WORLD_ID);
+      showToast("海流突然失控，小船正在被卷入通向线稿世界的大漩涡。");
     }
     const captureActive =
       portalApproach.captureActive || maelstromApproach.captureActive;
@@ -732,7 +733,7 @@ export class World {
     if (portalApproach.enterId && portalApproach.targetWorldId) {
       this.requestWorldPortal(portalApproach.targetWorldId);
     } else if (maelstromApproach.entered) {
-      this.requestWorldPortal(WORLD_NAMING.jianghu.id);
+      this.requestWorldPortal(MAELSTROM_TARGET_WORLD_ID);
     }
 
     const sailing = store.mode === "sailing" && !captureActive;
@@ -1384,7 +1385,7 @@ class WhirlpoolPortalLayer {
   }
 
   private addWhirlpoolPortals(): void {
-    // 漩涡入口分散在海岛外环：视觉资产在本层管理，目标世界从统一命名索引取。
+    // 09 奥术裂变入口回到宇宙，10 卡律布狄斯巨口入口卷入江湖。
     this.register(
       "charybdis-whirlpool-west",
       new CharybdisWhirlpool(),

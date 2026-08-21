@@ -28,8 +28,11 @@ import {
 const PORTAL_DESCRIPTORS = {
   [WORLD_NAMING.cosmic.id]: WORLD_PORTALS.archipelagoToCosmic,
   [WORLD_NAMING.jianghu.id]: WORLD_PORTALS.archipelagoToJianghu,
+  [WORLD_NAMING.linework.id]: WORLD_PORTALS.archipelagoToLinework,
 } satisfies Record<
-  typeof WORLD_NAMING.cosmic.id | typeof WORLD_NAMING.jianghu.id,
+  | typeof WORLD_NAMING.cosmic.id
+  | typeof WORLD_NAMING.jianghu.id
+  | typeof WORLD_NAMING.linework.id,
   PortalDescriptor
 >;
 
