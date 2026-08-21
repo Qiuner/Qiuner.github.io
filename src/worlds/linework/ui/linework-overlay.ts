@@ -27,11 +27,6 @@ export function createLineworkOverlay(
   root.className = "linework-ui-root";
   root.setAttribute("aria-label", "线稿世界作品与个人陈设");
   root.innerHTML = `
-    <header class="linework-mast">
-      <span>WORLD 04 / LINEWORK</span>
-      <h1>线稿工作室</h1>
-      <p>QIUNER ARCHIVE</p>
-    </header>
     <button class="linework-portal" type="button" data-linework-portal aria-label="前往工作室世界">
       <span aria-hidden="true">◎</span><b>STUDIO</b>
     </button>
