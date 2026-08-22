@@ -42,6 +42,37 @@ export const portfolio = {
         href: "https://blog.csdn.net/qq_61654952",
       },
     ],
+    githubStarSources: [
+      { repo: "Qiuner/claude-nexus", stars: 693, capturedAt: "2026-08-22" },
+      {
+        repo: "Qiuner/ai-application-roadmap",
+        stars: 278,
+        capturedAt: "2026-08-22",
+      },
+      { repo: "Qiuner/chatgpt-voyager", stars: 16, capturedAt: "2026-08-22" },
+      { repo: "Qiuner/Qiuner.github.io", stars: 14, capturedAt: "2026-08-22" },
+      {
+        repo: "Qiuner/isometric-contributions-plus",
+        stars: 8,
+        capturedAt: "2026-08-22",
+      },
+      {
+        repo: "Qiuner/csdn-automation-bot",
+        stars: 6,
+        capturedAt: "2026-08-22",
+      },
+      {
+        repo: "Qiuner/hmall-springcloud-study",
+        stars: 5,
+        capturedAt: "2026-08-22",
+      },
+      {
+        repo: "Qiuner/books-manage-system",
+        stars: 2,
+        capturedAt: "2026-08-22",
+      },
+      { repo: "Qiuner/Qiuner", stars: 1, capturedAt: "2026-08-22" },
+    ],
   } satisfies PortfolioPerson,
   collections: [
     {
@@ -147,8 +178,8 @@ export const portfolio = {
       description:
         "文件夹、对话时间轴、提示词库与聊天导出，被重新组织成一个更顺手的浏览器工作空间。",
       metrics: [
-        { label: "STARS", value: "693", capturedAt: "2026-08-21" },
-        { label: "FORKS", value: "14", capturedAt: "2026-08-21" },
+        { label: "STARS", value: "693", capturedAt: "2026-08-22" },
+        { label: "FORKS", value: "14", capturedAt: "2026-08-22" },
         { label: "STATUS", value: "LIVE" },
       ],
       links: [
@@ -181,8 +212,8 @@ export const portfolio = {
       description:
         "从 Function Calling、MCP 到 Skills 与 Multi-agent，记录真正改变工程实践的关键节点。",
       metrics: [
-        { label: "STARS", value: "278", capturedAt: "2026-08-21" },
-        { label: "FORKS", value: "3", capturedAt: "2026-08-21" },
+        { label: "STARS", value: "278", capturedAt: "2026-08-22" },
+        { label: "FORKS", value: "3", capturedAt: "2026-08-22" },
         { label: "LANGUAGES", value: "02" },
       ],
       links: [
@@ -215,8 +246,8 @@ export const portfolio = {
       description:
         "用等距 3D 视图重新解释开发者贡献图，让时间、密度与持续积累从二维格子中长出来。",
       metrics: [
-        { label: "STARS", value: "8", capturedAt: "2026-08-21" },
-        { label: "FORKS", value: "2", capturedAt: "2026-08-21" },
+        { label: "STARS", value: "8", capturedAt: "2026-08-22" },
+        { label: "FORKS", value: "2", capturedAt: "2026-08-22" },
         { label: "SPACE", value: "3D" },
       ],
       links: [
@@ -244,8 +275,8 @@ export const portfolio = {
       description:
         "围绕桌面生命周期、插件市场、跨平台构建、诊断证据和 Windows 兼容性持续提交修复、测试与架构文档，让桌面端问题能被复现、定位和回归。",
       metrics: [
-        { label: "MERGED PRS", value: "38", capturedAt: "2026-08-21" },
-        { label: "STARS", value: "17.2K", capturedAt: "2026-08-21" },
+        { label: "MERGED PRS", value: "40", capturedAt: "2026-08-22" },
+        { label: "STARS", value: "17.5K", capturedAt: "2026-08-22" },
         { label: "FOCUS", value: "DESKTOP" },
       ],
       links: [
@@ -256,8 +287,8 @@ export const portfolio = {
         },
         {
           id: "latest-pr",
-          label: "LATEST PR",
-          href: "https://github.com/anywhere-labs/deepseek-harness-desktop/pull/456",
+          label: "LATEST MERGED PR",
+          href: "https://github.com/anywhere-labs/deepseek-harness-desktop/pull/440",
         },
       ],
       media: [
@@ -278,8 +309,8 @@ export const portfolio = {
       description:
         "集中处理 Windows TTY 输入、会话恢复、Ctrl 键行为、流式渲染、发布安装和异常退出等问题，把终端交互从“能跑”推进到更稳定、更可解释。",
       metrics: [
-        { label: "MERGED PRS", value: "30", capturedAt: "2026-08-21" },
-        { label: "STARS", value: "2.2K", capturedAt: "2026-08-21" },
+        { label: "MERGED PRS", value: "30", capturedAt: "2026-08-22" },
+        { label: "STARS", value: "2.3K", capturedAt: "2026-08-22" },
         { label: "FOCUS", value: "TERMINAL" },
       ],
       links: [
@@ -290,8 +321,8 @@ export const portfolio = {
         },
         {
           id: "latest-pr",
-          label: "LATEST PR",
-          href: "https://github.com/ccch1mneyyy/dsh-TUI/pull/366",
+          label: "LATEST MERGED PR",
+          href: "https://github.com/ccch1mneyyy/dsh-TUI/pull/329",
         },
       ],
       media: [
@@ -312,8 +343,8 @@ export const portfolio = {
       description:
         "围绕任务面板、皮肤中心、远程移动端 UI、消息行识别和内容模糊等交互细节提交修复，让 Web UI 在复杂插件生态里保持状态清晰。",
       metrics: [
-        { label: "MERGED PRS", value: "07", capturedAt: "2026-08-21" },
-        { label: "STARS", value: "5.3K", capturedAt: "2026-08-21" },
+        { label: "MERGED PRS", value: "09", capturedAt: "2026-08-22" },
+        { label: "STARS", value: "5.4K", capturedAt: "2026-08-22" },
         { label: "FOCUS", value: "WEB UI" },
       ],
       links: [
@@ -324,8 +355,8 @@ export const portfolio = {
         },
         {
           id: "latest-pr",
-          label: "LATEST PR",
-          href: "https://github.com/zhu1090093659/dsh-web-ui/pull/769",
+          label: "LATEST MERGED PR",
+          href: "https://github.com/zhu1090093659/dsh-web-ui/pull/925",
         },
       ],
       media: [

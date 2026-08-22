@@ -20,6 +20,12 @@ export interface PortfolioMedia {
   caption?: string;
 }
 
+export interface GitHubStarSource {
+  repo: string;
+  stars: number;
+  capturedAt: string;
+}
+
 export interface PortfolioPerson {
   id: string;
   name: string;
@@ -30,6 +36,7 @@ export interface PortfolioPerson {
   interests: readonly string[];
   portrait: PortfolioMedia;
   links: readonly PortfolioLink[];
+  githubStarSources: readonly GitHubStarSource[];
 }
 
 export interface PortfolioProject {

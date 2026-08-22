@@ -39,7 +39,7 @@ export const cosmicBinding = {
       eyebrow: "ENGINEERING ACROSS PROJECTS",
       titleLines: ["参与开源", "经历."],
       align: "right",
-      signals: ["DSH DESKTOP", "DSH TUI", "WEB UI", "75 MERGED PRS"],
+      signals: ["DSH DESKTOP", "DSH TUI", "WEB UI", "MERGED PRS"],
       enterLabel: "EXPLORE 03 PROJECTS",
     },
     {

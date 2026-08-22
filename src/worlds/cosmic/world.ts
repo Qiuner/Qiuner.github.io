@@ -9,6 +9,7 @@ import type {
   QualityBudget,
   WorldModule,
 } from "../../runtime/contracts";
+import { portfolio, portfolioProjectById } from "../../content/portfolio";
 import { cosmicManifest } from "./manifest";
 import { WORLD_NAMING, type KnownWorldId } from "../worlds.config";
 import { WORLD_PORTALS } from "../portals.config";
@@ -67,6 +68,18 @@ interface CameraPath {
   positions: readonly THREE.Vector3[];
   targets: readonly THREE.Vector3[];
 }
+
+const githubStarTotal = portfolio.person.githubStarSources.reduce(
+  (total, source) => total + source.stars,
+  0,
+);
+const metricValue = (
+  projectId: Parameters<typeof portfolioProjectById>[0],
+  label: string,
+  fallback: string,
+): string =>
+  portfolioProjectById(projectId).metrics.find((metric) => metric.label === label)
+    ?.value ?? fallback;
 
 const materialsOf = (object: THREE.Object3D): OpacityMaterial[] => {
   const material = (object as MaterialObject).material;
@@ -330,7 +343,11 @@ export const cosmicWorld: WorldModule = {
     origin.add(originOrbitB);
     addOrbitalNodes(origin, 0xc8ff36, 2.5, 11);
 
-    const originLabel = createTextSprite("829+ STARS", "#c8ff36", 0.62);
+    const originLabel = createTextSprite(
+      `${githubStarTotal}+ STARS`,
+      "#c8ff36",
+      0.62,
+    );
     originLabel.position.set(0, -2.3, 0.4);
     origin.add(originLabel);
 
@@ -505,7 +522,7 @@ export const cosmicWorld: WorldModule = {
     addOrbitalNodes(roadmap, 0x59e6ff, 4, 13);
 
     const roadmapLabel = createTextSprite(
-      "277 STARS / 02 LANG",
+      `${metricValue("ai-application-roadmap", "STARS", "278")} STARS / ${metricValue("ai-application-roadmap", "LANGUAGES", "02")} LANG`,
       "#59e6ff",
       0.48,
     );
@@ -731,19 +748,19 @@ export const cosmicWorld: WorldModule = {
     };
 
     const desktopCollab = createCollaborationStation(
-      "DSH DESKTOP / 38 PRS",
+      `DSH DESKTOP / ${metricValue("dsh-desktop-contribution", "MERGED PRS", "40")} PRS`,
       0xc8ff36,
       -17,
       12,
     );
     const tuiCollab = createCollaborationStation(
-      "DSH TUI / 30 PRS",
+      `DSH TUI / ${metricValue("dsh-tui-contribution", "MERGED PRS", "30")} PRS`,
       0x59e6ff,
       0,
       10,
     );
     const webCollab = createCollaborationStation(
-      "DSH WEB UI / 07 PRS",
+      `DSH WEB UI / ${metricValue("dsh-web-ui-contribution", "MERGED PRS", "09")} PRS`,
       0xff654b,
       17,
       7,
