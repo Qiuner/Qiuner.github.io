@@ -222,12 +222,6 @@ export class NoahsArk {
       color: "#593923",
       flatShading: true,
     });
-    const tar = new THREE.MeshLambertMaterial({
-      color: "#2d2824",
-      emissive: "#130f0c",
-      emissiveIntensity: 0.28,
-      flatShading: true,
-    });
     const roofWood = new THREE.MeshLambertMaterial({
       color: "#74452c",
       flatShading: true,

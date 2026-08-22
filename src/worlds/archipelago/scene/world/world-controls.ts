@@ -9,7 +9,6 @@ interface WorldControlsDeps {
   camera: THREE.Camera;
   getPaused: () => boolean;
   land: () => void;
-  leave: () => void;
   fastTravelTo: (id: string) => void;
   findDockedChestHit: (
     raycaster: THREE.Raycaster,
@@ -33,7 +32,6 @@ export class WorldControls {
   private readonly camera: THREE.Camera;
   private readonly getPaused: () => boolean;
   private readonly land: () => void;
-  private readonly leave: () => void;
   private readonly fastTravelTo: (id: string) => void;
   private readonly findDockedChestHit: (
     raycaster: THREE.Raycaster,
@@ -64,7 +62,6 @@ export class WorldControls {
     this.camera = deps.camera;
     this.getPaused = deps.getPaused;
     this.land = deps.land;
-    this.leave = deps.leave;
     this.fastTravelTo = deps.fastTravelTo;
     this.findDockedChestHit = deps.findDockedChestHit;
     this.findWhirlpoolPortalHit = deps.findWhirlpoolPortalHit;

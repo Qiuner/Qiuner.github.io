@@ -170,8 +170,6 @@ export class World {
   private tod!: TimeOfDay; // 全天时段系统（相位/主题/夜色/调色/缓动过渡/URL钩子）
   simTime = 0;
   paused = false;
-  private landStart = 0;
-  private landBaseAngle = 0;
   private growthQueue: string[] = [];
   private nextGrowAt = 2.5;
   /** 点击作品宝箱时由 World Module 注入，场景本身不负责浏览器导航。 */
@@ -430,7 +428,6 @@ export class World {
       camera: this.camera,
       getPaused: () => this.paused,
       land: () => this.navigation.land(),
-      leave: () => this.leave(),
       fastTravelTo: (id) => this.fastTravelTo(id),
       findDockedChestHit: (raycaster) => {
         if (!store.dockedId) return undefined;
@@ -462,10 +459,6 @@ export class World {
       getLandmark: (id) =>
         id === BABEL_TOWER_LANDMARK.id ? BABEL_TOWER_LANDMARK : undefined,
       spawnUnlockRing: (x, z, sim, color) => this.rings.spawn(x, z, sim, color),
-      setLandAnchor: (sim, baseAngle) => {
-        this.landStart = sim;
-        this.landBaseAngle = baseAngle;
-      },
       enterLandmark: (id) => {
         if (id === BABEL_TOWER_LANDMARK.id) this.babelReward.enter();
       },

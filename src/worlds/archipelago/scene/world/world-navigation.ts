@@ -24,7 +24,6 @@ interface WorldNavigationDeps {
   getIslandObject: (id: string) => IslandObject | undefined;
   getLandmark: (id: string) => LandmarkDef | undefined;
   spawnUnlockRing: (x: number, z: number, sim: number, color?: string) => void;
-  setLandAnchor: (sim: number, baseAngle: number) => void;
   enterLandmark: (id: string, sim: number) => void;
   leaveLandmark: (id: string) => void;
 }
@@ -45,7 +44,6 @@ export class WorldNavigation {
     sim: number,
     color?: string,
   ) => void;
-  private readonly setLandAnchor: (sim: number, baseAngle: number) => void;
   private readonly enterLandmark: (id: string, sim: number) => void;
   private readonly leaveLandmark: (id: string) => void;
 
@@ -62,7 +60,6 @@ export class WorldNavigation {
     this.getIslandObject = deps.getIslandObject;
     this.getLandmark = deps.getLandmark;
     this.spawnUnlockRing = deps.spawnUnlockRing;
-    this.setLandAnchor = deps.setLandAnchor;
     this.enterLandmark = deps.enterLandmark;
     this.leaveLandmark = deps.leaveLandmark;
   }
@@ -241,20 +238,10 @@ export class WorldNavigation {
     const landmark = this.getLandmark(store.dockedId);
     if (landmark) {
       store.mode = "landed";
-      const ship = this.getShipState();
-      const [x, z] = landmark.position;
-      this.setLandAnchor(
-        this.getSimTime(),
-        Math.atan2(ship.pos.x - x, ship.pos.z - z),
-      );
       return;
     }
     if (!def || !obj) return;
-    const ship = this.getShipState();
     store.mode = "landed";
-    const c = obj.group.position;
-    const baseAngle = Math.atan2(ship.pos.x - c.x, ship.pos.z - c.z);
-    this.setLandAnchor(this.getSimTime(), baseAngle);
     obj.setFocused(true);
   }
 
