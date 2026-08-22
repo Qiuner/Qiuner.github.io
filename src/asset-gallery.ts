@@ -7,7 +7,6 @@ import { ISLAND_PROPS } from "./worlds/archipelago/scene/island/island-props";
 import { createMobileBoostModel } from "./worlds/archipelago/scene/ship/mobile-boost-model";
 import { Ship } from "./worlds/archipelago/scene/ship/ship";
 import { FlyingDutchman } from "./worlds/archipelago/scene/landmarks/flying-dutchman";
-import { FlyingDutchmanV2 } from "./worlds/archipelago/scene/landmarks/flying-dutchman-v2";
 import { AncientJunglePortal } from "./worlds/archipelago/scene/landmarks/ancient-jungle-portal";
 import { VoxelNetherPortal } from "./worlds/archipelago/scene/landmarks/voxel-nether-portal";
 import { TidepoolArenaPortal } from "./worlds/archipelago/scene/landmarks/tidepool-arena-portal";
@@ -286,20 +285,6 @@ function attachShipPreview(canvas: HTMLCanvasElement): void {
 function attachFlyingDutchmanPreview(canvas: HTMLCanvasElement): void {
   const runtime = createRuntime(canvas);
   const ship = new FlyingDutchman();
-  ship.group.scale.setScalar(0.55);
-  ship.group.position.y = -0.9;
-  runtime.subject.add(ship.group);
-  runtime.update = (time) => ship.update(time);
-  previews.push(runtime);
-  disposers.push(() => {
-    disposeObject(ship.group);
-    runtime.renderer.dispose();
-  });
-}
-
-function attachFlyingDutchmanV2Preview(canvas: HTMLCanvasElement): void {
-  const runtime = createRuntime(canvas);
-  const ship = new FlyingDutchmanV2();
   ship.group.scale.setScalar(0.48);
   ship.group.position.y = -1.05;
   runtime.subject.add(ship.group);
@@ -1489,6 +1474,12 @@ function initAssetFilters(): void {
     galleryCurrent = 0;
     cards.forEach((card) => {
       card.hidden = worldId !== "all" && card.dataset.assetWorld !== worldId;
+      const number = card.querySelector<HTMLElement>("[data-asset-number]");
+      if (number) {
+        number.textContent = worldId === "all"
+          ? number.dataset.assetNumberAll ?? ""
+          : number.dataset.assetNumberWorld ?? "";
+      }
     });
     buttons.forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.assetFilter === worldId));
@@ -1523,7 +1514,6 @@ function attachPreviewForCanvas(canvas: HTMLCanvasElement): void {
     const preview = canvas.dataset.assetPreview;
     if (preview === "ship") attachShipPreview(canvas);
     if (preview === "flying-dutchman") attachFlyingDutchmanPreview(canvas);
-    if (preview === "flying-dutchman-v2") attachFlyingDutchmanV2Preview(canvas);
     if (preview === "ancient-jungle-portal") attachAncientJunglePortalPreview(canvas);
     if (preview === "voxel-nether-portal") attachVoxelNetherPortalPreview(canvas);
     if (preview === "tidepool-arena-portal") attachTidepoolArenaPortalPreview(canvas);
@@ -1620,6 +1610,62 @@ const detailDialog = document.querySelector<HTMLDialogElement>("[data-asset-dial
 const detailPreview = document.querySelector<HTMLElement>("[data-asset-dialog-preview]");
 const detailCopy = document.querySelector<HTMLElement>("[data-asset-dialog-copy]");
 
+interface AssetCopyEntry {
+  readonly title: string;
+  readonly world: string;
+  readonly file: string;
+  readonly note: string;
+  readonly tags: readonly string[];
+  readonly codeRefs: readonly string[];
+}
+
+interface AssetSourcePayload {
+  readonly assets: Record<string, AssetCopyEntry>;
+  readonly files: Record<string, string | null>;
+}
+
+function getAssetSourcePayload(): AssetSourcePayload | null {
+  const payload = document.querySelector<HTMLScriptElement>("#asset-source-payload")?.textContent;
+  if (!payload) return null;
+  try {
+    return JSON.parse(payload) as AssetSourcePayload;
+  } catch {
+    return null;
+  }
+}
+
+function assetCopyText(assetId: string): string | null {
+  const sourcePayload = getAssetSourcePayload();
+  const asset = sourcePayload?.assets[assetId];
+  if (!asset || !sourcePayload) return null;
+  const header = [
+    `Asset: ${asset.title}`,
+    `World: ${asset.world}`,
+    `Source: ${asset.file}`,
+    `Tags: ${asset.tags.join(", ")}`,
+    `Note: ${asset.note}`,
+  ];
+  const sourceBlocks = asset.codeRefs.flatMap((ref) => {
+    const source = sourcePayload.files[ref];
+    if (!source) return [`===== ${ref} =====`, "[源码文件不存在或不可复制。]"];
+    return [`===== ${ref} =====`, source.trimEnd()];
+  });
+  const fallback = [
+    "===== 资源引用 =====",
+    asset.file,
+    "这个资产是图片、外部资源或组合说明，资产墙复制的是资源路径和展示说明。",
+  ];
+  return [...header, "", ...(sourceBlocks.length > 0 ? sourceBlocks : fallback)].join("\n");
+}
+
+async function writeClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  throw new Error("Clipboard copy failed.");
+}
+
 function restoreDialogCanvas(): void {
   const activePreview = activeDialogCanvas ?? activeDialogImage;
   if (!activePreview || !activeCanvasAnchor?.parentNode) return;
@@ -1645,6 +1691,34 @@ document.querySelectorAll<HTMLButtonElement>("[data-asset-open]").forEach((butto
     else activeDialogImage = preview;
     detailCopy.replaceChildren(...Array.from(source.children).map((child) => child.cloneNode(true)));
     detailDialog.showModal();
+  });
+});
+
+document.querySelectorAll<HTMLButtonElement>("[data-asset-copy]").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const assetId = button.dataset.assetCopy;
+    if (!assetId) return;
+    const text = assetCopyText(assetId);
+    const label = button.querySelector("span");
+    const previousLabel = label?.textContent ?? "Copy";
+    button.disabled = true;
+    if (label) label.textContent = "Copying";
+    button.classList.add("is-copying");
+    try {
+      if (!text) throw new Error("Asset source payload is unavailable.");
+      await writeClipboard(text);
+      if (label) label.textContent = "Copied";
+      button.classList.add("is-copied");
+    } catch {
+      if (label) label.textContent = "Failed";
+      button.classList.add("is-failed");
+    } finally {
+      window.setTimeout(() => {
+        if (label) label.textContent = previousLabel;
+        button.disabled = false;
+        button.classList.remove("is-copying", "is-copied", "is-failed");
+      }, 1400);
+    }
   });
 });
 

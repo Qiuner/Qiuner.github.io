@@ -5,6 +5,15 @@ import "../styles.css";
 import { SITE_CONFIG } from "../site.config";
 import { JIANGHU_AGENTS } from "../worlds/jianghu/jianghu-agents.config";
 
+const sourceModules = import.meta.glob<string>(
+  "../**/*.{ts,astro,css,js,json,md}",
+  {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  },
+);
+
 const jianghuPoseLabels = {
   doze: "待机",
   startle: "惊起",
@@ -121,19 +130,8 @@ const previewAssets = [
     title: "幽灵荷兰人号",
     world: "Archipelago / Mythic",
     file: "src/worlds/archipelago/scene/landmarks/flying-dutchman.ts",
-    tags: ["独立数字资产", "双桅破帆", "幽灵光效"],
-    views: "624",
-    likes: "187",
-    saves: "23",
-    note: "沿用海岛世界的低多边形语言，以腐蚀船壳、外露肋骨和不规则索具塑造传说中的幽灵船。",
-  },
-  {
-    id: "flying-dutchman-v2",
-    title: "幽灵荷兰人号 · 深渊版",
-    world: "Archipelago / Mythic",
-    file: "src/worlds/archipelago/scene/landmarks/flying-dutchman-v2.ts",
     tags: ["独立数字资产", "腐木残骸", "深海诅咒"],
-    note: "保留 V1 作为对照，V2 用错位船板、多片破帆、船尾楼、炮口、吊笼、锚链和海藻重建幽灵船剪影。",
+    note: "用错位船板、多片破帆、船尾楼、炮口、吊笼、锚链和海藻重建幽灵船剪影。",
   },
   {
     id: "ancient-jungle-portal",
@@ -1106,8 +1104,7 @@ const assetMap = [
     group: "Archipelago 角色与地标",
     items: [
       ["小船", "src/worlds/archipelago/scene/ship/ship.ts", "Ship 类是独立主文件；船的运动参数在 ship-config.ts，水花尾迹在 shipfx.ts。"],
-      ["幽灵荷兰人号", "src/worlds/archipelago/scene/landmarks/flying-dutchman.ts", "独立展示资产；双桅破帆、船体残骸和幽灵灯动画集中在 FlyingDutchman。"],
-      ["幽灵荷兰人号 V2", "src/worlds/archipelago/scene/landmarks/flying-dutchman-v2.ts", "深渊版独立资产；以腐木结构、多层破帆、甲板道具和海生附着物强化阴森感。"],
+      ["幽灵荷兰人号", "src/worlds/archipelago/scene/landmarks/flying-dutchman.ts", "独立展示资产；腐木结构、多层破帆、甲板道具、锚链和海藻集中在 FlyingDutchman。"],
       ["远古丛林传送门", "src/worlds/archipelago/scene/landmarks/ancient-jungle-portal.ts", "独立遗迹资产；石构主体、植物侵蚀、符文粒子和旋涡 Shader 集中在 AncientJunglePortal。"],
       ["像素下界传送门", "src/worlds/archipelago/scene/landmarks/voxel-nether-portal.ts", "独立体素资产；程序化黑曜石纹理、像素能量 Shader、方形粒子和方块地面集中在 VoxelNetherPortal。"],
       ["星潮竞技场传送池", "src/worlds/archipelago/scene/landmarks/tidepool-arena-portal.ts", "独立地面门户；漏斗水面、破碎浪花、泡泡动画和海滩小物集中在 TidepoolArenaPortal。"],
@@ -1145,7 +1142,7 @@ const assetMap = [
     group: "Cosmic World",
     items: [
       ["宇宙运行时", "src/worlds/cosmic/world.ts", "Cosmic World 负责把太空场景安装到共享 Runtime，不创建自己的 renderer、RAF 或全局生命周期。"],
-      ["起点头像星盘", "src/worlds/cosmic/world.ts", "origin 站点由头像圆盘、背板、双轨道、轨道节点和 829+ STARS 标签组成。"],
+      ["起点头像星盘", "src/worlds/cosmic/world.ts", "origin 站点由头像圆盘、背板、双轨道、轨道节点和 GitHub 总星标标签组成。"],
       ["媒体面板基元", "src/worlds/cosmic/world.ts", "createMediaPanel 负责外壳、贴图屏幕、强调色条和随面板漂浮的轨道节点。"],
       ["轨道环", "src/worlds/cosmic/world.ts", "createOrbit 生成 Torus 轨道环，并登记到 animatedObjects。"],
       ["轨道节点", "src/worlds/cosmic/world.ts", "addOrbitalNodes 批量生成小 Icosahedron 节点，并登记到 floatingObjects。"],
@@ -1262,6 +1259,72 @@ const assetMap = [
     ],
   },
 ];
+
+const textSourceExtensions = [".ts", ".astro", ".css", ".js", ".json", ".md"] as const;
+
+const normalizeAssetSourceRef = (ref: string, fallbackDir = ""): string | null => {
+  const trimmed = ref.trim();
+  if (!trimmed) return null;
+  const candidate = trimmed.includes("/") || !fallbackDir ? trimmed : `${fallbackDir}/${trimmed}`;
+  const normalized = candidate.replaceAll("\\", "/");
+  if (!textSourceExtensions.some((extension) => normalized.endsWith(extension))) return null;
+  if (!normalized.startsWith("src/") && !normalized.startsWith("public/")) return null;
+  return normalized;
+};
+
+const assetSourceRefs = (file: string): readonly string[] => {
+  const refs: string[] = [];
+  let fallbackDir = "";
+  file.split(/\s+\+\s+/).forEach((part) => {
+    const normalized = normalizeAssetSourceRef(part, fallbackDir);
+    if (!normalized) return;
+    fallbackDir = normalized.includes("/") ? normalized.slice(0, normalized.lastIndexOf("/")) : "";
+    refs.push(normalized);
+  });
+  return refs;
+};
+
+const assetCopyIndex = Object.fromEntries(
+  previewAssets.map((asset) => {
+    const codeRefs = assetSourceRefs(asset.file);
+    return [
+      asset.id,
+      {
+        title: asset.title,
+        world: asset.world,
+        file: asset.file,
+        note: asset.note,
+        tags: asset.tags,
+        codeRefs,
+      },
+    ];
+  }),
+);
+const sourceModuleKey = (ref: string): string | null =>
+  ref.startsWith("src/") ? `../${ref.slice("src/".length)}` : null;
+const assetSourceFiles = Object.fromEntries(
+  [...new Set(Object.values(assetCopyIndex).flatMap((asset) => asset.codeRefs))]
+    .map((ref) => {
+      const key = sourceModuleKey(ref);
+      return [ref, key ? sourceModules[key] ?? null : null];
+    }),
+);
+const assetSourcePayload = JSON.stringify({
+  assets: assetCopyIndex,
+  files: assetSourceFiles,
+}).replaceAll("<", "\\u003c");
+
+const assetWorldIndexes = new Map<string, number>();
+const numberedPreviewAssets = previewAssets.map((asset, index) => {
+  const worldId = asset.worldId ?? "archipelago";
+  const worldIndex = (assetWorldIndexes.get(worldId) ?? 0) + 1;
+  assetWorldIndexes.set(worldId, worldIndex);
+  return {
+    ...asset,
+    globalNumber: String(index + 1).padStart(2, "0"),
+    worldNumber: String(worldIndex).padStart(2, "0"),
+  };
+});
 ---
 
 <!doctype html>
@@ -1296,7 +1359,7 @@ const assetMap = [
         data-asset-gallery
         tabindex="0"
       >
-        {previewAssets.map((asset, index) => (
+        {numberedPreviewAssets.map((asset) => (
           <article class="asset-card" data-asset-world={asset.worldId ?? "archipelago"}>
             <button
               class="asset-open"
@@ -1312,10 +1375,25 @@ const assetMap = [
               )}
               <span class="asset-bottom">
                 <strong>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <span
+                    data-asset-number
+                    data-asset-number-all={asset.globalNumber}
+                    data-asset-number-world={asset.worldNumber}
+                  >
+                    {asset.globalNumber}
+                  </span>
                   {asset.title}
                 </strong>
               </span>
+            </button>
+            <button
+              class="asset-copy-button"
+              type="button"
+              data-asset-copy={asset.id}
+              aria-label={`复制 ${asset.title} 的源码`}
+              title="复制源码"
+            >
+              <span>Copy</span>
             </button>
             <div class="asset-detail-source" id={`asset-detail-${asset.id}`} hidden>
               <p data-detail-world>{asset.world}</p>
@@ -1354,6 +1432,7 @@ const assetMap = [
       </dialog>
     </main>
 
+    <script id="asset-source-payload" type="application/json" is:inline set:html={assetSourcePayload}></script>
     <script src="../asset-gallery.ts"></script>
   </body>
 </html>

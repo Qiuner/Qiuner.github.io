@@ -166,8 +166,8 @@ World Session 安装器。
 
 ### S0 归属决策
 
-处理 5 个主 World 未接线文件：`ancient-jungle-portal.ts`、`flying-dutchman.ts`、
-`flying-dutchman-v2.ts`、`tidepool-arena-portal.ts`、`voxel-nether-portal.ts`。
+处理 4 个主 World 未接线文件：`ancient-jungle-portal.ts`、`flying-dutchman.ts`、
+`tidepool-arena-portal.ts`、`voxel-nether-portal.ts`。
 它们是做完但没接进 `world.ts` 的程序化场景类，共 51 KB，只依赖 `sprites.ts`。
 这些文件不是零引用：`src/asset-gallery.ts` 和 `src/pages/3d-assets.astro`
 会把它们作为 3D 资产陈列页的独立预览加载。
