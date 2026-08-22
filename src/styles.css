@@ -1535,14 +1535,17 @@ html[data-portal-journey] .portal-layer {
   margin-left: auto;
 }
 .world-picker-overview {
-  min-height: 120svh;
-  padding-right: var(--pad);
+  min-height: 100svh;
+  padding: var(--header) 0 0;
   background: var(--bg);
   z-index: 1;
+  overflow: clip;
 }
 .world-picker-overview .chapter-copy {
-  width: min(1180px, 100%);
+  width: 100vw;
+  min-height: calc(100svh - var(--header));
   margin: 0 auto;
+  padding: 0;
   align-items: center;
 }
 @media (width>=1001px) {
@@ -1553,7 +1556,7 @@ html[data-portal-journey] .portal-layer {
     width: min(620px, 46vw);
   }
   .world-picker-overview .chapter-copy.align-right {
-    width: min(1180px, 100%);
+    width: 100vw;
   }
 }
 .eyebrow {
@@ -1687,87 +1690,148 @@ h1 span {
   color: var(--bg);
 }
 .world-select {
-  width: min(1180px, 100%);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  width: 100vw;
+  height: calc(100svh - var(--header));
   margin-top: 0;
-  display: grid;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  -webkit-mask-image:
+    radial-gradient(ellipse 40% 37% at 50% 50%, #000 56%, #000d 74%, transparent 100%),
+    radial-gradient(ellipse 27% 22% at 29% 25%, #000 38%, #000c 64%, transparent 100%),
+    radial-gradient(ellipse 25% 23% at 69% 24%, #000 36%, #000c 62%, transparent 100%),
+    radial-gradient(ellipse 19% 28% at 79% 48%, #000 34%, #000c 60%, transparent 100%),
+    radial-gradient(ellipse 23% 25% at 74% 73%, #000 36%, #000c 62%, transparent 100%),
+    radial-gradient(ellipse 27% 20% at 47% 79%, #000 38%, #000c 64%, transparent 100%),
+    radial-gradient(ellipse 23% 25% at 24% 72%, #000 34%, #000c 60%, transparent 100%),
+    radial-gradient(ellipse 19% 28% at 20% 45%, #000 36%, #000c 62%, transparent 100%);
+  mask-image:
+    radial-gradient(ellipse 40% 37% at 50% 50%, #000 56%, #000d 74%, transparent 100%),
+    radial-gradient(ellipse 27% 22% at 29% 25%, #000 38%, #000c 64%, transparent 100%),
+    radial-gradient(ellipse 25% 23% at 69% 24%, #000 36%, #000c 62%, transparent 100%),
+    radial-gradient(ellipse 19% 28% at 79% 48%, #000 34%, #000c 60%, transparent 100%),
+    radial-gradient(ellipse 23% 25% at 74% 73%, #000 36%, #000c 62%, transparent 100%),
+    radial-gradient(ellipse 27% 20% at 47% 79%, #000 38%, #000c 64%, transparent 100%),
+    radial-gradient(ellipse 23% 25% at 24% 72%, #000 34%, #000c 60%, transparent 100%),
+    radial-gradient(ellipse 19% 28% at 20% 45%, #000 36%, #000c 62%, transparent 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  filter: url("#world-liquid-distortion");
+}
+.world-liquid-filter {
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  position: absolute;
 }
 .world-select-card {
-  min-height: 180px;
-  border: 1px solid var(--line);
-  background:
-    linear-gradient(135deg, #05070ad9, #0d1218b8),
-    radial-gradient(circle at 18% 0, #c8ff3624, transparent 36%);
-  color: var(--ink);
+  --liquid-rotation: 0deg;
+  width: var(--liquid-width);
+  height: var(--liquid-height);
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  font: inherit;
-  text-align: left;
-  padding: 14px;
-  display: grid;
-  grid-template-columns: 150px 1fr;
-  gap: 10px 18px;
-  position: relative;
-  overflow: hidden;
-  transition:
-    border-color 0.16s,
-    background-color 0.16s,
-    transform 0.16s;
-}
-.world-select-card::after {
-  content: "";
-  width: 42px;
-  height: 42px;
-  border: 1px solid #59e6ff33;
-  border-radius: 50%;
+  padding: 0;
+  display: block;
   position: absolute;
-  right: -14px;
-  bottom: -14px;
+  top: var(--liquid-top);
+  left: var(--liquid-left);
+  transform: translate(-50%, -50%)
+    rotate(var(--liquid-rotation)) scale(1.09);
+  transition:
+    filter 0.36s,
+    transform 0.42s cubic-bezier(0.2, 0.75, 0.2, 1);
+  -webkit-mask-image: var(--liquid-mask);
+  mask-image: var(--liquid-mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  filter: url("#world-liquid-distortion") saturate(1.08) contrast(1.05)
+    drop-shadow(0 0 22px rgb(89 230 255 / 14%));
+}
+.world-select-card[data-liquid-variant="0"] {
+  --liquid-rotation: -1.5deg;
+  --liquid-mask:
+    radial-gradient(ellipse 48% 46% at 51% 51%, #000 45%, #000b 64%, transparent 100%),
+    radial-gradient(ellipse 22% 27% at 28% 30%, #000 30%, #000a 58%, transparent 100%),
+    radial-gradient(ellipse 24% 22% at 72% 26%, #000 28%, #000a 56%, transparent 100%),
+    radial-gradient(ellipse 25% 23% at 74% 72%, #000 30%, #000a 58%, transparent 100%),
+    radial-gradient(ellipse 22% 25% at 27% 72%, #000 26%, #000a 54%, transparent 100%);
+}
+.world-select-card[data-liquid-variant="1"] {
+  --liquid-rotation: 1.2deg;
+  --liquid-mask:
+    radial-gradient(ellipse 47% 48% at 49% 50%, #000 46%, #000b 65%, transparent 100%),
+    radial-gradient(ellipse 24% 22% at 27% 27%, #000 29%, #000a 57%, transparent 100%),
+    radial-gradient(ellipse 21% 28% at 73% 31%, #000 28%, #000a 56%, transparent 100%),
+    radial-gradient(ellipse 23% 24% at 72% 72%, #000 25%, #000a 53%, transparent 100%),
+    radial-gradient(ellipse 25% 22% at 27% 70%, #000 30%, #000a 58%, transparent 100%);
+}
+.world-select-card[data-liquid-variant="2"] {
+  --liquid-rotation: 1deg;
+  --liquid-mask:
+    radial-gradient(ellipse 48% 46% at 51% 49%, #000 46%, #000b 64%, transparent 100%),
+    radial-gradient(ellipse 22% 24% at 28% 27%, #000 28%, #000a 56%, transparent 100%),
+    radial-gradient(ellipse 25% 22% at 72% 28%, #000 30%, #000a 58%, transparent 100%),
+    radial-gradient(ellipse 21% 28% at 74% 71%, #000 25%, #000a 53%, transparent 100%),
+    radial-gradient(ellipse 24% 21% at 27% 73%, #000 28%, #000a 56%, transparent 100%);
+}
+.world-select-card[data-liquid-variant="3"] {
+  --liquid-rotation: -1.4deg;
+  --liquid-mask:
+    radial-gradient(ellipse 47% 48% at 49% 49%, #000 45%, #000b 65%, transparent 100%),
+    radial-gradient(ellipse 25% 21% at 27% 28%, #000 30%, #000a 58%, transparent 100%),
+    radial-gradient(ellipse 22% 27% at 72% 27%, #000 26%, #000a 54%, transparent 100%),
+    radial-gradient(ellipse 24% 22% at 73% 71%, #000 29%, #000a 57%, transparent 100%),
+    radial-gradient(ellipse 21% 26% at 28% 71%, #000 25%, #000a 53%, transparent 100%);
+}
+.world-select-card[data-liquid-variant="4"] {
+  --liquid-rotation: 1.8deg;
+  --liquid-mask:
+    radial-gradient(ellipse 47% 49% at 50% 49%, #000 46%, #000b 65%, transparent 100%),
+    radial-gradient(ellipse 21% 28% at 27% 34%, #000 27%, #000a 55%, transparent 100%),
+    radial-gradient(ellipse 26% 21% at 70% 26%, #000 30%, #000a 58%, transparent 100%),
+    radial-gradient(ellipse 22% 26% at 74% 70%, #000 26%, #000a 54%, transparent 100%),
+    radial-gradient(ellipse 25% 21% at 29% 72%, #000 28%, #000a 56%, transparent 100%);
+}
+.world-select-card[data-liquid-variant="5"] {
+  --liquid-rotation: -0.8deg;
+  --liquid-mask:
+    radial-gradient(ellipse 49% 46% at 49% 51%, #000 45%, #000b 64%, transparent 100%),
+    radial-gradient(ellipse 24% 23% at 28% 27%, #000 29%, #000a 57%, transparent 100%),
+    radial-gradient(ellipse 21% 29% at 73% 33%, #000 26%, #000a 54%, transparent 100%),
+    radial-gradient(ellipse 26% 21% at 70% 73%, #000 30%, #000a 58%, transparent 100%),
+    radial-gradient(ellipse 22% 25% at 27% 68%, #000 25%, #000a 53%, transparent 100%);
 }
 .world-select-card img {
-  width: 150px;
-  height: 150px;
-  border: 1px solid #ffffff21;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: center;
-  grid-row: span 4;
-  align-self: stretch;
   display: block;
-  filter: saturate(1.08) contrast(1.05);
-}
-.world-select-card span {
-  border: 1px solid var(--acid);
-  color: var(--acid);
-  width: 32px;
-  height: 28px;
-  place-items: center;
-  font-size: 10px;
-  font-weight: 900;
-  display: grid;
-}
-.world-select-card b {
-  align-self: center;
-  font-size: 24px;
-  font-weight: 950;
-}
-.world-select-card small {
-  color: var(--cyan);
-  font-size: 9px;
-  font-weight: 900;
-}
-.world-select-card em {
-  color: var(--muted);
-  font-size: 15px;
-  font-style: normal;
-  font-weight: 800;
-  line-height: 1.5;
+  transform: scale(1.04);
+  transition: transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 .world-select-card:hover,
 .world-select-card:focus-visible {
-  border-color: var(--acid);
-  background-color: #c8ff3618;
+  z-index: 2;
   outline: 0;
-  transform: translateY(-2px);
+  transform: translate(-50%, -50%)
+    rotate(var(--liquid-rotation)) scale(1.13);
+  filter: url("#world-liquid-distortion") saturate(1.18) contrast(1.08)
+    drop-shadow(0 0 30px rgb(89 230 255 / 28%));
+}
+.world-select-card:focus-visible::after {
+  content: "";
+  pointer-events: none;
+  border: 2px solid var(--acid);
+  border-radius: 50%;
+  position: absolute;
+  inset: 15%;
+}
+.world-select-card:hover img,
+.world-select-card:focus-visible img {
+  transform: scale(1.09);
 }
 .metrics {
   border-top: 1px solid var(--line);
@@ -2385,20 +2449,32 @@ h1 span {
     min-height: 44px;
     margin-top: 20px;
   }
+  .world-picker-overview {
+    padding: var(--header) 0 0;
+  }
+  .world-picker-overview .chapter-copy {
+    width: 100vw;
+    min-height: calc(100svh - var(--header));
+    padding: 0;
+    text-shadow: none;
+  }
   .world-select {
-    width: min(100%, 520px);
-    grid-template-columns: 1fr;
-    gap: 8px;
-    margin-top: 20px;
+    width: 100vw;
+    height: calc(100svh - var(--header));
+    margin: 0;
   }
   .world-select-card {
-    min-height: 108px;
-    grid-template-columns: 78px 1fr;
-    padding: 12px;
+    width: var(--liquid-mobile-width);
+    height: var(--liquid-mobile-height);
+    top: var(--liquid-mobile-top);
+    left: var(--liquid-mobile-left);
+    transform: translate(-50%, -50%)
+      rotate(var(--liquid-rotation)) scale(1.06);
   }
-  .world-select-card img {
-    width: 78px;
-    height: 84px;
+  .world-select-card:hover,
+  .world-select-card:focus-visible {
+    transform: translate(-50%, -50%)
+      rotate(var(--liquid-rotation)) scale(1.1);
   }
   .collection-detail {
     inset: var(--header) 0 0;

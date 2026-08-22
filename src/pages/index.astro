@@ -9,6 +9,7 @@ import {
   portfolioProjectById,
 } from "../content/portfolio";
 import { cosmicBinding } from "../worlds/cosmic/binding";
+import { createLiquidWorldPlacement } from "../worlds/world-picker-layout";
 import { WORLD_NAMING } from "../worlds/worlds.config";
 
 const { metadata, person } = portfolio;
@@ -25,40 +26,41 @@ const collaborationProjects = cosmicBinding.collaborations.map((binding) => ({
   ...portfolioProjectById(binding.portfolioId),
   ...binding,
 }));
-const worldChoices = [
-  {
-    id: "archipelago",
-    number: "01",
-    label: "群岛世界",
-    tone: "TIDE",
-    summary: "驾驶小船穿过作品海域。",
-    poster: `/${WORLD_NAMING.archipelago.entryPoster}`,
-  },
-  {
-    id: "jianghu",
-    number: "02",
-    label: "江湖世界",
-    tone: "INK",
-    summary: "进入夜色客栈和人物任务。",
-    poster: `/${WORLD_NAMING.jianghu.entryPoster}`,
-  },
-  {
-    id: "linework",
-    number: "03",
-    label: "线稿世界",
-    tone: "PAPER",
-    summary: "在白纸工作室查看陈设。",
-    poster: `/${WORLD_NAMING.linework.entryPoster}`,
-  },
-  {
-    id: "studio",
-    number: "04",
-    label: "工作室世界",
-    tone: "ROOM",
-    summary: "打开可交互的 3D 房间。",
-    poster: `/${WORLD_NAMING.studio.entryPoster}`,
-  },
-] as const;
+const collaborationMergedPrTotal = collaborationProjects.reduce(
+  (total, project) =>
+    total +
+    Number.parseInt(
+      project.metrics.find((metric) => metric.label === "MERGED PRS")?.value ??
+        "0",
+      10,
+    ),
+  0,
+);
+
+// 世界入口只读取命名索引；新增 World 并配置 entryPoster 后会自动加入液态拼贴。
+const selectableWorlds = Object.values(WORLD_NAMING).filter(
+  (world) => world.id !== WORLD_NAMING.cosmic.id,
+);
+const worldChoices = selectableWorlds.map((world, index) => {
+  const desktop = createLiquidWorldPlacement(index, selectableWorlds.length, 3);
+  const mobile = createLiquidWorldPlacement(index, selectableWorlds.length, 2);
+  return {
+    id: world.id,
+    label: world.chineseTitle,
+    poster: `/${world.entryPoster}`,
+    variant: index % 6,
+    style: [
+      `--liquid-left:${desktop.left}%`,
+      `--liquid-top:${desktop.top}%`,
+      `--liquid-width:${desktop.width}%`,
+      `--liquid-height:${desktop.height}%`,
+      `--liquid-mobile-left:${mobile.left}%`,
+      `--liquid-mobile-top:${mobile.top}%`,
+      `--liquid-mobile-width:${mobile.width}%`,
+      `--liquid-mobile-height:${mobile.height}%`,
+    ].join(";"),
+  };
+});
 const cyclingSlides = [
   {
     focusId: "ride-04-shuikou-bike",
@@ -261,21 +263,53 @@ const routes = [
         >
           <div class={`chapter-copy align-${collection.align}`}>
             {collection.id === "projects" ? (
-              <div class="world-select" aria-label="选择要进入的世界">
-                {worldChoices.map((world) => (
-                  <button
-                    class="world-select-card"
-                    type="button"
-                    data-world-choice={world.id}
+              <>
+                <svg class="world-liquid-filter" aria-hidden="true">
+                  <filter
+                    id="world-liquid-distortion"
+                    x="-8%"
+                    y="-12%"
+                    width="116%"
+                    height="124%"
+                    color-interpolation-filters="sRGB"
                   >
-                    <img src={world.poster} alt="" loading="lazy" />
-                    <span>{world.number}</span>
-                    <b>{world.label}</b>
-                    <small>{world.tone}</small>
-                    <em>{world.summary}</em>
-                  </button>
-                ))}
-              </div>
+                    <feTurbulence
+                      type="fractalNoise"
+                      baseFrequency="0.009 0.022"
+                      numOctaves="3"
+                      seed="17"
+                      result="liquid-noise"
+                    />
+                    <feDisplacementMap
+                      in="SourceAlpha"
+                      in2="liquid-noise"
+                      scale="48"
+                      xChannelSelector="R"
+                      yChannelSelector="B"
+                      result="liquid-alpha"
+                    />
+                    <feComposite
+                      in="SourceGraphic"
+                      in2="liquid-alpha"
+                      operator="in"
+                    />
+                  </filter>
+                </svg>
+                <div class="world-select" aria-label="选择要进入的世界">
+                  {worldChoices.map((world) => (
+                    <button
+                      class="world-select-card"
+                      type="button"
+                      data-world-choice={world.id}
+                      data-liquid-variant={world.variant}
+                      aria-label={`进入${world.label}`}
+                      style={world.style}
+                    >
+                      <img src={world.poster} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              </>
             ) : (
               <>
                 <p class="eyebrow">
@@ -307,7 +341,13 @@ const routes = [
                 {collection.number}
               </div>
               <div class="next-signal" aria-hidden="true">
-                {collection.signals.map((signal) => <span>{signal}</span>)}
+                {collection.signals.map((signal) => (
+                  <span>
+                    {collection.id === "internship" && signal === "MERGED PRS"
+                      ? `${collaborationMergedPrTotal} ${signal}`
+                      : signal}
+                  </span>
+                ))}
               </div>
             </>
           )}
