@@ -13,6 +13,7 @@ const PaperLineShader = {
     uResolution: { value: new THREE.Vector2(1, 1) },
     uWobble: { value: 0.42 },
     uGrain: { value: 0.022 },
+    uInkSpread: { value: 0.46 },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -26,10 +27,19 @@ const PaperLineShader = {
     uniform vec2 uResolution;
     uniform float uWobble;
     uniform float uGrain;
+    uniform float uInkSpread;
     varying vec2 vUv;
 
     float hash(vec2 p) {
       return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+    }
+
+    float neutralInk(vec3 sampleColor) {
+      float lightness = dot(sampleColor, vec3(0.299, 0.587, 0.114));
+      float chroma = max(sampleColor.r, max(sampleColor.g, sampleColor.b))
+        - min(sampleColor.r, min(sampleColor.g, sampleColor.b));
+      return (1.0 - smoothstep(0.16, 0.58, lightness))
+        * (1.0 - smoothstep(0.06, 0.16, chroma));
     }
 
     void main() {
@@ -40,6 +50,16 @@ const PaperLineShader = {
       );
       vec2 offset = wobble * uWobble / uResolution;
       vec4 color = texture2D(tDiffuse, vUv + offset);
+      vec2 texel = 0.82 / uResolution;
+      float centerInk = neutralInk(color.rgb);
+      float nearbyInk = max(
+        max(neutralInk(texture2D(tDiffuse, vUv + offset + vec2(texel.x, 0.0)).rgb),
+            neutralInk(texture2D(tDiffuse, vUv + offset - vec2(texel.x, 0.0)).rgb)),
+        max(neutralInk(texture2D(tDiffuse, vUv + offset + vec2(0.0, texel.y)).rgb),
+            neutralInk(texture2D(tDiffuse, vUv + offset - vec2(0.0, texel.y)).rgb))
+      );
+      float inkHalo = max(0.0, nearbyInk - centerInk) * uInkSpread;
+      color.rgb = mix(color.rgb, min(color.rgb, vec3(0.28)), inkHalo);
       float fiber = hash(floor(pixel * 0.5)) - 0.5;
       color.rgb += vec3(fiber * uGrain);
       color.rgb = mix(color.rgb, vec3(0.985), 0.012);
@@ -75,6 +95,8 @@ export class LineworkPipeline {
     this.enabled = quality.postProcessing !== "off";
     this.paperPass.uniforms.uWobble.value = quality.tier === "high" ? 0.38 : 0.26;
     this.paperPass.uniforms.uGrain.value = quality.tier === "high" ? 0.014 : 0.01;
+    // 仅高质量档扩展深色墨线，低质量档保留材质层级但避免额外纹理采样。
+    this.paperPass.uniforms.uInkSpread.value = quality.tier === "high" ? 0.46 : 0;
   }
 
   render(): void {

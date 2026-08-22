@@ -95,4 +95,30 @@ export const WORLD_PORTALS = {
       arriving: "ORBIT ACQUIRED",
     },
   },
+  studioToLinework: {
+    id: "studio-linework-draft-door",
+    targetWorldId: WORLD_NAMING.linework.id,
+    eyebrow: "WORLD GATE / RETURN TO DRAWING",
+    label: "OPEN THE DRAFT DOOR",
+    targetLabel: "LINEWORK",
+    transitionStyle: "draft",
+    transitionStatus: {
+      preparing: "LIFTING THE TRACING PAPER",
+      crossing: "FOLLOWING THE PENCIL LINE",
+      arriving: "DRAWING RESTORED",
+    },
+  },
+  studioToArchipelago: {
+    id: "studio-archipelago-world-compass",
+    targetWorldId: WORLD_NAMING.archipelago.id,
+    eyebrow: "WORLD GATE / TIDAL COMPASS",
+    label: "TURN THE WORLD COMPASS",
+    targetLabel: "ARCHIPELAGO",
+    transitionStyle: "compass",
+    transitionStatus: {
+      preparing: "CALIBRATING THE CURRENT",
+      crossing: "FOLLOWING THE NEEDLE",
+      arriving: "ISLANDS IN SIGHT",
+    },
+  },
 } as const satisfies Record<string, PortalDescriptor>;

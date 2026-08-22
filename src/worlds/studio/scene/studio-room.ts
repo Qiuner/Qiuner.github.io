@@ -14,6 +14,7 @@ import type {
 } from "../binding";
 import { createStudioArchitecture } from "./props/architecture";
 import { createStudioBoards } from "./props/boards";
+import { createStudioDraftDoor } from "./props/draft-door";
 import { createStudioGuitar } from "./props/guitar";
 import { createStudioLights } from "./props/lights";
 import { createStudioPhotoWall } from "./props/photo-wall";
@@ -23,10 +24,33 @@ import { createStudioShelf } from "./props/shelf";
 import type { StudioPropKit } from "./props/studio-prop-kit";
 import { createStudioTurntable } from "./props/turntable";
 import { createStudioWorkstation } from "./props/workstation";
+import { createStudioWorldCompass } from "./props/world-compass";
+import {
+  WORLD_NAMING,
+  type KnownWorldId,
+} from "../../worlds.config";
 
 export const STUDIO_CONTROL_IDS = ["lamp", "turntable"] as const;
 export type StudioControlId = (typeof STUDIO_CONTROL_IDS)[number];
-export type StudioTargetId = StudioExhibitId | StudioControlId | "portal";
+export const STUDIO_PORTAL_TARGETS = {
+  "portal-cosmic": WORLD_NAMING.cosmic.id,
+  "portal-linework": WORLD_NAMING.linework.id,
+  "portal-archipelago": WORLD_NAMING.archipelago.id,
+} as const satisfies Record<string, KnownWorldId>;
+export type StudioPortalTargetId = keyof typeof STUDIO_PORTAL_TARGETS;
+export type StudioTargetId = StudioExhibitId | StudioControlId | StudioPortalTargetId;
+
+export function isStudioPortalTarget(
+  target: StudioTargetId | null,
+): target is StudioPortalTargetId {
+  return target !== null && target in STUDIO_PORTAL_TARGETS;
+}
+
+const STUDIO_PORTAL_ANCHORS: Record<StudioPortalTargetId, THREE.Vector3> = {
+  "portal-cosmic": new THREE.Vector3(5.68, 2.08, 3.25),
+  "portal-linework": new THREE.Vector3(4.72, 1.82, -4.65),
+  "portal-archipelago": new THREE.Vector3(-4.5, 1.35, 0.65),
+};
 
 const DAY_BACKGROUND = new THREE.Color(0xdedbd3);
 const NIGHT_BACKGROUND = new THREE.Color(0x11151d);
@@ -40,6 +64,13 @@ interface CameraState {
   yaw: number;
   pitch: number;
   distance: number;
+}
+
+interface StudioPortalVisual {
+  readonly surface: THREE.MeshStandardMaterial;
+  readonly guide: THREE.MeshStandardMaterial;
+  readonly pulseObject: THREE.Object3D;
+  readonly points?: THREE.PointsMaterial;
 }
 
 export class StudioRoom {
@@ -101,8 +132,41 @@ export class StudioRoom {
     roughness: 0.24,
     metalness: 0.48,
   });
-  private portalPanel: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null = null;
-  private portalStars: THREE.PointsMaterial | null = null;
+  private readonly lineworkPortalMaterial = this.material({
+    color: 0xe9e7df,
+    emissive: 0xa7bbc0,
+    emissiveIntensity: 0.34,
+    roughness: 0.62,
+    metalness: 0.04,
+  });
+  private readonly lineworkPortalGuideMaterial = this.material({
+    color: 0x3e484a,
+    emissive: 0x6b8b91,
+    emissiveIntensity: 0.26,
+    roughness: 0.46,
+    metalness: 0.24,
+  });
+  private readonly archipelagoPortalMaterial = this.material({
+    color: 0x154b55,
+    emissive: 0x56dce7,
+    emissiveIntensity: 0.62,
+    roughness: 0.26,
+    metalness: 0.42,
+  });
+  private readonly archipelagoPortalGuideMaterial = this.material({
+    color: 0x9c7a3b,
+    emissive: 0x4b9fab,
+    emissiveIntensity: 0.3,
+    roughness: 0.26,
+    metalness: 0.74,
+  });
+  private readonly portalVisuals = new Map<StudioPortalTargetId, StudioPortalVisual>();
+  private readonly compassRings: THREE.Group;
+  private readonly windowCasements: readonly [THREE.Group, THREE.Group];
+  private readonly chair: THREE.Group;
+  private readonly choirBooks: readonly THREE.Group[];
+  private readonly musicNotes: readonly THREE.Group[];
+  private readonly noteMaterials: readonly THREE.MeshStandardMaterial[];
   private readonly record = new THREE.Group();
   private readonly plant = new THREE.Group();
   private selected: StudioExhibitId | null = null;
@@ -111,7 +175,9 @@ export class StudioRoom {
   private lampOn = false;
   private recordOn = true;
   private portalState: PortalJourneyState = "dormant";
+  private activePortalTarget: StudioPortalTargetId = "portal-cosmic";
   private portalCharge = 0;
+  private ambientMotionScale = 1;
   private lastElapsed = 0;
 
   constructor(
@@ -132,16 +198,18 @@ export class StudioRoom {
       roomBounce: this.roomBounce,
       deskLamp: this.deskLamp,
     });
-    createStudioArchitecture(kit, {
+    const architecture = createStudioArchitecture(kit, {
       floor: this.floorMaterial,
       wall: this.wallMaterial,
       fabricTexture: this.fabricTexture,
     });
-    createStudioWorkstation(kit, bindings.find((item) => item.id === "workstation")!, {
+    this.windowCasements = architecture.windowCasements;
+    const workstation = createStudioWorkstation(kit, bindings.find((item) => item.id === "workstation")!, {
       deskWoodTexture: this.deskWoodTexture,
       fabricTexture: this.fabricTexture,
       lampBulbMaterial: this.lampBulbMaterial,
     });
+    this.chair = workstation.chair;
     createStudioBoards(
       kit,
       bindings.find((item) => item.id === "roadmap-board")!,
@@ -150,16 +218,42 @@ export class StudioRoom {
     const profileBinding = bindings.find((item): item is StudioProfileBinding => item.id === "photo-wall")!;
     const collection = portfolioCollectionById(profileBinding.collectionId);
     createStudioPhotoWall(kit, profileBinding, collection.media);
-    createStudioShelf(kit, this.deskWoodTexture);
+    const shelf = createStudioShelf(kit, this.deskWoodTexture);
+    this.choirBooks = shelf.choirBooks;
+    this.musicNotes = shelf.musicNotes;
+    this.noteMaterials = shelf.noteMaterials;
     createStudioGuitar(kit);
     createStudioTurntable(kit, this.record);
     createStudioPlant(kit, this.plant);
-    const portal = createStudioPortalDoor(kit, {
+    const cosmicPortal = createStudioPortalDoor(kit, {
       portalMaterial: this.portalMaterial,
       portalGuideMaterial: this.portalGuideMaterial,
     });
-    this.portalPanel = portal.portalPanel;
-    this.portalStars = portal.portalStars;
+    const lineworkPortal = createStudioDraftDoor(kit, {
+      portalMaterial: this.lineworkPortalMaterial,
+      portalGuideMaterial: this.lineworkPortalGuideMaterial,
+    });
+    const archipelagoPortal = createStudioWorldCompass(kit, {
+      portalMaterial: this.archipelagoPortalMaterial,
+      portalGuideMaterial: this.archipelagoPortalGuideMaterial,
+    });
+    this.compassRings = archipelagoPortal.rings;
+    this.portalVisuals.set("portal-cosmic", {
+      surface: this.portalMaterial,
+      guide: this.portalGuideMaterial,
+      pulseObject: cosmicPortal.portalPanel,
+      points: cosmicPortal.portalStars,
+    });
+    this.portalVisuals.set("portal-linework", {
+      surface: this.lineworkPortalMaterial,
+      guide: this.lineworkPortalGuideMaterial,
+      pulseObject: lineworkPortal.portalPanel,
+    });
+    this.portalVisuals.set("portal-archipelago", {
+      surface: this.archipelagoPortalMaterial,
+      guide: this.archipelagoPortalGuideMaterial,
+      pulseObject: archipelagoPortal.core,
+    });
   }
 
   private createPropKit(): StudioPropKit {
@@ -185,10 +279,27 @@ export class StudioRoom {
     this.camera.updateProjectionMatrix();
   }
 
-  setPortalState(state: PortalJourneyState): void {
+  setPortalState(state: PortalJourneyState, target: StudioPortalTargetId): void {
+    this.activePortalTarget = target;
     this.portalState = state;
     if (state === "crossing") this.portalCharge = Math.max(this.portalCharge, 0.72);
     if (state === "arriving") this.portalCharge = 1;
+  }
+
+  setActivePortalTarget(target: StudioPortalTargetId): void {
+    this.activePortalTarget = target;
+  }
+
+  getPortalTransitionOrigin(
+    target: StudioPortalTargetId,
+    width: number,
+    height: number,
+  ): { x: number; y: number } {
+    const projected = STUDIO_PORTAL_ANCHORS[target].clone().project(this.camera);
+    return {
+      x: (projected.x * 0.5 + 0.5) * width,
+      y: (-projected.y * 0.5 + 0.5) * height,
+    };
   }
 
   async ready(): Promise<void> {
@@ -248,6 +359,13 @@ export class StudioRoom {
   }
 
   setQuality(quality: QualityBudget): void {
+    this.ambientMotionScale = quality.tier === "high"
+      ? 1
+      : quality.tier === "balanced"
+        ? 0.72
+        : quality.tier === "low"
+          ? 0.34
+          : 0;
     const shadows = quality.shadows !== "off";
     const shadowMapSize = quality.tier === "high" ? 2048 : 1024;
     if (this.sun.shadow.mapSize.width !== shadowMapSize) {
@@ -316,7 +434,17 @@ export class StudioRoom {
     });
 
     if (this.recordOn && !reducedMotion) this.record.rotation.y += delta * 1.6;
-    this.plant.rotation.z = reducedMotion ? 0 : Math.sin(elapsed * 0.75) * 0.018;
+    this.updateAmbientObjects(elapsed, reducedMotion);
+    if (!reducedMotion) {
+      const compassSpeed = this.activePortalTarget === "portal-archipelago"
+        ? 0.24 + this.portalCharge * 2.8
+        : 0.16;
+      this.compassRings.rotation.y += delta * compassSpeed;
+      this.compassRings.rotation.x = Math.sin(elapsed * 0.42) * 0.055;
+    }
+    this.plant.rotation.z = reducedMotion
+      ? 0
+      : Math.sin(elapsed * 0.75) * 0.018 * this.ambientMotionScale;
     const portalActive =
       this.portalState === "preparing" || this.portalState === "crossing";
     const portalDamping = reducedMotion
@@ -327,26 +455,23 @@ export class StudioRoom {
       portalActive ? 1 : 0,
       portalDamping,
     );
-    const portalGlow = this.night ? 1.25 : 0.72;
-    this.portalMaterial.emissiveIntensity = reducedMotion
-      ? portalGlow + this.portalCharge * 1.2
-      : portalGlow + Math.sin(elapsed * 2.1) * 0.14 + this.portalCharge * 3.1;
-    if (this.portalPanel) {
-      const pulse = reducedMotion ? 0 : Math.sin(elapsed * 12) * 0.018 * this.portalCharge;
-      this.portalPanel.scale.set(
-        1,
-        1 + this.portalCharge * 0.1 + pulse,
-        1 + this.portalCharge * 0.08,
-      );
-    }
-    if (this.portalStars) {
-      this.portalStars.opacity = 0.86 + this.portalCharge * 0.14;
-      this.portalStars.size = 0.045 + this.portalCharge * 0.075;
-    }
-    const portalAttention = this.hovered === "portal" ? 0.62 : 0;
-    this.portalGuideMaterial.emissiveIntensity = reducedMotion
-      ? 0.62 + portalAttention + this.portalCharge
-      : 0.62 + portalAttention + Math.sin(elapsed * 1.8) * 0.1 + this.portalCharge * 1.8;
+    this.portalVisuals.forEach((visual, target) => {
+      const active = target === this.activePortalTarget;
+      const charge = active ? this.portalCharge : 0;
+      const attention = this.hovered === target ? 0.58 : 0;
+      const idlePulse = reducedMotion ? 0 : Math.sin(elapsed * 1.8 + target.length) * 0.08;
+      visual.surface.emissiveIntensity = (this.night ? 0.9 : 0.52)
+        + attention
+        + idlePulse
+        + charge * 2.8;
+      visual.guide.emissiveIntensity = 0.34 + attention + idlePulse + charge * 1.7;
+      const objectPulse = reducedMotion ? 0 : Math.sin(elapsed * 11) * 0.015 * charge;
+      visual.pulseObject.scale.setScalar(1 + charge * 0.08 + objectPulse);
+      if (visual.points) {
+        visual.points.opacity = 0.86 + charge * 0.14;
+        visual.points.size = 0.045 + charge * 0.075;
+      }
+    });
 
     const background = this.night ? NIGHT_BACKGROUND : DAY_BACKGROUND;
     if (this.scene.background instanceof THREE.Color) {
@@ -386,6 +511,71 @@ export class StudioRoom {
     this.wallMaterial.color.lerp(this.night ? NIGHT_WALL : DAY_WALL, damping);
     this.floorMaterial.color.lerp(this.night ? NIGHT_FLOOR : DAY_FLOOR, damping);
     return this.hovered;
+  }
+
+  private updateAmbientObjects(elapsed: number, reducedMotion: boolean): void {
+    const motion = reducedMotion ? 0 : this.ambientMotionScale;
+
+    // 窗扇用开、停、关、停四段节奏，避免持续往复造成机械感。
+    const windowCycle = (elapsed % 28) / 28;
+    let windowOpen = 0;
+    if (windowCycle >= 0.15 && windowCycle < 0.28) {
+      windowOpen = THREE.MathUtils.smoothstep(windowCycle, 0.15, 0.28);
+    } else if (windowCycle >= 0.28 && windowCycle < 0.58) {
+      windowOpen = 1;
+    } else if (windowCycle >= 0.58 && windowCycle < 0.72) {
+      windowOpen = 1 - THREE.MathUtils.smoothstep(windowCycle, 0.58, 0.72);
+    }
+    this.windowCasements[0].rotation.y = -windowOpen * 0.48 * motion;
+    this.windowCasements[1].rotation.y = windowOpen * 0.48 * motion;
+
+    // 椅子只在少数时段轻微回转，并在每次方向变化后停留片刻。
+    const chairCycle = ((elapsed + 5) % 36) / 36;
+    let chairYaw = 0;
+    if (chairCycle >= 0.18 && chairCycle < 0.32) {
+      chairYaw = THREE.MathUtils.smoothstep(chairCycle, 0.18, 0.32) * 0.09;
+    } else if (chairCycle >= 0.32 && chairCycle < 0.45) {
+      chairYaw = 0.09;
+    } else if (chairCycle >= 0.45 && chairCycle < 0.59) {
+      chairYaw = THREE.MathUtils.lerp(
+        0.09,
+        -0.07,
+        THREE.MathUtils.smoothstep(chairCycle, 0.45, 0.59),
+      );
+    } else if (chairCycle >= 0.59 && chairCycle < 0.72) {
+      chairYaw = -0.07;
+    } else if (chairCycle >= 0.72 && chairCycle < 0.86) {
+      chairYaw = THREE.MathUtils.lerp(
+        -0.07,
+        0,
+        THREE.MathUtils.smoothstep(chairCycle, 0.72, 0.86),
+      );
+    }
+    this.chair.rotation.y = chairYaw * motion;
+
+    // 合唱只占长周期的一小段，避免高频动作持续争夺工作台的视觉焦点。
+    const chorus = THREE.MathUtils.smoothstep(Math.sin(elapsed * 0.22 - 1.1), 0.42, 0.9)
+      * motion;
+    this.choirBooks.forEach((book, index) => {
+      const beat = Math.max(0, Math.sin(elapsed * 3.8 - index * 0.68)) ** 6;
+      book.position.y = 5.01 + beat * chorus * 0.13;
+      book.rotation.z = Number(book.userData.baseRotation)
+        + Math.sin(elapsed * 3.8 - index * 0.68) * chorus * 0.045;
+    });
+    this.musicNotes.forEach((note, index) => {
+      const travel = (elapsed * 0.42 + index * 0.31) % 1;
+      const opacity = chorus * Math.sin(travel * Math.PI);
+      const base = note.userData.basePosition as THREE.Vector3;
+      note.visible = opacity > 0.015;
+      note.position.set(
+        base.x + Math.sin(elapsed * 1.8 + index) * 0.08 * chorus,
+        base.y + travel * 0.72,
+        base.z,
+      );
+      note.rotation.z = Math.sin(elapsed * 1.4 + index) * 0.22;
+      note.scale.setScalar(0.72 + Math.sin(travel * Math.PI) * 0.32);
+      this.noteMaterials[index].opacity = opacity;
+    });
   }
 
   dispose(): void {

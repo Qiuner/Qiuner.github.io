@@ -1,6 +1,7 @@
 // 线稿房间负责程序化几何、边线、命中测试和镜头聚焦。
 // 它不拥有 renderer、帧循环、Portal 或 Portfolio 语义内容。
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { PortalJourneyState } from "../../../runtime/contracts";
 import { portfolioCollectionById } from "../../../content/portfolio";
 import type {
@@ -16,6 +17,7 @@ import { createLineworkDoorAndClock } from "./props/door-clock";
 import { createLineworkGlobe } from "./props/globe";
 import {
   BLACK,
+  DETAIL_INK,
   GRAPHITE,
   PAPER,
   lineGeometry,
@@ -49,7 +51,12 @@ export class LineworkRoom {
   private readonly staticInk = new THREE.LineBasicMaterial({
     color: GRAPHITE,
     transparent: true,
-    opacity: 0.86,
+    opacity: 0.94,
+  });
+  private readonly detailInk = new THREE.LineBasicMaterial({
+    color: DETAIL_INK,
+    transparent: true,
+    opacity: 0.58,
   });
   private readonly hitMaterial = new THREE.MeshBasicMaterial({
     transparent: true,
@@ -142,6 +149,7 @@ export class LineworkRoom {
     return {
       scene: this.scene,
       box: this.box.bind(this),
+      roundedBox: this.roundedBox.bind(this),
       outlined: this.outlined.bind(this),
       addSegments: this.addSegments.bind(this),
       addHitTarget: (parent, target, size, position, priority) =>
@@ -162,7 +170,7 @@ export class LineworkRoom {
         : THREE.MathUtils.lerp(node.group.scale.x, emphasized, 0.13);
       node.group.scale.setScalar(next);
       node.ink.color.setHex(id === this.selected || id === this.hovered ? BLACK : GRAPHITE);
-      node.ink.opacity = id === this.selected ? 1 : id === this.hovered ? 0.96 : 0.86;
+      node.ink.opacity = id === this.selected ? 1 : id === this.hovered ? 0.98 : 0.94;
     });
 
     const portalActive =
@@ -331,10 +339,25 @@ export class LineworkRoom {
     });
   }
 
+  private roundedBox(
+    parent: THREE.Object3D,
+    size: readonly [number, number, number],
+    position: readonly [number, number, number],
+    radius: number,
+    options: Omit<OutlinedMeshOptions, "position"> = {},
+  ): THREE.Group {
+    const safeRadius = Math.min(radius, Math.min(...size) * 0.48);
+    // 单段倒角能被 EdgesGeometry 稳定提取；多段光滑圆角反而会丢失线稿外轮廓。
+    return this.outlined(parent, new RoundedBoxGeometry(...size, 1, safeRadius), {
+      ...options,
+      position,
+    });
+  }
+
   private addSegments(
     parent: THREE.Object3D,
     points: readonly THREE.Vector3[],
-    material: THREE.LineBasicMaterial = this.staticInk,
+    material: THREE.LineBasicMaterial = this.detailInk,
   ): THREE.LineSegments {
     const lines = new THREE.LineSegments(lineGeometry(points), material);
     lines.renderOrder = 3;
@@ -346,7 +369,7 @@ export class LineworkRoom {
     const ink = new THREE.LineBasicMaterial({
       color: GRAPHITE,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.94,
     });
     const node = { binding, group, ink };
     this.exhibits.set(binding.id, node);

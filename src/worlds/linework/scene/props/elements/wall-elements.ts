@@ -1,7 +1,7 @@
 // 线稿墙面元素定义房间面、线条、挂画框和图表线。
 // 房间壳与墙面图表通过这些元素组合，不直接持有状态。
 import * as THREE from "three";
-import { PAPER, lineGeometry, type LineworkPropKit } from "../linework-prop-kit";
+import { GUIDE_INK, PAPER, lineGeometry, type LineworkPropKit } from "../linework-prop-kit";
 
 export function createLineworkRoomPlane(
   kit: LineworkPropKit,
@@ -24,7 +24,12 @@ export function createLineworkFloorGuideLines(kit: LineworkPropKit): THREE.LineS
   for (let z = -4.05; z <= 4.05; z += 0.72) {
     floorLines.push(new THREE.Vector3(-5.85, 0.015, z), new THREE.Vector3(5.85, 0.015, z));
   }
-  return kit.addSegments(kit.scene, floorLines);
+  const guideInk = new THREE.LineBasicMaterial({
+    color: GUIDE_INK,
+    transparent: true,
+    opacity: 0.28,
+  });
+  return kit.addSegments(kit.scene, floorLines, guideInk);
 }
 
 export function createLineworkWallGuideLines(kit: LineworkPropKit): THREE.LineSegments {
@@ -32,7 +37,11 @@ export function createLineworkWallGuideLines(kit: LineworkPropKit): THREE.LineSe
   for (let y = 0.55; y < 5.9; y += 0.82) {
     wallLines.push(new THREE.Vector3(-5.91, y, -4.4), new THREE.Vector3(5.91, y, -4.4));
   }
-  const paleInk = new THREE.LineBasicMaterial({ color: 0x7d8585, transparent: true, opacity: 0.26 });
+  const paleInk = new THREE.LineBasicMaterial({
+    color: GUIDE_INK,
+    transparent: true,
+    opacity: 0.2,
+  });
   return kit.addSegments(kit.scene, wallLines, paleInk);
 }
 

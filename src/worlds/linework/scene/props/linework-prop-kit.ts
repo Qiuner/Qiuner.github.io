@@ -3,7 +3,10 @@
 import * as THREE from "three";
 
 export const PAPER = 0xffffff;
-export const GRAPHITE = 0x3a3a3a;
+export const PAPER_SHADE = 0xf4f4f1;
+export const GRAPHITE = 0x343535;
+export const DETAIL_INK = 0x747777;
+export const GUIDE_INK = 0xa4a7a7;
 export const BLACK = 0x111111;
 
 export interface OutlinedMeshOptions {
@@ -20,6 +23,13 @@ export interface LineworkPropKit {
     parent: THREE.Object3D,
     size: readonly [number, number, number],
     position: readonly [number, number, number],
+    options?: Omit<OutlinedMeshOptions, "position">,
+  ): THREE.Group;
+  roundedBox(
+    parent: THREE.Object3D,
+    size: readonly [number, number, number],
+    position: readonly [number, number, number],
+    radius: number,
     options?: Omit<OutlinedMeshOptions, "position">,
   ): THREE.Group;
   outlined(

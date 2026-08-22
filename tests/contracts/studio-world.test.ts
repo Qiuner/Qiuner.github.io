@@ -8,7 +8,10 @@ import {
 } from "../../src/content/portfolio";
 import { studioBinding } from "../../src/worlds/studio/binding";
 import { studioManifest } from "../../src/worlds/studio/manifest";
-import { STUDIO_CONTROL_IDS } from "../../src/worlds/studio/scene/studio-room";
+import {
+  STUDIO_CONTROL_IDS,
+  STUDIO_PORTAL_TARGETS,
+} from "../../src/worlds/studio/scene/studio-room";
 import { WORLD_PORTALS } from "../../src/worlds/portals.config";
 import { WORLD_NAMING } from "../../src/worlds/worlds.config";
 
@@ -36,9 +39,16 @@ describe("Studio World contract", () => {
     }
   });
 
-  it("continues the Portal route from Linework through Studio to Cosmic", () => {
+  it("exposes three Studio traversal objects without changing stable World IDs", () => {
     expect(WORLD_PORTALS.lineworkToStudio.targetWorldId).toBe(WORLD_NAMING.studio.id);
     expect(WORLD_PORTALS.studioToCosmic.targetWorldId).toBe(WORLD_NAMING.cosmic.id);
+    expect(WORLD_PORTALS.studioToLinework.targetWorldId).toBe(WORLD_NAMING.linework.id);
+    expect(WORLD_PORTALS.studioToArchipelago.targetWorldId).toBe(WORLD_NAMING.archipelago.id);
+    expect(STUDIO_PORTAL_TARGETS).toEqual({
+      "portal-cosmic": WORLD_NAMING.cosmic.id,
+      "portal-linework": WORLD_NAMING.linework.id,
+      "portal-archipelago": WORLD_NAMING.archipelago.id,
+    });
   });
 
   it("keeps room controls separate from Portfolio exhibit IDs", () => {

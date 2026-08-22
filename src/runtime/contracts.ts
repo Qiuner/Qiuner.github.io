@@ -147,7 +147,9 @@ export type PortalTransitionStyle =
   | "paper"
   | "sketch"
   | "blueprint"
-  | "aperture";
+  | "aperture"
+  | "draft"
+  | "compass";
 
 export interface PortalTransitionStatus {
   preparing: string;

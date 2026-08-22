@@ -32,7 +32,9 @@ const TARGET_LABELS: Record<StudioTargetId, string> = {
   "photo-wall": "翻阅骑行照片",
   lamp: "开关桌灯",
   turntable: "启动或暂停唱片",
-  portal: "前往宇宙世界",
+  "portal-cosmic": "穿过星门，前往宇宙世界",
+  "portal-linework": "推开纸稿门，返回线稿世界",
+  "portal-archipelago": "转动世界罗盘，前往群岛世界",
 };
 
 export function createStudioOverlay(options: StudioOverlayOptions) {

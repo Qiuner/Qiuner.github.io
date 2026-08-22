@@ -36,6 +36,15 @@ export function createStudioGuitar(kit: StudioPropKit): THREE.Group {
   pickguard.scale.set(0.78, 1.2, 1);
   pickguard.position.set(0.1, 0.72, 0.21);
   body.add(pickguard);
+  const soundHole = new THREE.Mesh(
+    new THREE.CircleGeometry(0.18, 40),
+    kit.material({ color: 0x121416, roughness: 0.9 }),
+  );
+  soundHole.position.set(-0.03, 0.92, 0.225);
+  body.add(soundHole);
+  const rosette = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 8, 48), metal);
+  rosette.position.set(-0.03, 0.92, 0.238);
+  body.add(rosette);
   kit.roundedBox(body, [0.19, 1.62, 0.13], [0, 2.0, 0.08], neckMaterial, 0.035, [0, 0, -0.04]);
   kit.roundedBox(body, [0.16, 1.48, 0.035], [0, 2.0, 0.16], fingerboard, 0.018, [0, 0, -0.04]);
   kit.roundedBox(body, [0.36, 0.44, 0.14], [0.07, 3.0, 0.08], neckMaterial, 0.055, [0, 0, -0.09]);
@@ -47,6 +56,12 @@ export function createStudioGuitar(kit: StudioPropKit): THREE.Group {
     kit.roundedBox(body, [0.34, 0.12, 0.06], [0.04, y, 0.25], metal, 0.025);
   }
   kit.roundedBox(body, [0.38, 0.08, 0.08], [0.02, 0.37, 0.24], metal, 0.018);
+  kit.roundedBox(body, [0.44, 0.12, 0.08], [0.02, 0.35, 0.21], fingerboard, 0.025);
+  for (const x of [-0.14, 0.14]) {
+    for (const y of [2.88, 3.02, 3.16]) {
+      kit.cylinder(body, 0.035, 0.035, 0.14, [x, y, 0.1], metal, [0, 0, Math.PI / 2]);
+    }
+  }
   for (let string = 0; string < 6; string += 1) {
     const x = -0.045 + string * 0.018;
     kit.tubeBetween(body, [x, 0.4, 0.29], [x + 0.02, 3.12, 0.22], 0.004, metal);

@@ -1320,6 +1320,100 @@ html[data-world="cosmic"] .portal-trigger {
     clip-path 0.7s cubic-bezier(0.65, 0, 0.35, 1),
     opacity 0.42s;
 }
+.portal-layer[data-transition="draft"] .portal-transition {
+  background: #ebe8df;
+}
+.portal-layer[data-transition="draft"] .portal-transition p {
+  color: #28302d;
+}
+.portal-layer[data-transition="draft"] .portal-effect {
+  opacity: 1;
+  inset: -8%;
+  background:
+    linear-gradient(90deg, transparent 0 7%, #34393b18 7.2% 7.5%, transparent 7.7%),
+    repeating-linear-gradient(0deg, #f7f4eb 0 42px, #c7c5ba55 43px 44px),
+    #f7f4eb;
+  box-shadow: 16px 0 50px #1c262544;
+  transform: translateX(-112%) rotate(-1deg);
+  transition: transform 0.72s cubic-bezier(0.77, 0, 0.18, 1), opacity 0.38s;
+}
+.portal-layer[data-transition="draft"] .portal-effect::before,
+.portal-layer[data-transition="draft"] .portal-effect::after {
+  content: "";
+  position: absolute;
+  inset: 14%;
+  border: 1px solid #53605c77;
+  background:
+    linear-gradient(135deg, transparent 0 49.5%, #52625e55 50% 50.5%, transparent 51%),
+    linear-gradient(45deg, transparent 0 49.5%, #52625e44 50% 50.5%, transparent 51%);
+}
+.portal-layer[data-transition="draft"] .portal-effect::after {
+  inset: 28% 12%;
+  border-style: dashed;
+  transform: rotate(-3deg);
+}
+.portal-layer[data-transition="draft"][data-state="crossing"] .portal-effect,
+.portal-layer[data-transition="draft"][data-state="unavailable"] .portal-effect {
+  transform: translateX(0) rotate(0);
+}
+.portal-layer[data-transition="draft"][data-state="arriving"] .portal-effect {
+  opacity: 0;
+  transform: translateX(112%) rotate(1deg);
+}
+.portal-layer[data-transition="draft"][data-state="arriving"] .portal-transition,
+.portal-layer[data-transition="compass"][data-state="arriving"] .portal-transition {
+  background: transparent;
+}
+.portal-layer[data-transition="draft"][data-state="arriving"] .portal-transition img,
+.portal-layer[data-transition="compass"][data-state="arriving"] .portal-transition img {
+  opacity: 0;
+  transition: none;
+}
+.portal-layer[data-transition="draft"][data-state="rollback"] .portal-effect {
+  transform: translateX(-112%) rotate(-1deg);
+}
+.portal-layer[data-transition="compass"] .portal-transition {
+  background: #071c20;
+}
+.portal-layer[data-transition="compass"] .portal-effect {
+  opacity: 1;
+  width: 24vmax;
+  aspect-ratio: 1;
+  inset: auto;
+  top: var(--portal-origin-y, 50vh);
+  left: var(--portal-origin-x, 50vw);
+  transform: translate(-50%, -50%) scale(0.04) rotate(0deg);
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 0deg, #e6bd61 0 1deg, transparent 1.5deg 24deg),
+    radial-gradient(circle, #56dce7 0 4%, #123d47 5% 18%, #071c20 19% 100%);
+  box-shadow: 0 0 30px #56dce799, inset 0 0 35px #d9b55b88;
+  transition: transform 0.76s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.42s;
+}
+.portal-layer[data-transition="compass"] .portal-effect::before,
+.portal-layer[data-transition="compass"] .portal-effect::after {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border: 1px solid #e5c36d99;
+  border-radius: 50%;
+}
+.portal-layer[data-transition="compass"] .portal-effect::after {
+  inset: 28%;
+  border-style: dashed;
+  transform: rotate(35deg);
+}
+.portal-layer[data-transition="compass"][data-state="crossing"] .portal-effect,
+.portal-layer[data-transition="compass"][data-state="unavailable"] .portal-effect {
+  transform: translate(-50%, -50%) scale(16) rotate(360deg);
+}
+.portal-layer[data-transition="compass"][data-state="arriving"] .portal-effect {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(18) rotate(540deg);
+}
+.portal-layer[data-transition="compass"][data-state="rollback"] .portal-effect {
+  transform: translate(-50%, -50%) scale(0.04) rotate(0deg);
+}
 .portal-layer[data-transition="aperture"] .portal-effect::after {
   content: "";
   border: 2px solid #e5b85c;

@@ -3,15 +3,28 @@
 import * as THREE from "three";
 import type {
   ActivityLevel,
+  PortalDescriptor,
+  PortalJourneyState,
+  PortalRegistration,
   QualityBudget,
   WorldModule,
 } from "../../runtime/contracts";
 import { WORLD_PORTALS } from "../portals.config";
 import { studioBinding, type StudioExhibitId } from "./binding";
 import { studioManifest } from "./manifest";
-import { StudioRoom } from "./scene/studio-room";
+import {
+  isStudioPortalTarget,
+  StudioRoom,
+  type StudioPortalTargetId,
+} from "./scene/studio-room";
 import { createStudioOverlay } from "./ui/studio-overlay";
 import "./ui/style.css";
+
+const STUDIO_PORTALS = {
+  "portal-cosmic": WORLD_PORTALS.studioToCosmic,
+  "portal-linework": WORLD_PORTALS.studioToLinework,
+  "portal-archipelago": WORLD_PORTALS.studioToArchipelago,
+} satisfies Record<StudioPortalTargetId, PortalDescriptor>;
 
 export const studioWorld: WorldModule = {
   manifest: studioManifest,
@@ -45,15 +58,26 @@ export const studioWorld: WorldModule = {
       return;
     }
 
-    const portal = scope.portals.register({
-      ...WORLD_PORTALS.studioToCosmic,
-      getTransitionOrigin: () => ({
-        x: window.innerWidth * 0.84,
-        y: window.innerHeight * 0.58,
-      }),
-      onStateChange: (state) => room.setPortalState(state),
-    });
-    portal.setProximity(activity === "active" ? 1 : 0);
+    let portal: PortalRegistration | null = null;
+    let portalTarget: StudioPortalTargetId | null = null;
+    const setPortal = (target: StudioPortalTargetId): PortalRegistration => {
+      if (portal && portalTarget === target) return portal;
+      portal?.dispose();
+      portalTarget = target;
+      room.setActivePortalTarget(target);
+      portal = scope.portals.register({
+        ...STUDIO_PORTALS[target],
+        getTransitionOrigin: () => room.getPortalTransitionOrigin(
+          target,
+          window.innerWidth,
+          window.innerHeight,
+        ),
+        onStateChange: (state: PortalJourneyState) => room.setPortalState(state, target),
+      });
+      portal.setProximity(activity === "active" ? 1 : 0);
+      return portal;
+    };
+    setPortal("portal-cosmic");
 
     const overlay = createStudioOverlay({
       bindings: studioBinding,
@@ -96,8 +120,8 @@ export const studioWorld: WorldModule = {
 
     const activateAtPointer = (): void => {
       const target = room.hitTest(scope.input.pointer);
-      if (target === "portal") {
-        portal.request();
+      if (isStudioPortalTarget(target)) {
+        setPortal(target).request();
         return;
       }
       if (target === "lamp") {
@@ -182,7 +206,7 @@ export const studioWorld: WorldModule = {
       activity = level;
       const active = level === "active";
       overlay.setActivity(active);
-      portal.setProximity(active ? 1 : 0);
+      portal?.setProximity(active ? 1 : 0);
       if (!active) {
         pointers.clear();
         renderer.domElement.style.cursor = "";
@@ -196,6 +220,9 @@ export const studioWorld: WorldModule = {
         scope.input.pointer,
         scope.reducedMotion.matches,
       );
+      if (isStudioPortalTarget(hovered) && portalTarget !== hovered) {
+        setPortal(hovered).preload();
+      }
       if (activity === "active" && overlay.hasEntered()) {
         overlay.setHovered(hovered);
         renderer.domElement.style.cursor = pointers.size > 0
@@ -220,7 +247,7 @@ export const studioWorld: WorldModule = {
       activityRegistration.dispose();
       qualityRegistration.dispose();
       focusRegistration.dispose();
-      portal.dispose();
+      portal?.dispose();
       overlay.dispose();
       room.dispose();
     });

@@ -1,14 +1,23 @@
 // 线稿桌面元素定义桌板、桌腿、显示器、键盘和鼠标等独立物件。
 // 这些元素只创建几何，交互命中区由桌面资产统一注册。
 import * as THREE from "three";
-import { BLACK, PAPER, lineGeometry, type LineworkPropKit } from "../linework-prop-kit";
+import {
+  BLACK,
+  PAPER,
+  PAPER_SHADE,
+  lineGeometry,
+  type LineworkPropKit,
+} from "../linework-prop-kit";
 
 export function createLineworkDeskSurface(
   kit: LineworkPropKit,
   parent: THREE.Object3D,
   ink: THREE.LineBasicMaterial,
 ): THREE.Group {
-  return kit.box(parent, [3.1, 0.18, 1.25], [0, 1.78, 0], { ink, color: PAPER });
+  return kit.roundedBox(parent, [3.1, 0.18, 1.25], [0, 1.78, 0], 0.07, {
+    ink,
+    color: PAPER_SHADE,
+  });
 }
 
 export function createLineworkDeskLeg(
@@ -17,7 +26,7 @@ export function createLineworkDeskLeg(
   position: readonly [number, number, number],
   ink: THREE.LineBasicMaterial,
 ): THREE.Group {
-  return kit.box(parent, [0.18, 1.75, 0.18], position, { ink });
+  return kit.roundedBox(parent, [0.18, 1.75, 0.18], position, 0.035, { ink });
 }
 
 export function createLineworkMonitor(

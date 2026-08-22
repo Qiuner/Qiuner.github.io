@@ -15,38 +15,50 @@ export function createStudioPortalDoor(
     readonly portalGuideMaterial: THREE.MeshStandardMaterial;
   },
 ): StudioPortalParts {
-  const frame = kit.material({ color: 0x111418, roughness: 0.42, metalness: 0.3 });
-  for (const z of [2.18, 4.32]) {
-    kit.roundedBox(kit.scene, [0.24, 4.2, 0.18], [5.78, 2.1, z], frame, 0.07);
-    kit.roundedBox(kit.scene, [0.27, 3.86, 0.045], [5.63, 2.1, z], materials.portalGuideMaterial, 0.018);
+  const root = new THREE.Group();
+  root.position.set(5.82, 0, 3.25);
+  kit.scene.add(root);
+  const frame = kit.material({ color: 0x293236, roughness: 0.34, metalness: 0.46 });
+  const reveal = kit.material({ color: 0x768488, roughness: 0.3, metalness: 0.68 });
+
+  // 门套贴着右墙内表面，薄型双层结构避免侧视时像一块斜靠的显示屏。
+  for (const z of [-1.02, 1.02]) {
+    kit.roundedBox(root, [0.14, 4.08, 0.16], [0, 2.08, z], frame, 0.045);
+    kit.roundedBox(root, [0.045, 3.74, 0.075], [-0.09, 2.08, z * 0.88], reveal, 0.018);
+    kit.roundedBox(root, [0.035, 3.54, 0.04], [-0.12, 2.08, z * 0.82], materials.portalGuideMaterial, 0.012);
   }
-  for (const y of [0.08, 4.12]) {
-    kit.roundedBox(kit.scene, [0.24, 0.18, 2.32], [5.78, y, 3.25], frame, 0.07);
+  for (const y of [0.08, 4.08]) {
+    kit.roundedBox(root, [0.14, 0.16, 2.18], [0, y, 0], frame, 0.045);
   }
-  // 固定 HUD 被移除后，门框节奏灯、控制面板与地面导引共同承担入口提示。
-  for (const z of [2.27, 4.23]) {
+  kit.roundedBox(root, [0.1, 0.1, 1.86], [-0.08, 3.92, 0], reveal, 0.028);
+
+  // 分段节奏灯、控制面板与地面导引共同承担入口提示。
+  for (const z of [-0.88, 0.88]) {
     for (let index = 0; index < 7; index += 1) {
-      kit.roundedBox(kit.scene, [0.09, 0.31, 0.075], [5.58, 0.58 + index * 0.5, z], materials.portalGuideMaterial, 0.018);
+      kit.roundedBox(root, [0.035, 0.27, 0.055], [-0.14, 0.62 + index * 0.47, z], materials.portalGuideMaterial, 0.014);
     }
   }
-  kit.roundedBox(kit.scene, [0.56, 0.09, 2.22], [5.57, 0.045, 3.25], frame, 0.025);
-  kit.roundedBox(kit.scene, [0.61, 0.018, 1.94], [5.55, 0.098, 3.25], materials.portalGuideMaterial, 0.008);
-  for (const z of [2.82, 3.25, 3.68]) {
-    kit.roundedBox(kit.scene, [1.72, 0.018, 0.035], [4.55, 0.012, z], materials.portalGuideMaterial, 0.008);
+  for (const z of [-0.42, 0, 0.42]) {
+    kit.roundedBox(root, [0.055, 0.055, 0.22], [-0.15, 4.01, z], materials.portalGuideMaterial, 0.018);
   }
-  kit.roundedBox(kit.scene, [0.1, 0.62, 0.42], [5.6, 1.18, 1.78], frame, 0.035);
+  kit.roundedBox(root, [0.42, 0.09, 2.08], [-0.2, 0.045, 0], frame, 0.025);
+  kit.roundedBox(root, [0.45, 0.018, 1.78], [-0.22, 0.098, 0], materials.portalGuideMaterial, 0.008);
+  for (const z of [-0.42, 0, 0.42]) {
+    kit.roundedBox(kit.scene, [1.45, 0.018, 0.028], [4.78, 0.012, 3.25 + z], materials.portalGuideMaterial, 0.008);
+  }
+  kit.roundedBox(root, [0.08, 0.64, 0.38], [-0.2, 1.2, -1.28], frame, 0.03);
   for (let index = 0; index < 3; index += 1) {
-    kit.roundedBox(kit.scene, [0.03, 0.065, 0.23], [5.54, 1.36 - index * 0.16, 1.78], materials.portalGuideMaterial, 0.012);
+    kit.roundedBox(root, [0.025, 0.06, 0.2], [-0.25, 1.38 - index * 0.17, -1.28], materials.portalGuideMaterial, 0.01);
   }
   const portalPanel = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 3.55), materials.portalMaterial);
-  portalPanel.position.set(5.64, 2.1, 3.25);
+  portalPanel.position.set(-0.075, 2.08, 0);
   portalPanel.rotation.y = -Math.PI / 2;
-  kit.scene.add(portalPanel);
+  root.add(portalPanel);
 
   const starGeometry = new THREE.BufferGeometry();
   const starPositions: number[] = [];
   for (let index = 0; index < 42; index += 1) {
-    starPositions.push(5.61, 0.42 + ((index * 47) % 320) / 100, 2.47 + ((index * 73) % 158) / 100);
+    starPositions.push(-0.12, 0.42 + ((index * 47) % 320) / 100, -0.78 + ((index * 73) % 158) / 100);
   }
   starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
   const portalStars = new THREE.PointsMaterial({
@@ -60,7 +72,7 @@ export function createStudioPortalDoor(
   kit.trackMaterial(portalStars);
   const stars = new THREE.Points(starGeometry, portalStars);
   stars.userData.noShadow = true;
-  kit.scene.add(stars);
-  kit.addHitTarget("portal", [0.44, 4.1, 2.2], [5.52, 2.1, 3.25]);
+  root.add(stars);
+  kit.addHitTarget("portal-cosmic", [0.38, 4.02, 2.08], [5.6, 2.08, 3.25]);
   return { portalPanel, portalStars };
 }
