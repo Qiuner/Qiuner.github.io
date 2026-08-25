@@ -9,6 +9,7 @@ import type {
   QualityBudget,
   WorldModule,
 } from "../../runtime/contracts";
+import { installFullscreenEscapeLock } from "../../runtime/immersive-mode";
 import { WORLD_PORTALS } from "../portals.config";
 import { studioBinding, type StudioExhibitId } from "./binding";
 import { studioManifest } from "./manifest";
@@ -37,6 +38,7 @@ export const studioWorld: WorldModule = {
     let activity: ActivityLevel = scope.lifecycle.activity;
     let quality: QualityBudget = scope.lifecycle.quality;
     let selected: StudioExhibitId | null = null;
+    const escapeLock = installFullscreenEscapeLock(() => selected !== null);
     let dragMoved = false;
     let pinchDistance = 0;
     const pointers = new Map<number, { x: number; y: number }>();
@@ -86,6 +88,7 @@ export const studioWorld: WorldModule = {
       },
       onSelect: (id) => {
         selected = id;
+        escapeLock.sync();
         room.select(id);
         const binding = studioBinding.find((item) => item.id === id);
         scope.focus.commit(
@@ -180,6 +183,8 @@ export const studioWorld: WorldModule = {
     };
     const handleKeydown = (event: KeyboardEvent): void => {
       if (event.key !== "Escape" || !selected) return;
+      event.preventDefault();
+      event.stopPropagation();
       overlay.hide();
     };
     const handleResize = (): void => room.resize(window.innerWidth, window.innerHeight);
@@ -191,7 +196,7 @@ export const studioWorld: WorldModule = {
     renderer.domElement.addEventListener("pointerup", handlePointerUp);
     renderer.domElement.addEventListener("pointercancel", handlePointerUp);
     renderer.domElement.addEventListener("wheel", handleWheel, { passive: false });
-    window.addEventListener("keydown", handleKeydown);
+    window.addEventListener("keydown", handleKeydown, { capture: true });
     window.addEventListener("resize", handleResize);
 
     const applyQuality = (budget: QualityBudget): void => {
@@ -241,12 +246,13 @@ export const studioWorld: WorldModule = {
       renderer.domElement.removeEventListener("wheel", handleWheel);
       renderer.domElement.style.touchAction = previousTouchAction;
       renderer.domElement.style.cursor = "";
-      window.removeEventListener("keydown", handleKeydown);
+      window.removeEventListener("keydown", handleKeydown, { capture: true });
       window.removeEventListener("resize", handleResize);
       frameRegistration.dispose();
       activityRegistration.dispose();
       qualityRegistration.dispose();
       focusRegistration.dispose();
+      escapeLock.dispose();
       portal?.dispose();
       overlay.dispose();
       room.dispose();
