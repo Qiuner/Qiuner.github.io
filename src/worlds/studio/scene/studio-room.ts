@@ -16,13 +16,13 @@ import { createStudioArchitecture } from "./props/architecture";
 import { createStudioBoards } from "./props/boards";
 import { createStudioDraftDoor } from "./props/draft-door";
 import { createStudioGuitar } from "./props/guitar";
+import { createStudioLegionR9000P } from "./props/legion-r9000p";
 import { createStudioLights } from "./props/lights";
 import { createStudioPhotoWall } from "./props/photo-wall";
 import { createStudioPlant } from "./props/plant";
 import { createStudioPortalDoor } from "./props/portal-door";
 import { createStudioShelf } from "./props/shelf";
 import type { StudioPropKit } from "./props/studio-prop-kit";
-import { createStudioTurntable } from "./props/turntable";
 import { createStudioWorkstation } from "./props/workstation";
 import { createStudioWorldCompass } from "./props/world-compass";
 import {
@@ -30,7 +30,7 @@ import {
   type KnownWorldId,
 } from "../../worlds.config";
 
-export const STUDIO_CONTROL_IDS = ["lamp", "turntable"] as const;
+export const STUDIO_CONTROL_IDS = ["lamp"] as const;
 export type StudioControlId = (typeof STUDIO_CONTROL_IDS)[number];
 export const STUDIO_PORTAL_TARGETS = {
   "portal-cosmic": WORLD_NAMING.cosmic.id,
@@ -47,7 +47,7 @@ export function isStudioPortalTarget(
 }
 
 const STUDIO_PORTAL_ANCHORS: Record<StudioPortalTargetId, THREE.Vector3> = {
-  "portal-cosmic": new THREE.Vector3(5.68, 2.08, 3.25),
+  "portal-cosmic": new THREE.Vector3(-5.68, 2.08, 3.25),
   "portal-linework": new THREE.Vector3(4.72, 1.82, -4.65),
   "portal-archipelago": new THREE.Vector3(-4.5, 1.35, 0.65),
 };
@@ -167,13 +167,11 @@ export class StudioRoom {
   private readonly choirBooks: readonly THREE.Group[];
   private readonly musicNotes: readonly THREE.Group[];
   private readonly noteMaterials: readonly THREE.MeshStandardMaterial[];
-  private readonly record = new THREE.Group();
   private readonly plant = new THREE.Group();
   private selected: StudioExhibitId | null = null;
   private hovered: StudioTargetId | null = null;
   private night = false;
   private lampOn = false;
-  private recordOn = true;
   private portalState: PortalJourneyState = "dormant";
   private activePortalTarget: StudioPortalTargetId = "portal-cosmic";
   private portalCharge = 0;
@@ -209,6 +207,7 @@ export class StudioRoom {
       fabricTexture: this.fabricTexture,
       lampBulbMaterial: this.lampBulbMaterial,
     });
+    createStudioLegionR9000P(kit, workstation.group);
     this.chair = workstation.chair;
     createStudioBoards(
       kit,
@@ -223,7 +222,6 @@ export class StudioRoom {
     this.musicNotes = shelf.musicNotes;
     this.noteMaterials = shelf.noteMaterials;
     createStudioGuitar(kit);
-    createStudioTurntable(kit, this.record);
     createStudioPlant(kit, this.plant);
     const cosmicPortal = createStudioPortalDoor(kit, {
       portalMaterial: this.portalMaterial,
@@ -351,10 +349,6 @@ export class StudioRoom {
       this.toggleLamp();
       return true;
     }
-    if (target === "turntable") {
-      this.recordOn = !this.recordOn;
-      return true;
-    }
     return false;
   }
 
@@ -433,7 +427,6 @@ export class StudioRoom {
       group.scale.setScalar(scale);
     });
 
-    if (this.recordOn && !reducedMotion) this.record.rotation.y += delta * 1.6;
     this.updateAmbientObjects(elapsed, reducedMotion);
     if (!reducedMotion) {
       const compassSpeed = this.activePortalTarget === "portal-archipelago"
@@ -553,14 +546,14 @@ export class StudioRoom {
     }
     this.chair.rotation.y = chairYaw * motion;
 
-    // 合唱只占长周期的一小段，避免高频动作持续争夺工作台的视觉焦点。
+    // 书本保持持续弹跳，让书架上的传送提示在静态房间里更容易被注意到。
     const chorus = THREE.MathUtils.smoothstep(Math.sin(elapsed * 0.22 - 1.1), 0.42, 0.9)
       * motion;
     this.choirBooks.forEach((book, index) => {
-      const beat = Math.max(0, Math.sin(elapsed * 3.8 - index * 0.68)) ** 6;
-      book.position.y = 5.01 + beat * chorus * 0.13;
+      const beat = Math.max(0, Math.sin(elapsed * 5.2 - index * 0.52)) ** 2.4;
+      book.position.y = Number(book.userData.baseY) + beat * motion * 0.18;
       book.rotation.z = Number(book.userData.baseRotation)
-        + Math.sin(elapsed * 3.8 - index * 0.68) * chorus * 0.045;
+        + Math.sin(elapsed * 5.2 - index * 0.52) * motion * 0.055;
     });
     this.musicNotes.forEach((note, index) => {
       const travel = (elapsed * 0.42 + index * 0.31) % 1;

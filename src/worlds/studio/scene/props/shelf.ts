@@ -29,6 +29,7 @@ export function createStudioShelf(
     const bookHeight = 0.74 + (index % 3) * 0.12;
     const book = new THREE.Group();
     book.position.set(bookX, 5.01, -4.5);
+    book.userData.baseY = book.position.y;
     book.userData.baseRotation = (index - 2) * 0.025;
     kit.scene.add(book);
     kit.roundedBox(

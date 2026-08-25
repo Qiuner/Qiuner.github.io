@@ -65,6 +65,6 @@ export const studioBinding = [
       "ride-04-shuikou-bike",
       "ride-07-minjiang-rainbow",
     ],
-    focus: [5.72, 3.1, -0.5],
+    focus: [-5.72, 3.1, -0.5],
   },
 ] as const satisfies readonly StudioExhibitBinding[];

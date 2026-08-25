@@ -17,11 +17,11 @@ export function createStudioArchitecture(
 ): StudioArchitectureParts {
   kit.box(kit.scene, [12, 0.24, 10], [0, -0.12, 0], materials.floor);
   kit.box(kit.scene, [12, 6.2, 0.2], [0, 3.1, -5], materials.wall);
-  kit.box(kit.scene, [0.2, 6.2, 10], [6, 3.1, 0], materials.wall);
+  kit.box(kit.scene, [0.2, 6.2, 10], [-6, 3.1, 0], materials.wall);
 
   const trim = kit.material({ color: 0xf0ede4, roughness: 0.74 });
   kit.roundedBox(kit.scene, [12, 0.18, 0.12], [0, 0.09, -4.84], trim, 0.035);
-  kit.roundedBox(kit.scene, [0.12, 0.18, 9.7], [5.84, 0.09, 0], trim, 0.035);
+  kit.roundedBox(kit.scene, [0.12, 0.18, 9.7], [-5.84, 0.09, 0], trim, 0.035);
 
   const rug = kit.material({
     color: 0x496b64,

@@ -1,7 +1,6 @@
-// Studio 工作台资产负责桌面、显示器、键盘、鼠标、杯子、椅子和桌灯几何。
-// 屏幕贴图、桌灯发光材质、命中区和展品注册由 StudioRoom 注入与持有。
+// Studio 工作台资产负责桌面、鼠标、杯子、椅子和桌灯几何。
+// 桌灯发光材质、命中区和展品注册由 StudioRoom 注入与持有。
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { StudioExhibitBinding } from "../../binding";
 import type { StudioPropKit } from "./studio-prop-kit";
 
@@ -30,8 +29,6 @@ export function createStudioWorkstation(
   createStudioDeskSurface(kit, group, wood);
   createStudioDeskLegs(kit, group, metal);
   createStudioDeskDrawer(kit, group, wood, metal);
-  createStudioMonitor(kit, group, dark, metal);
-  createStudioKeyboard(kit, group, dark);
   kit.roundedBox(group, [0.34, 0.075, 0.52], [1.08, 1.67, -2.82], dark, 0.08);
   createStudioMug(kit, group, wood, metal);
   const chair = createStudioChair(kit, group, materials.fabricTexture);
@@ -78,50 +75,6 @@ export function createStudioDeskDrawer(
   return drawer;
 }
 
-export function createStudioMonitor(
-  kit: StudioPropKit,
-  parent: THREE.Object3D,
-  dark: THREE.Material,
-  metal: THREE.Material,
-): THREE.Group {
-  const monitor = new THREE.Group();
-  parent.add(monitor);
-  kit.roundedBox(monitor, [2.02, 1.26, 0.15], [0, 2.46, -3.84], dark, 0.075);
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.72, 0.96), kit.imageMaterial("/assets/claude-nexus-cover.webp"));
-  screen.position.set(0, 2.46, -3.755);
-  monitor.add(screen);
-  kit.roundedBox(monitor, [0.12, 0.68, 0.12], [0, 1.84, -3.72], metal, 0.035);
-  kit.roundedBox(monitor, [0.86, 0.08, 0.44], [0, 1.57, -3.54], metal, 0.035);
-  return monitor;
-}
-
-export function createStudioKeyboard(
-  kit: StudioPropKit,
-  parent: THREE.Object3D,
-  dark: THREE.Material,
-): THREE.Group {
-  const keyboard = new THREE.Group();
-  keyboard.position.set(0, 1.67, -2.76);
-  keyboard.rotation.x = -0.1;
-  kit.roundedBox(keyboard, [1.38, 0.075, 0.48], [0, 0, 0], dark, 0.045);
-  const keyMaterial = kit.material({ color: 0x34383d, roughness: 0.48, metalness: 0.08 });
-  const keyGeometry = new RoundedBoxGeometry(0.105, 0.035, 0.075, 2, 0.014);
-  const keys = new THREE.InstancedMesh(keyGeometry, keyMaterial, 48);
-  const matrix = new THREE.Matrix4();
-  let keyIndex = 0;
-  for (let row = 0; row < 4; row += 1) {
-    for (let column = 0; column < 12; column += 1) {
-      matrix.makeTranslation(-0.6 + column * 0.11, 0.055, -0.14 + row * 0.092);
-      keys.setMatrixAt(keyIndex, matrix);
-      keyIndex += 1;
-    }
-  }
-  keys.instanceMatrix.needsUpdate = true;
-  keyboard.add(keys);
-  parent.add(keyboard);
-  return keyboard;
-}
-
 export function createStudioMug(
   kit: StudioPropKit,
   parent: THREE.Object3D,
@@ -136,13 +89,13 @@ export function createStudioMug(
     clearcoat: 0.72,
     clearcoatRoughness: 0.18,
   });
-  kit.cylinder(mug, 0.18, 0.16, 0.34, [-1.05, 1.78, -3.05], ceramic);
+  kit.cylinder(mug, 0.18, 0.16, 0.34, [1.93, 1.78, -2.82], ceramic);
   const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 12, 28, Math.PI * 1.62), ceramic);
-  handle.position.set(-0.86, 1.8, -3.05);
+  handle.position.set(2.12, 1.8, -2.82);
   handle.rotation.y = Math.PI / 2;
   mug.add(handle);
-  kit.roundedBox(mug, [0.7, 0.025, 0.42], [-1.05, 1.64, -3.05], wood, 0.04);
-  kit.roundedBox(mug, [0.22, 0.03, 0.06], [-1.05, 1.69, -2.8], metal, 0.015);
+  kit.roundedBox(mug, [0.7, 0.025, 0.42], [1.93, 1.64, -2.82], wood, 0.04);
+  kit.roundedBox(mug, [0.22, 0.03, 0.06], [1.93, 1.69, -2.57], metal, 0.015);
   return mug;
 }
 
