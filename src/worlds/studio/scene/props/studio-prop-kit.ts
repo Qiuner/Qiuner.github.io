@@ -1,4 +1,4 @@
-// Studio prop kit 定义工作室资产可使用的建模与资源能力。
+// Studio prop kit 定义 Qiuner’s Room 资产可使用的建模与资源能力。
 // 材质、贴图、命中区和展品注册仍由 StudioRoom 统一拥有。
 import type * as THREE from "three";
 import type { StudioExhibitBinding } from "../../binding";
@@ -40,6 +40,7 @@ export interface StudioPropKit {
     radius: number,
     material: THREE.Material,
   ): THREE.Mesh;
+  loadTexture(src: string): THREE.Texture;
   imageMaterial(src: string): THREE.MeshBasicMaterial;
   imagePanel(
     parent: THREE.Object3D,
@@ -56,4 +57,5 @@ export interface StudioPropKit {
   ): void;
   registerExhibit(binding: StudioExhibitBinding, group: THREE.Group): void;
   trackMaterial(material: THREE.Material): void;
+  trackTexture(texture: THREE.Texture): void;
 }

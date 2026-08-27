@@ -1,10 +1,14 @@
-// Studio 世界罗盘负责通往群岛世界的机械触发物与命中区。
-// 环体旋转、Portal 状态和跨世界请求仍由 StudioRoom 与外层 World 协调。
+// Studio 桌面地球仪负责通往群岛世界的实体触发物、球面细节与命中区。
+// 球体自转、Portal 状态和跨世界请求仍由 StudioRoom 与外层 World 协调。
 import * as THREE from "three";
 import type { StudioPropKit } from "./studio-prop-kit";
 
+const GLOBE_RADIUS = 0.34;
+const FRAME_RADIUS = 0.405;
+const GLOBE_POSITION = new THREE.Vector3(1.08, 1.65, -3.62);
+
 export interface StudioWorldCompassParts {
-  readonly rings: THREE.Group;
+  readonly rotor: THREE.Group;
   readonly core: THREE.Mesh;
 }
 
@@ -16,49 +20,197 @@ export function createStudioWorldCompass(
   },
 ): StudioWorldCompassParts {
   const root = new THREE.Group();
-  root.position.set(-4.5, 0, 0.65);
+  root.name = "qiuner-desktop-globe";
+  root.position.copy(GLOBE_POSITION);
+  root.rotation.y = -0.12;
   kit.scene.add(root);
 
-  const darkMetal = kit.material({ color: 0x20282a, roughness: 0.28, metalness: 0.78 });
-  const brass = kit.material({ color: 0xb28b43, roughness: 0.22, metalness: 0.82 });
-  const inset = kit.material({ color: 0x173b43, roughness: 0.42, metalness: 0.3 });
-  kit.cylinder(root, 0.62, 0.72, 0.16, [0, 0.08, 0], darkMetal);
-  kit.cylinder(root, 0.5, 0.58, 0.12, [0, 0.2, 0], brass);
-  kit.cylinder(root, 0.14, 0.18, 0.94, [0, 0.72, 0], darkMetal);
-  kit.cylinder(root, 0.24, 0.2, 0.16, [0, 1.18, 0], brass);
-  for (let index = 0; index < 8; index += 1) {
-    const angle = (index / 8) * Math.PI * 2;
-    const x = Math.sin(angle) * 0.5;
-    const z = Math.cos(angle) * 0.5;
-    kit.roundedBox(root, [0.055, 0.045, 0.16], [x, 0.25, z], materials.portalGuideMaterial, 0.015, [0, angle, 0]);
+  const blackPlastic = kit.physicalMaterial({
+    color: 0x0c0e10,
+    roughness: 0.24,
+    metalness: 0.08,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.16,
+  });
+  const blackEdge = kit.material({ color: 0x22272a, roughness: 0.34, metalness: 0.38 });
+  const axleMetal = kit.material({ color: 0x60686d, roughness: 0.2, metalness: 0.86 });
+  const rubber = kit.material({ color: 0x050607, roughness: 0.92, metalness: 0 });
+
+  createGlobeBase(kit, root, blackPlastic, blackEdge, rubber);
+
+  // 支架和地轴共同倾斜，球体只绕自己的局部 Y 轴旋转，保持桌面地球仪的机械关系。
+  const tiltedFrame = new THREE.Group();
+  tiltedFrame.name = "desktop-globe-frame";
+  tiltedFrame.position.y = 0.79;
+  tiltedFrame.rotation.z = -THREE.MathUtils.degToRad(23.5);
+  root.add(tiltedFrame);
+  createMeridianFrame(kit, tiltedFrame, blackPlastic, blackEdge, axleMetal);
+
+  // 球面贴图由 Three.js examples 地球资源缩放转码，本地加载以避免运行时依赖外网。
+  const earthMap = kit.loadTexture("/assets/studio-earth-globe-1024.webp");
+  earthMap.colorSpace = THREE.SRGBColorSpace;
+  earthMap.wrapS = THREE.RepeatWrapping;
+  const earthNormal = kit.loadTexture("/assets/studio-earth-normal-1024.webp");
+  earthNormal.wrapS = THREE.RepeatWrapping;
+  materials.portalMaterial.map = earthMap;
+  materials.portalMaterial.emissiveMap = earthMap;
+  materials.portalMaterial.normalMap = earthNormal;
+  materials.portalMaterial.normalScale.set(0.2, 0.2);
+  materials.portalMaterial.color.setHex(0xffffff);
+  materials.portalMaterial.emissive.setHex(0xb7d9e5);
+  materials.portalMaterial.needsUpdate = true;
+
+  const rotor = new THREE.Group();
+  rotor.name = "desktop-globe-rotor";
+  rotor.rotation.y = -0.32;
+  tiltedFrame.add(rotor);
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(GLOBE_RADIUS, 64, 48),
+    materials.portalMaterial,
+  );
+  core.name = "desktop-globe-surface";
+  core.renderOrder = 1;
+  rotor.add(core);
+
+  createGlobeGraticule(kit, rotor, materials.portalGuideMaterial);
+  const clearCoat = new THREE.Mesh(
+    new THREE.SphereGeometry(GLOBE_RADIUS + 0.006, 48, 32),
+    kit.physicalMaterial({
+      color: 0xa7e6f2,
+      transparent: true,
+      opacity: 0.055,
+      roughness: 0.06,
+      metalness: 0,
+      clearcoat: 1,
+      clearcoatRoughness: 0.04,
+      depthWrite: false,
+    }),
+  );
+  clearCoat.userData.noShadow = true;
+  clearCoat.renderOrder = 3;
+  rotor.add(clearCoat);
+
+  kit.addHitTarget("portal-archipelago", [1.08, 1.28, 0.92], [1.08, 2.22, -3.62]);
+  return { rotor, core };
+}
+
+function createGlobeBase(
+  kit: StudioPropKit,
+  root: THREE.Object3D,
+  blackPlastic: THREE.Material,
+  blackEdge: THREE.Material,
+  rubber: THREE.Material,
+): void {
+  const baseProfile = [
+    new THREE.Vector2(0.34, 0.015),
+    new THREE.Vector2(0.365, 0.035),
+    new THREE.Vector2(0.36, 0.075),
+    new THREE.Vector2(0.31, 0.105),
+    new THREE.Vector2(0.2, 0.125),
+    new THREE.Vector2(0.13, 0.18),
+    new THREE.Vector2(0.09, 0.3),
+    new THREE.Vector2(0.1, 0.39),
+  ];
+  root.add(new THREE.Mesh(new THREE.LatheGeometry(baseProfile, 56), blackPlastic));
+
+  const foot = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.014, 8, 64), rubber);
+  foot.position.y = 0.014;
+  foot.rotation.x = Math.PI / 2;
+  root.add(foot);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.315, 0.009, 8, 64), blackEdge);
+  rim.position.y = 0.1;
+  rim.rotation.x = Math.PI / 2;
+  root.add(rim);
+  kit.cylinder(root, 0.115, 0.105, 0.055, [0, 0.405, 0], blackEdge);
+}
+
+function createMeridianFrame(
+  kit: StudioPropKit,
+  tiltedFrame: THREE.Object3D,
+  blackPlastic: THREE.Material,
+  blackEdge: THREE.Material,
+  axleMetal: THREE.Material,
+): void {
+  const outerBand = new THREE.Mesh(
+    new THREE.TorusGeometry(FRAME_RADIUS, 0.02, 12, 96),
+    blackPlastic,
+  );
+  tiltedFrame.add(outerBand);
+  const innerEdge = new THREE.Mesh(
+    new THREE.TorusGeometry(FRAME_RADIUS - 0.027, 0.006, 8, 96),
+    blackEdge,
+  );
+  tiltedFrame.add(innerEdge);
+
+  kit.cylinder(tiltedFrame, 0.009, 0.009, 0.79, [0, 0, 0], axleMetal);
+  for (const direction of [-1, 1]) {
+    const y = direction * 0.39;
+    kit.cylinder(tiltedFrame, 0.052, 0.046, 0.075, [0, y, 0], blackPlastic);
+    kit.cylinder(tiltedFrame, 0.03, 0.03, 0.018, [0, direction * 0.432, 0], axleMetal);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.006, 8, 32), blackEdge);
+    collar.position.y = direction * 0.365;
+    collar.rotation.x = Math.PI / 2;
+    tiltedFrame.add(collar);
   }
 
-  const rings = new THREE.Group();
-  rings.position.y = 1.72;
-  root.add(rings);
-  const ringRotations: readonly (readonly [number, number, number])[] = [
-    [Math.PI / 2, 0, 0],
-    [0, 0, 0],
-    [0, Math.PI / 2, Math.PI / 5],
-  ];
-  ringRotations.forEach((rotation, index) => {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.68 - index * 0.08, 0.035, 12, 72),
-      index === 1 ? materials.portalGuideMaterial : brass,
+  // 只在朝向观察者的一侧放置刻度，避免整圈细线在小尺寸下变成噪点。
+  for (let index = 0; index <= 24; index += 1) {
+    const angle = THREE.MathUtils.lerp(-1.38, 1.38, index / 24);
+    const major = index % 4 === 0;
+    kit.roundedBox(
+      tiltedFrame,
+      [major ? 0.036 : 0.022, 0.005, 0.008],
+      [Math.cos(angle) * FRAME_RADIUS, Math.sin(angle) * FRAME_RADIUS, 0.022],
+      axleMetal,
+      0.002,
+      [0, 0, angle],
     );
-    ring.rotation.set(...rotation);
-    rings.add(ring);
-  });
-  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 2), materials.portalMaterial);
-  rings.add(core);
-  kit.tubeBetween(rings, [0, -0.72, 0], [0, 0.72, 0], 0.025, brass);
-  for (const direction of [-1, 1]) {
-    kit.cylinder(rings, 0.075, 0.075, 0.08, [0, direction * 0.76, 0], darkMetal);
   }
-  const needle = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.58, 4), inset);
-  needle.rotation.z = -Math.PI / 2;
-  needle.position.x = 0.14;
-  rings.add(needle);
-  kit.addHitTarget("portal-archipelago", [1.8, 2.5, 1.8], [-4.5, 1.3, 0.65]);
-  return { rings, core };
+}
+
+function createGlobeGraticule(
+  kit: StudioPropKit,
+  parent: THREE.Object3D,
+  equatorMaterial: THREE.Material,
+): void {
+  const gridMaterial = new THREE.LineBasicMaterial({
+    color: 0xd9edf0,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  });
+  kit.trackMaterial(gridMaterial);
+  for (const latitude of [-60, -30, 30, 60]) {
+    const angle = THREE.MathUtils.degToRad(latitude);
+    const radius = Math.cos(angle) * (GLOBE_RADIUS + 0.004);
+    const y = Math.sin(angle) * (GLOBE_RADIUS + 0.004);
+    const points = Array.from({ length: 96 }, (_, index) => {
+      const longitude = (index / 96) * Math.PI * 2;
+      return new THREE.Vector3(Math.cos(longitude) * radius, y, Math.sin(longitude) * radius);
+    });
+    const parallel = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), gridMaterial);
+    parallel.renderOrder = 2;
+    parent.add(parallel);
+  }
+  for (let longitude = 0; longitude < 180; longitude += 30) {
+    const angle = THREE.MathUtils.degToRad(longitude);
+    const points = Array.from({ length: 96 }, (_, index) => {
+      const latitude = (index / 96) * Math.PI * 2;
+      return new THREE.Vector3(
+        Math.cos(latitude) * Math.cos(angle) * (GLOBE_RADIUS + 0.004),
+        Math.sin(latitude) * (GLOBE_RADIUS + 0.004),
+        Math.cos(latitude) * Math.sin(angle) * (GLOBE_RADIUS + 0.004),
+      );
+    });
+    const meridian = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), gridMaterial);
+    meridian.renderOrder = 2;
+    parent.add(meridian);
+  }
+  const equator = new THREE.Mesh(
+    new THREE.TorusGeometry(GLOBE_RADIUS + 0.006, 0.0028, 6, 96),
+    equatorMaterial,
+  );
+  equator.rotation.x = Math.PI / 2;
+  equator.renderOrder = 2;
+  parent.add(equator);
 }

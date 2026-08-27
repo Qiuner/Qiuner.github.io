@@ -1,4 +1,4 @@
-// Studio World 的资源与性能预算；主体模型由程序化几何生成。
+// Qiuner’s Room 的资源与性能预算；主体模型由程序化几何生成。
 // Manifest 不保存布局或交互状态，只供 Runtime 预加载和质量决策。
 import { defineWorldManifest } from "../../runtime/world-manifest";
 import { WORLD_NAMING } from "../worlds.config";
@@ -13,6 +13,8 @@ export const studioManifest = defineWorldManifest({
       "/assets/claude-nexus-cover.webp",
       "/assets/roadmap-cover.webp",
       "/assets/isometric-preview.webp",
+      "/assets/studio-earth-globe-1024.webp",
+      "/assets/studio-earth-normal-1024.webp",
     ],
     deferred: [
       "/assets/cycling/ride-01-flat-tire-tools.webp",

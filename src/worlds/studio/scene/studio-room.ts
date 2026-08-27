@@ -1,4 +1,4 @@
-// StudioRoom 负责工作室的程序化几何、灯光、镜头控制与命中测试。
+// StudioRoom 负责 Qiuner’s Room 的程序化几何、灯光、镜头控制与命中测试。
 // renderer、帧循环、Portal 请求和 Portfolio 文案仍由外层 World/Runtime 持有。
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -49,7 +49,7 @@ export function isStudioPortalTarget(
 const STUDIO_PORTAL_ANCHORS: Record<StudioPortalTargetId, THREE.Vector3> = {
   "portal-cosmic": new THREE.Vector3(-5.68, 2.08, 3.25),
   "portal-linework": new THREE.Vector3(4.72, 1.82, -4.65),
-  "portal-archipelago": new THREE.Vector3(-4.5, 1.35, 0.65),
+  "portal-archipelago": new THREE.Vector3(1.08, 2.22, -3.62),
 };
 
 const DAY_BACKGROUND = new THREE.Color(0xdedbd3);
@@ -146,22 +146,26 @@ export class StudioRoom {
     roughness: 0.46,
     metalness: 0.24,
   });
-  private readonly archipelagoPortalMaterial = this.material({
-    color: 0x154b55,
-    emissive: 0x56dce7,
-    emissiveIntensity: 0.62,
-    roughness: 0.26,
-    metalness: 0.42,
+  private readonly archipelagoPortalMaterial = this.physicalMaterial({
+    color: 0xffffff,
+    emissive: 0x061b25,
+    emissiveIntensity: 0.2,
+    roughness: 0.52,
+    metalness: 0,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.2,
   });
   private readonly archipelagoPortalGuideMaterial = this.material({
-    color: 0x9c7a3b,
+    color: 0xd9edf0,
     emissive: 0x4b9fab,
     emissiveIntensity: 0.3,
-    roughness: 0.26,
-    metalness: 0.74,
+    roughness: 0.5,
+    metalness: 0.06,
+    transparent: true,
+    opacity: 0.62,
   });
   private readonly portalVisuals = new Map<StudioPortalTargetId, StudioPortalVisual>();
-  private readonly compassRings: THREE.Group;
+  private readonly globeRotor: THREE.Group;
   private readonly windowCasements: readonly [THREE.Group, THREE.Group];
   private readonly chair: THREE.Group;
   private readonly choirBooks: readonly THREE.Group[];
@@ -235,7 +239,7 @@ export class StudioRoom {
       portalMaterial: this.archipelagoPortalMaterial,
       portalGuideMaterial: this.archipelagoPortalGuideMaterial,
     });
-    this.compassRings = archipelagoPortal.rings;
+    this.globeRotor = archipelagoPortal.rotor;
     this.portalVisuals.set("portal-cosmic", {
       surface: this.portalMaterial,
       guide: this.portalGuideMaterial,
@@ -264,11 +268,13 @@ export class StudioRoom {
       roundedBox: this.roundedBox.bind(this),
       cylinder: this.cylinder.bind(this),
       tubeBetween: this.tubeBetween.bind(this),
+      loadTexture: this.loadTexture.bind(this),
       imageMaterial: this.imageMaterial.bind(this),
       imagePanel: this.imagePanel.bind(this),
       addHitTarget: this.addHitTarget.bind(this),
       registerExhibit: this.registerExhibit.bind(this),
       trackMaterial: (material) => this.materials.add(material),
+      trackTexture: (texture) => this.textures.add(texture),
     };
   }
 
@@ -429,11 +435,10 @@ export class StudioRoom {
 
     this.updateAmbientObjects(elapsed, reducedMotion);
     if (!reducedMotion) {
-      const compassSpeed = this.activePortalTarget === "portal-archipelago"
+      const globeSpeed = this.activePortalTarget === "portal-archipelago"
         ? 0.24 + this.portalCharge * 2.8
         : 0.16;
-      this.compassRings.rotation.y += delta * compassSpeed;
-      this.compassRings.rotation.x = Math.sin(elapsed * 0.42) * 0.055;
+      this.globeRotor.rotation.y += delta * globeSpeed;
     }
     this.plant.rotation.z = reducedMotion
       ? 0
@@ -739,7 +744,7 @@ export class StudioRoom {
     return mesh;
   }
 
-  private imageMaterial(src: string): THREE.MeshBasicMaterial {
+  private loadTexture(src: string): THREE.Texture {
     let settleTexture: () => void = () => undefined;
     const load = new Promise<void>((resolve) => {
       settleTexture = resolve;
@@ -750,10 +755,15 @@ export class StudioRoom {
       undefined,
       settleTexture,
     );
-    texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
     this.textures.add(texture);
     this.textureLoads.push(load);
+    return texture;
+  }
+
+  private imageMaterial(src: string): THREE.MeshBasicMaterial {
+    const texture = this.loadTexture(src);
+    texture.colorSpace = THREE.SRGBColorSpace;
     return this.basicMaterial({ map: texture, toneMapped: false });
   }
 
