@@ -150,10 +150,10 @@ export function installRuntimeDiagnostics(
       try {
         if (dependencies.readSnapshot().activeWorldId !== "studio") {
           const prepared = await dependencies.navigate("studio");
-          if (!prepared) throw new Error("Unable to prepare Studio World.");
+          if (!prepared) throw new Error("Unable to prepare Qiuner’s Room.");
         }
 
-        // 首轮只负责触发纹理上传与 shader 编译，正式基线从预热后的 Studio 读取。
+        // 首轮只负责触发纹理上传与 shader 编译，正式基线从预热后的 Qiuner’s Room 读取。
         for (const worldId of STRESS_ROUTE) {
           if (!(await dependencies.navigate(worldId))) {
             throw new Error(`Warmup Journey failed at ${worldId}.`);

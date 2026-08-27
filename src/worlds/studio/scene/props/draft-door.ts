@@ -1,5 +1,5 @@
 // Studio 纸稿门负责返回线稿世界的实体入口与命中区。
-// Portal 注册、转场状态和材质动画仍由 Studio World 与 StudioRoom 持有。
+// Portal 注册、转场状态和材质动画仍由 Qiuner’s Room 与 StudioRoom 持有。
 import * as THREE from "three";
 import type { StudioPropKit } from "./studio-prop-kit";
 

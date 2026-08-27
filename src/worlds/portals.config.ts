@@ -73,13 +73,13 @@ export const WORLD_PORTALS = {
     id: "linework-studio-gate",
     targetWorldId: WORLD_NAMING.studio.id,
     eyebrow: "WORLD GATE / FROM SKETCH TO SPACE",
-    label: "ENTER THE STUDIO",
-    targetLabel: "STUDIO",
+    label: "ENTER QIUNER’S ROOM",
+    targetLabel: "QIUNER’S ROOM",
     transitionStyle: "blueprint",
     transitionStatus: {
       preparing: "READING THE DRAWING",
       crossing: "BUILDING THE ROOM",
-      arriving: "STUDIO ASSEMBLED",
+      arriving: "ROOM READY",
     },
   },
   studioToCosmic: {

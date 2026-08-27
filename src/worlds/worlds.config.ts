@@ -47,9 +47,9 @@ export const WORLD_NAMING = {
   },
   studio: {
     id: "studio",
-    title: "Qiuner Studio",
-    englishTitle: "Studio World",
-    chineseTitle: "工作室世界",
+    title: "Qiuner’s Room",
+    englishTitle: "Qiuner’s Room",
+    chineseTitle: "Qiuner’s Room",
     codeDir: "src/worlds/studio",
     assetBasePath: "studio-world",
     entryPoster: "studio-world/entry-poster.webp",

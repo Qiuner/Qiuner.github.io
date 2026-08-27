@@ -5,7 +5,7 @@
 ### 同一份个人经历，五个可交互世界
 
 一个使用 Astro 与 Three.js 构建的沉浸式个人作品集。项目、经历与想法保持同一份事实来源，
-分别被诠释为宇宙旅程、可航行群岛、鲜活的江湖客栈、线稿房间和精细工作室。
+分别被诠释为宇宙旅程、可航行群岛、鲜活的江湖客栈、线稿房间和 Qiuner’s Room。
 
 [![线上站点](https://img.shields.io/badge/线上站点-进入世界-111827?style=flat-square)](https://qiuner.github.io/)
 [![GitHub Pages](https://img.shields.io/github/actions/workflow/status/Qiuner/Qiuner.github.io/deploy.yml?branch=main&style=flat-square&label=GitHub%20Pages)](https://github.com/Qiuner/Qiuner.github.io/actions/workflows/deploy.yml)
@@ -29,7 +29,7 @@
   </tr>
   <tr>
     <td align="center"><a href="https://qiuner.github.io/?world=linework"><img src="public/linework-world/entry-poster.webp" alt="线稿世界预览" /><br /><strong>线稿世界</strong></a></td>
-    <td align="center"><a href="https://qiuner.github.io/?world=studio"><img src="public/studio-world/entry-poster.webp" alt="工作室世界预览" /><br /><strong>工作室世界</strong></a></td>
+    <td align="center"><a href="https://qiuner.github.io/?world=studio"><img src="public/studio-world/entry-poster.webp" alt="Qiuner’s Room 预览" /><br /><strong>Qiuner’s Room</strong></a></td>
   </tr>
 </table>
 

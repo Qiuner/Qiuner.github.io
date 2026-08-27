@@ -77,11 +77,11 @@ Runtime 授予 World Session 的渲染和模拟预算。它控制像素比、阴
 | `archipelago` | 群岛世界 | Archipelago World | `src/worlds/archipelago` | `public/assets` | `?world=archipelago` | `archipelago` |
 | `jianghu` | 江湖世界 | Jianghu World | `src/worlds/jianghu` | `public/jianghu-world` | `?world=jianghu` | `jianghu` |
 | `linework` | 线稿世界 | Linework World | `src/worlds/linework` | `public/linework-world` | `?world=linework` | `linework` |
-| `studio` | 工作室世界 | Studio World | `src/worlds/studio` | `public/studio-world` | `?world=studio` | `studio` |
+| `studio` | Qiuner’s Room | Qiuner’s Room | `src/worlds/studio` | `public/studio-world` | `?world=studio` | `studio` |
 
-### 工作室穿越物索引
+### Qiuner’s Room 穿越物索引
 
-Studio World 在场景中提供三个穿越物，但 Runtime 同一时刻仍只注册其中一个 Portal：
+Qiuner’s Room 在场景中提供三个穿越物，但 Runtime 同一时刻仍只注册其中一个 Portal：
 
 | 穿越物 | 场景目标 id | 目标世界 |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Studio World 在场景中提供三个穿越物，但 Runtime 同一时刻仍只�
 | 后墙纸稿门 | `portal-linework` | `linework` |
 | 机械世界罗盘 | `portal-archipelago` | `archipelago` |
 
-Studio World 必须根据当前悬停或点击目标动态切换 Portal 注册，不得同时持有三个目标世界的活跃资源。
+Qiuner’s Room 必须根据当前悬停或点击目标动态切换 Portal 注册，不得同时持有三个目标世界的活跃资源。
 
 ## 架构不变量
 

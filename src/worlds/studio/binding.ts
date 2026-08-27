@@ -1,4 +1,4 @@
-// Studio Binding 把 Portfolio 条目映射为工作室中的可交互物件。
+// Studio Binding 把 Portfolio 条目映射为 Qiuner’s Room 中的可交互物件。
 // 坐标和镜头焦点属于本世界，人物与项目语义仍由 Content Kernel 持有。
 import type {
   PortfolioCollectionId,

@@ -46,7 +46,7 @@ flowchart TD
   Sea[群岛世界 Adapter]
   Jianghu[江湖世界 DOM Adapter]
   Linework[线稿世界 Three.js Adapter]
-  Studio[工作室世界 Three.js Adapter]
+  Studio[Qiuner’s Room Three.js Adapter]
 
   Browser --> Shell
   Shell --> Content
@@ -85,7 +85,7 @@ Content Kernel 和 Runtime 是两个深模块：
 | Archipelago World 表现层 | 原生 Three.js World Module + Vue HUD | 使用 Runtime 共享 renderer、帧调度和 Resource Scope |
 | Jianghu World 表现层 | DOM Adapter | 主要画面由 DOM 驱动，但安装、帧更新和销毁仍服从 Runtime |
 | Linework World 表现层 | Three.js 边线 + 轻量后期 | 用程序化房间、Portfolio Binding 与共享 renderer 呈现线稿工作室 |
-| Studio World 表现层 | Three.js 程序化室内场景 + DOM HUD | 用共享 renderer、彩色 Portfolio 贴图和可交互陈设呈现个人工作室 |
+| Qiuner’s Room 表现层 | Three.js 程序化室内场景 + DOM HUD | 用共享 renderer、彩色 Portfolio 贴图和可交互陈设呈现 Qiuner 的个人房间 |
 | 部署 | GitHub Actions + GitHub Pages | 账户名仓库中的纯静态托管 |
 
 Astro 是宿主，不是视觉引擎。Vue 是当前 Archipelago World 的局部 HUD 技术，
@@ -554,7 +554,7 @@ URL 只会在旅程提交后变化：
 
 浏览器后退/前进由 Runtime 的 `popstate` 协调器接回同一种可取消 Portal
 Journey；有效目标成功后提交，失败则恢复当前历史条目，未知 World id 会规范化
-到 Cosmic。项目、骑行照片、岛屿、江湖角色和工作室展品都通过各自 World
+到 Cosmic。项目、骑行照片、岛屿、江湖角色和房间展品都通过各自 World
 Binding 把稳定语义 ID 恢复为本地视觉焦点。
 
 ## 15. 静态宿主与无障碍

@@ -6,7 +6,7 @@
 
 An immersive personal portfolio built with Astro and Three.js. The same projects,
 experiences, and ideas are reinterpreted as a cosmic journey, a navigable
-archipelago, a living jianghu inn, a linework room, and a detailed studio.
+archipelago, a living jianghu inn, a linework room, and Qiuner’s Room.
 
 [![Live Site](https://img.shields.io/badge/Live%20Site-Explore-111827?style=flat-square)](https://qiuner.github.io/)
 [![GitHub Pages](https://img.shields.io/github/actions/workflow/status/Qiuner/Qiuner.github.io/deploy.yml?branch=main&style=flat-square&label=GitHub%20Pages)](https://github.com/Qiuner/Qiuner.github.io/actions/workflows/deploy.yml)
@@ -30,7 +30,7 @@ archipelago, a living jianghu inn, a linework room, and a detailed studio.
   </tr>
   <tr>
     <td align="center"><a href="https://qiuner.github.io/?world=linework"><img src="public/linework-world/entry-poster.webp" alt="Linework World preview" /><br /><strong>Linework World</strong></a></td>
-    <td align="center"><a href="https://qiuner.github.io/?world=studio"><img src="public/studio-world/entry-poster.webp" alt="Studio World preview" /><br /><strong>Studio World</strong></a></td>
+    <td align="center"><a href="https://qiuner.github.io/?world=studio"><img src="public/studio-world/entry-poster.webp" alt="Qiuner’s Room preview" /><br /><strong>Qiuner’s Room</strong></a></td>
   </tr>
 </table>
 

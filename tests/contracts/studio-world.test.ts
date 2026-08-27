@@ -15,7 +15,7 @@ import {
 import { WORLD_PORTALS } from "../../src/worlds/portals.config";
 import { WORLD_NAMING } from "../../src/worlds/worlds.config";
 
-describe("Studio World contract", () => {
+describe("Qiuner’s Room contract", () => {
   it("uses the centralized World naming entry", () => {
     expect(studioManifest.id).toBe(WORLD_NAMING.studio.id);
     expect(studioManifest.entryPoster).toBe(WORLD_NAMING.studio.entryPoster);
@@ -39,7 +39,7 @@ describe("Studio World contract", () => {
     }
   });
 
-  it("exposes three Studio traversal objects without changing stable World IDs", () => {
+  it("exposes three room traversal objects without changing stable World IDs", () => {
     expect(WORLD_PORTALS.lineworkToStudio.targetWorldId).toBe(WORLD_NAMING.studio.id);
     expect(WORLD_PORTALS.studioToCosmic.targetWorldId).toBe(WORLD_NAMING.cosmic.id);
     expect(WORLD_PORTALS.studioToLinework.targetWorldId).toBe(WORLD_NAMING.linework.id);
