@@ -1,4 +1,4 @@
-// Studio World 把原创 3D 工作室、物件交互和 Portal 安装到 Runtime Scope。
+// Qiuner’s Room 把原创 3D 房间、物件交互和 Portal 安装到 Runtime Scope。
 // Runtime 继续独占 renderer、RAF、URL 切换与跨世界资源回收。
 import * as THREE from "three";
 import type {
@@ -41,6 +41,7 @@ export const studioWorld: WorldModule = {
     const escapeLock = installFullscreenEscapeLock(() => selected !== null);
     let dragMoved = false;
     let pinchDistance = 0;
+    let bikeSteeringPointer: number | null = null;
     const pointers = new Map<number, { x: number; y: number }>();
     const room = new StudioRoom(studioBinding, scope.loader.manager);
     room.resize(window.innerWidth, window.innerHeight);
@@ -99,7 +100,6 @@ export const studioWorld: WorldModule = {
             : null,
         );
       },
-      onLampToggle: () => room.toggleLamp(),
       onNightChange: (night) => room.setNight(night),
     });
     document.body.append(overlay.root);
@@ -127,10 +127,6 @@ export const studioWorld: WorldModule = {
         setPortal(target).request();
         return;
       }
-      if (target === "lamp") {
-        overlay.syncLamp(room.toggleLamp());
-        return;
-      }
       if (!target || room.activateControl(target)) return;
       const exhibit = studioBinding.find((item) => item.id === target);
       if (exhibit) overlay.show(exhibit.id);
@@ -138,9 +134,22 @@ export const studioWorld: WorldModule = {
 
     const handlePointerDown = (event: PointerEvent): void => {
       if (!overlay.hasEntered() || activity !== "active" || event.button !== 0) return;
+      const wasEmpty = pointers.size === 0;
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       dragMoved = false;
+      // 车把只独占首个单指；第二指介入时立即恢复房间的双指缩放语义。
+      if (wasEmpty) {
+        const bounds = renderer.domElement.getBoundingClientRect();
+        const target = room.hitTestViewport(
+          event.clientX - bounds.left,
+          event.clientY - bounds.top,
+          bounds.width,
+          bounds.height,
+        );
+        if (target === "bike-handlebar") bikeSteeringPointer = event.pointerId;
+      }
       if (pointers.size === 2) {
+        bikeSteeringPointer = null;
         const [first, second] = [...pointers.values()];
         pinchDistance = Math.hypot(second.x - first.x, second.y - first.y);
       }
@@ -162,18 +171,24 @@ export const studioWorld: WorldModule = {
       const deltaX = event.clientX - previous.x;
       const deltaY = event.clientY - previous.y;
       if (Math.abs(deltaX) + Math.abs(deltaY) > 2) dragMoved = true;
+      if (bikeSteeringPointer === event.pointerId) {
+        room.steerBike(deltaX);
+        return;
+      }
       room.orbit(deltaX, deltaY);
     };
 
     const handlePointerUp = (event: PointerEvent): void => {
       const wasTracking = pointers.has(event.pointerId);
       const wasTap = wasTracking && pointers.size === 1 && !dragMoved;
+      const wasBikeSteering = bikeSteeringPointer === event.pointerId;
+      if (wasBikeSteering) bikeSteeringPointer = null;
       pointers.delete(event.pointerId);
       pinchDistance = 0;
       if (renderer.domElement.hasPointerCapture(event.pointerId)) {
         renderer.domElement.releasePointerCapture(event.pointerId);
       }
-      if (wasTap) activateAtPointer();
+      if (wasTap && !wasBikeSteering) activateAtPointer();
     };
 
     const handleWheel = (event: WheelEvent): void => {
@@ -214,6 +229,7 @@ export const studioWorld: WorldModule = {
       portal?.setProximity(active ? 1 : 0);
       if (!active) {
         pointers.clear();
+        bikeSteeringPointer = null;
         renderer.domElement.style.cursor = "";
       }
     });
@@ -232,9 +248,11 @@ export const studioWorld: WorldModule = {
         overlay.setHovered(hovered);
         renderer.domElement.style.cursor = pointers.size > 0
           ? "grabbing"
-          : hovered
-            ? "pointer"
-            : "grab";
+          : hovered === "bike-handlebar"
+            ? "grab"
+            : hovered
+              ? "pointer"
+              : "grab";
       }
     });
 

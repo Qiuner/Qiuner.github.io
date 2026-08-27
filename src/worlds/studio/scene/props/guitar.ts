@@ -1,12 +1,26 @@
 // Studio 吉他资产按 Yamaha FG830 的 D 型桶身、烟草棕渐变与传统木吉他结构建模。
-// 它是静态陈设，不注册命中区；材质与几何的释放仍由 StudioRoom 统一负责。
+// 六根动态振弦交给 StudioRoom 驱动；材质与几何的释放仍由房间统一负责。
 import * as THREE from "three";
 import type { StudioPropKit } from "./studio-prop-kit";
 
 const BODY_CENTER_Y = 0.96;
 const BODY_FRONT_Z = 0.252;
 
-export function createStudioGuitar(kit: StudioPropKit): THREE.Group {
+export interface StudioGuitarString {
+  readonly line: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  readonly bridgeX: number;
+  readonly nutX: number;
+  readonly nutY: number;
+  readonly z: number;
+}
+
+export interface StudioGuitarParts {
+  readonly group: THREE.Group;
+  readonly pick: THREE.Mesh;
+  readonly strings: readonly StudioGuitarString[];
+}
+
+export function createStudioGuitar(kit: StudioPropKit): StudioGuitarParts {
   const guitar = new THREE.Group();
   const mahogany = kit.material({ color: 0x5a2414, roughness: 0.5, metalness: 0.02 });
   const rosewood = kit.material({ color: 0x24120d, roughness: 0.58, metalness: 0.01 });
@@ -20,20 +34,59 @@ export function createStudioGuitar(kit: StudioPropKit): THREE.Group {
   });
   const chrome = kit.material({ color: 0xc5c8c4, roughness: 0.18, metalness: 0.9 });
   const bronze = kit.material({ color: 0xc6a46c, roughness: 0.28, metalness: 0.72 });
+  const bronzeString = new THREE.LineBasicMaterial({ color: 0xe2c58e, transparent: true, opacity: 0.9 });
+  const steelString = new THREE.LineBasicMaterial({ color: 0xe7eeee, transparent: true, opacity: 0.9 });
+  kit.trackMaterial(bronzeString);
+  kit.trackMaterial(steelString);
   const bodyShape = createFg830BodyShape();
 
   createBody(kit, guitar, bodyShape, mahogany, binding);
   createSoundHole(kit, guitar, rosewood, binding, mahogany);
   createPickguard(kit, guitar);
   createBridge(kit, guitar, rosewood, pearl);
-  createNeck(kit, guitar, mahogany, ebony, pearl, chrome, bronze);
+  const pick = createStrumPick(kit, guitar);
+  const strings = createNeck(
+    kit,
+    guitar,
+    mahogany,
+    ebony,
+    pearl,
+    chrome,
+    bronze,
+    bronzeString,
+    steelString,
+  );
 
   guitar.position.set(-3.45, 0.12, -3.55);
   guitar.rotation.y = 0.2;
   guitar.rotation.z = -0.055;
   kit.scene.add(guitar);
   createGuitarStand(kit);
-  return guitar;
+  return { group: guitar, pick, strings };
+}
+
+function createStrumPick(kit: StudioPropKit, parent: THREE.Group): THREE.Mesh {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.045, 0.055);
+  shape.quadraticCurveTo(0, 0.075, 0.045, 0.055);
+  shape.lineTo(0, -0.065);
+  shape.closePath();
+  const pick = new THREE.Mesh(
+    new THREE.ShapeGeometry(shape, 16),
+    kit.physicalMaterial({
+      color: 0xd8892d,
+      emissive: 0x8a3f0d,
+      emissiveIntensity: 0.32,
+      roughness: 0.34,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.24,
+    }),
+  );
+  pick.position.set(-0.2, 1.14, BODY_FRONT_Z + 0.145);
+  pick.visible = false;
+  pick.userData.noShadow = true;
+  parent.add(pick);
+  return pick;
 }
 
 function createFg830BodyShape(): THREE.Shape {
@@ -225,7 +278,9 @@ function createNeck(
   pearl: THREE.Material,
   chrome: THREE.Material,
   bronze: THREE.Material,
-): void {
+  bronzeString: THREE.LineBasicMaterial,
+  steelString: THREE.LineBasicMaterial,
+): readonly StudioGuitarString[] {
   kit.roundedBox(parent, [0.25, 1.62, 0.12], [0, 2.06, 0.1], mahogany, 0.045);
   kit.roundedBox(parent, [0.36, 0.38, 0.2], [0, 1.69, 0.05], mahogany, 0.08);
 
@@ -269,6 +324,7 @@ function createNeck(
 
   createHeadstock(kit, parent, mahogany, ebony, pearl, chrome);
 
+  const strings: StudioGuitarString[] = [];
   for (let string = 0; string < 6; string += 1) {
     const bridgeX = -0.075 + string * 0.03;
     const nutX = -0.055 + string * 0.022;
@@ -279,6 +335,21 @@ function createNeck(
       string < 3 ? 0.0034 : 0.0024,
       string < 4 ? bronze : chrome,
     );
+    const stringZ = BODY_FRONT_Z + 0.104;
+    const positions = new Float32Array(17 * 3);
+    for (let point = 0; point < 17; point += 1) {
+      const progress = point / 16;
+      positions[point * 3] = THREE.MathUtils.lerp(bridgeX, nutX, progress);
+      positions[point * 3 + 1] = THREE.MathUtils.lerp(0.46, nutY, progress);
+      positions[point * 3 + 2] = stringZ;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    const line = new THREE.Line(geometry, string < 4 ? bronzeString : steelString);
+    line.visible = false;
+    line.userData.noShadow = true;
+    parent.add(line);
+    strings.push({ line, bridgeX, nutX, nutY, z: stringZ });
     const pegSide = string < 3 ? -1 : 1;
     const pegY = 2.98 + (string % 3) * 0.2;
     kit.tubeBetween(
@@ -289,6 +360,7 @@ function createNeck(
       chrome,
     );
   }
+  return strings;
 }
 
 function createHeadstock(

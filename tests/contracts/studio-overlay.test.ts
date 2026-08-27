@@ -11,7 +11,6 @@ describe("Studio Overlay", () => {
       bindings: studioBinding,
       onEnter,
       onSelect: () => undefined,
-      onLampToggle: () => false,
       onNightChange: () => undefined,
     });
     document.body.append(overlay.root);

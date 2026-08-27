@@ -15,11 +15,18 @@ import type {
 import { createStudioArchitecture } from "./props/architecture";
 import { createStudioBoards } from "./props/boards";
 import { createStudioDraftDoor } from "./props/draft-door";
-import { createStudioGuitar } from "./props/guitar";
+import {
+  createStudioGuitar,
+  type StudioGuitarString,
+} from "./props/guitar";
 import { createStudioLegionR9000P } from "./props/legion-r9000p";
+import {
+  createStudioMeridaDuke300,
+  type StudioMeridaDuke300Parts,
+  updateStudioMeridaChain,
+} from "./props/merida-duke-300";
 import { createStudioLights } from "./props/lights";
 import { createStudioPhotoWall } from "./props/photo-wall";
-import { createStudioPlant } from "./props/plant";
 import { createStudioPortalDoor } from "./props/portal-door";
 import { createStudioShelf } from "./props/shelf";
 import type { StudioPropKit } from "./props/studio-prop-kit";
@@ -30,7 +37,12 @@ import {
   type KnownWorldId,
 } from "../../worlds.config";
 
-export const STUDIO_CONTROL_IDS = ["lamp"] as const;
+export const STUDIO_CONTROL_IDS = [
+  "drawer",
+  "bike-pedal",
+  "bike-handlebar",
+  "bike-kickstand",
+] as const;
 export type StudioControlId = (typeof STUDIO_CONTROL_IDS)[number];
 export const STUDIO_PORTAL_TARGETS = {
   "portal-cosmic": WORLD_NAMING.cosmic.id,
@@ -111,13 +123,6 @@ export class StudioRoom {
   private readonly hemisphere = new THREE.HemisphereLight(0xe6efff, 0x655d52, 1.55);
   private readonly windowFill = new THREE.DirectionalLight(0xcfe7ff, 1.15);
   private readonly roomBounce = new THREE.PointLight(0xffdfbb, 1.1, 15, 1.65);
-  private readonly deskLamp = new THREE.PointLight(0xffc879, 0, 5.4, 1.8);
-  private readonly lampBulbMaterial = this.material({
-    color: 0xffd9a0,
-    emissive: 0xffa43a,
-    emissiveIntensity: 0.08,
-    roughness: 0.24,
-  });
   private readonly portalMaterial = this.material({
     color: 0x102932,
     emissive: ACCENT,
@@ -168,14 +173,23 @@ export class StudioRoom {
   private readonly globeRotor: THREE.Group;
   private readonly windowCasements: readonly [THREE.Group, THREE.Group];
   private readonly chair: THREE.Group;
+  private readonly drawer: THREE.Group;
+  private readonly guitar: THREE.Group;
+  private readonly guitarPick: THREE.Mesh;
+  private readonly guitarStrings: readonly StudioGuitarString[];
+  private readonly bike: StudioMeridaDuke300Parts;
   private readonly choirBooks: readonly THREE.Group[];
   private readonly musicNotes: readonly THREE.Group[];
   private readonly noteMaterials: readonly THREE.MeshStandardMaterial[];
-  private readonly plant = new THREE.Group();
   private selected: StudioExhibitId | null = null;
   private hovered: StudioTargetId | null = null;
   private night = false;
-  private lampOn = false;
+  private drawerOpen = false;
+  private bikeKickstandDown = true;
+  private bikeDriveRemaining = 0;
+  private bikeDriveAngle = 0;
+  private bikeChainPhase = 0;
+  private desiredBikeSteer = 0;
   private portalState: PortalJourneyState = "dormant";
   private activePortalTarget: StudioPortalTargetId = "portal-cosmic";
   private portalCharge = 0;
@@ -198,7 +212,6 @@ export class StudioRoom {
       sun: this.sun,
       windowFill: this.windowFill,
       roomBounce: this.roomBounce,
-      deskLamp: this.deskLamp,
     });
     const architecture = createStudioArchitecture(kit, {
       floor: this.floorMaterial,
@@ -209,10 +222,10 @@ export class StudioRoom {
     const workstation = createStudioWorkstation(kit, bindings.find((item) => item.id === "workstation")!, {
       deskWoodTexture: this.deskWoodTexture,
       fabricTexture: this.fabricTexture,
-      lampBulbMaterial: this.lampBulbMaterial,
     });
     createStudioLegionR9000P(kit, workstation.group);
     this.chair = workstation.chair;
+    this.drawer = workstation.drawer;
     createStudioBoards(
       kit,
       bindings.find((item) => item.id === "roadmap-board")!,
@@ -225,8 +238,11 @@ export class StudioRoom {
     this.choirBooks = shelf.choirBooks;
     this.musicNotes = shelf.musicNotes;
     this.noteMaterials = shelf.noteMaterials;
-    createStudioGuitar(kit);
-    createStudioPlant(kit, this.plant);
+    const guitar = createStudioGuitar(kit);
+    this.guitar = guitar.group;
+    this.guitarPick = guitar.pick;
+    this.guitarStrings = guitar.strings;
+    this.bike = createStudioMeridaDuke300(kit);
     const cosmicPortal = createStudioPortalDoor(kit, {
       portalMaterial: this.portalMaterial,
       portalGuideMaterial: this.portalGuideMaterial,
@@ -323,6 +339,14 @@ export class StudioRoom {
     );
   }
 
+  steerBike(deltaX: number): void {
+    this.desiredBikeSteer = THREE.MathUtils.clamp(
+      this.desiredBikeSteer + deltaX * 0.012,
+      -0.52,
+      0.52,
+    );
+  }
+
   zoom(deltaY: number): void {
     const minimum = this.selected ? 3.7 : 7.2;
     const maximum = this.selected ? 7 : 17;
@@ -345,16 +369,20 @@ export class StudioRoom {
     this.night = night;
   }
 
-  toggleLamp(): boolean {
-    this.lampOn = !this.lampOn;
-    return this.lampOn;
-  }
-
   activateControl(target: StudioTargetId): boolean {
-    if (target === "lamp") {
-      this.toggleLamp();
+    if (target === "drawer") {
+      this.drawerOpen = !this.drawerOpen;
       return true;
     }
+    if (target === "bike-pedal") {
+      this.bikeDriveRemaining = 4.6;
+      return true;
+    }
+    if (target === "bike-kickstand") {
+      this.bikeKickstandDown = !this.bikeKickstandDown;
+      return true;
+    }
+    if (target === "bike-handlebar") return true;
     return false;
   }
 
@@ -388,6 +416,18 @@ export class StudioRoom {
     this.raycaster.setFromCamera(this.rayPointer, this.camera);
     const hit = this.raycaster.intersectObjects(this.hitTargets, false)[0];
     return (hit?.object.userData.studioTarget as StudioTargetId | undefined) ?? null;
+  }
+
+  hitTestViewport(
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+  ): StudioTargetId | null {
+    return this.hitTest(new THREE.Vector2(
+      (x / Math.max(width, 1)) * 2 - 1,
+      (y / Math.max(height, 1)) * 2 - 1,
+    ));
   }
 
   update(
@@ -433,16 +473,13 @@ export class StudioRoom {
       group.scale.setScalar(scale);
     });
 
-    this.updateAmbientObjects(elapsed, reducedMotion);
+    this.updateAmbientObjects(elapsed, delta, reducedMotion);
     if (!reducedMotion) {
       const globeSpeed = this.activePortalTarget === "portal-archipelago"
         ? 0.24 + this.portalCharge * 2.8
         : 0.16;
       this.globeRotor.rotation.y += delta * globeSpeed;
     }
-    this.plant.rotation.z = reducedMotion
-      ? 0
-      : Math.sin(elapsed * 0.75) * 0.018 * this.ambientMotionScale;
     const portalActive =
       this.portalState === "preparing" || this.portalState === "crossing";
     const portalDamping = reducedMotion
@@ -496,22 +533,12 @@ export class StudioRoom {
       this.night ? 0.3 : 1.1,
       damping,
     );
-    this.deskLamp.intensity = THREE.MathUtils.lerp(
-      this.deskLamp.intensity,
-      this.lampOn ? (this.night ? 6.4 : 3.2) : 0,
-      damping,
-    );
-    this.lampBulbMaterial.emissiveIntensity = THREE.MathUtils.lerp(
-      this.lampBulbMaterial.emissiveIntensity,
-      this.lampOn ? 3.2 : 0.08,
-      damping,
-    );
     this.wallMaterial.color.lerp(this.night ? NIGHT_WALL : DAY_WALL, damping);
     this.floorMaterial.color.lerp(this.night ? NIGHT_FLOOR : DAY_FLOOR, damping);
     return this.hovered;
   }
 
-  private updateAmbientObjects(elapsed: number, reducedMotion: boolean): void {
+  private updateAmbientObjects(elapsed: number, delta: number, reducedMotion: boolean): void {
     const motion = reducedMotion ? 0 : this.ambientMotionScale;
 
     // 窗扇用开、停、关、停四段节奏，避免持续往复造成机械感。
@@ -527,29 +554,61 @@ export class StudioRoom {
     this.windowCasements[0].rotation.y = -windowOpen * 0.48 * motion;
     this.windowCasements[1].rotation.y = windowOpen * 0.48 * motion;
 
-    // 椅子只在少数时段轻微回转，并在每次方向变化后停留片刻。
-    const chairCycle = ((elapsed + 5) % 36) / 36;
+    // 椅面间歇完成一整圈回转；循环归零时 2π 与初始朝向重合，不会出现方向跳变。
+    const chairCycle = ((elapsed + 4) % 24) / 24;
     let chairYaw = 0;
-    if (chairCycle >= 0.18 && chairCycle < 0.32) {
-      chairYaw = THREE.MathUtils.smoothstep(chairCycle, 0.18, 0.32) * 0.09;
-    } else if (chairCycle >= 0.32 && chairCycle < 0.45) {
-      chairYaw = 0.09;
-    } else if (chairCycle >= 0.45 && chairCycle < 0.59) {
-      chairYaw = THREE.MathUtils.lerp(
-        0.09,
-        -0.07,
-        THREE.MathUtils.smoothstep(chairCycle, 0.45, 0.59),
-      );
-    } else if (chairCycle >= 0.59 && chairCycle < 0.72) {
-      chairYaw = -0.07;
-    } else if (chairCycle >= 0.72 && chairCycle < 0.86) {
-      chairYaw = THREE.MathUtils.lerp(
-        -0.07,
-        0,
-        THREE.MathUtils.smoothstep(chairCycle, 0.72, 0.86),
-      );
+    if (chairCycle >= 0.58 && chairCycle < 0.8) {
+      chairYaw = THREE.MathUtils.smoothstep(chairCycle, 0.58, 0.8) * Math.PI * 2;
+    } else if (chairCycle >= 0.8) {
+      chairYaw = Math.PI * 2;
     }
-    this.chair.rotation.y = chairYaw * motion;
+    this.chair.rotation.y = motion > 0 ? chairYaw : 0;
+
+    const drawerDamping = reducedMotion
+      ? 1
+      : 1 - Math.exp(-Math.max(delta, 1 / 60) * 8);
+    this.drawer.position.z = THREE.MathUtils.lerp(
+      this.drawer.position.z,
+      this.drawerOpen ? 0.62 : 0,
+      drawerDamping,
+    );
+
+    this.updateBikeInteraction(delta, reducedMotion);
+
+    // 六根弦按扫弦方向依次起振，振幅快速衰减，避免持续抖动抢占场景注意力。
+    const strumTime = (elapsed + 11) % 12;
+    const picking = motion > 0 && strumTime < 0.52;
+    const pickProgress = THREE.MathUtils.smoothstep(strumTime, 0, 0.52);
+    this.guitarPick.visible = picking;
+    this.guitarPick.position.x = THREE.MathUtils.lerp(-0.2, 0.2, pickProgress);
+    this.guitarPick.rotation.z = THREE.MathUtils.lerp(0.34, -0.34, pickProgress);
+    let strumEnergy = 0;
+    this.guitarStrings.forEach((string, index) => {
+      const age = strumTime - index * 0.075;
+      const active = motion > 0 && age >= 0 && age < 0.95;
+      const energy = active
+        ? Math.sin(Math.min(1, age / 0.11) * Math.PI / 2) * Math.exp(-age * 4.2)
+        : 0;
+      const amplitude = energy * 0.06 * motion;
+      strumEnergy = Math.max(strumEnergy, energy);
+      const position = string.line.geometry.getAttribute("position") as THREE.BufferAttribute;
+      for (let point = 0; point < position.count; point += 1) {
+        const progress = point / (position.count - 1);
+        const baseX = THREE.MathUtils.lerp(string.bridgeX, string.nutX, progress);
+        const wave = Math.sin(progress * Math.PI)
+          * Math.sin(age * 82 + progress * Math.PI * 3);
+        position.setXYZ(
+          point,
+          baseX + wave * amplitude,
+          THREE.MathUtils.lerp(0.46, string.nutY, progress),
+          string.z,
+        );
+      }
+      position.needsUpdate = true;
+      string.line.visible = amplitude > 0.0005;
+    });
+    this.guitar.rotation.z = -0.055
+      + Math.sin(strumTime * 30) * strumEnergy * 0.012 * motion;
 
     // 书本保持持续弹跳，让书架上的传送提示在静态房间里更容易被注意到。
     const chorus = THREE.MathUtils.smoothstep(Math.sin(elapsed * 0.22 - 1.1), 0.42, 0.9)
@@ -574,6 +633,58 @@ export class StudioRoom {
       note.scale.setScalar(0.72 + Math.sin(travel * Math.PI) * 0.32);
       this.noteMaterials[index].opacity = opacity;
     });
+  }
+
+  private updateBikeInteraction(delta: number, reducedMotion: boolean): void {
+    const motion = reducedMotion ? 0 : this.ambientMotionScale;
+    const damping = reducedMotion ? 1 : 1 - Math.exp(-Math.max(delta, 1 / 60) * 8);
+    const idleCycle = reducedMotion ? 0 : Math.sin(this.lastElapsed * 2.4);
+    this.bike.steering.rotation.y = THREE.MathUtils.lerp(
+      this.bike.steering.rotation.y,
+      this.desiredBikeSteer + idleCycle * 0.045 * motion,
+      damping,
+    );
+    this.bike.kickstand.rotation.z = THREE.MathUtils.lerp(
+      this.bike.kickstand.rotation.z,
+      this.bikeKickstandDown ? 0 : -1.22,
+      damping,
+    );
+    this.bike.root.rotation.x = THREE.MathUtils.lerp(
+      this.bike.root.rotation.x,
+      this.bikeKickstandDown ? 0 : -0.075,
+      damping,
+    );
+    this.bike.root.rotation.z = reducedMotion
+      ? 0
+      : Math.sin(this.lastElapsed * 3.2) * 0.012 * motion;
+
+    if ((reducedMotion || motion === 0) && this.bikeDriveRemaining > 0) {
+      this.bikeDriveAngle += Math.PI / 3;
+      this.bikeDriveRemaining = 0;
+    } else if (this.bikeDriveRemaining > 0 && delta > 0) {
+      const progress = 1 - this.bikeDriveRemaining / 4.6;
+      const accelerate = THREE.MathUtils.smoothstep(progress, 0, 0.16);
+      const decelerate = 1 - THREE.MathUtils.smoothstep(progress, 0.7, 1);
+      const speed = 8.6 * accelerate * decelerate * motion;
+      this.bikeDriveAngle += delta * speed;
+      this.bikeChainPhase = (this.bikeChainPhase + delta * speed * 0.075) % 1;
+      this.bikeDriveRemaining = Math.max(0, this.bikeDriveRemaining - delta);
+      updateStudioMeridaChain(this.bike, this.bikeChainPhase);
+    }
+
+    this.bike.crankset.rotation.z = -this.bikeDriveAngle;
+    this.bike.pedals.forEach((pedal) => {
+      pedal.rotation.z = this.bikeDriveAngle;
+    });
+    this.bike.rearWheel.rotation.z = -this.bikeDriveAngle * 2.8;
+    this.bike.cassette.rotation.z = -this.bikeDriveAngle * 2.8;
+    this.bike.jockeyWheels.forEach((wheel, index) => {
+      wheel.rotation.z = this.bikeDriveAngle * (index === 0 ? 3.8 : -4.2);
+    });
+    const driveRock = this.bikeDriveRemaining > 0
+      ? Math.sin(this.bikeDriveAngle * 2) * 0.004 * motion
+      : 0;
+    this.bike.root.position.y = 0.06 + driveRock;
   }
 
   dispose(): void {

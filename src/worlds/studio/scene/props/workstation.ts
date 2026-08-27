@@ -1,12 +1,14 @@
-// Studio 工作台资产负责桌面、鼠标、杯子、椅子和桌灯几何。
-// 桌灯发光材质、命中区和展品注册由 StudioRoom 注入与持有。
+// Studio 工作台资产负责桌面、抽屉、椅子和桌面随身物件的几何组合。
+// 电脑、水杯等独立物件仍拆到各自 prop，由 StudioRoom 统一注册和驱动。
 import * as THREE from "three";
 import type { StudioExhibitBinding } from "../../binding";
 import type { StudioPropKit } from "./studio-prop-kit";
+import { createStudioWaterBottle } from "./water-bottle";
 
 export interface StudioWorkstationParts {
   readonly group: THREE.Group;
   readonly chair: THREE.Group;
+  readonly drawer: THREE.Group;
 }
 
 export function createStudioWorkstation(
@@ -15,7 +17,6 @@ export function createStudioWorkstation(
   materials: {
     readonly deskWoodTexture: THREE.Texture;
     readonly fabricTexture: THREE.Texture;
-    readonly lampBulbMaterial: THREE.Material;
   },
 ): StudioWorkstationParts {
   const group = new THREE.Group();
@@ -24,19 +25,17 @@ export function createStudioWorkstation(
     map: materials.deskWoodTexture,
     roughness: 0.5,
   });
-  const dark = kit.material({ color: 0x17191c, roughness: 0.36, metalness: 0.24 });
   const metal = kit.material({ color: 0x34383b, roughness: 0.26, metalness: 0.72 });
   createStudioDeskSurface(kit, group, wood);
   createStudioDeskLegs(kit, group, metal);
-  createStudioDeskDrawer(kit, group, wood, metal);
-  kit.roundedBox(group, [0.34, 0.075, 0.52], [1.08, 1.67, -2.82], dark, 0.08);
-  createStudioMug(kit, group, wood, metal);
+  const drawer = createStudioDeskDrawer(kit, group, wood, metal);
+  createStudioWaterBottle(kit, group);
   const chair = createStudioChair(kit, group, materials.fabricTexture);
-  createStudioDeskLamp(kit, group, dark, materials.lampBulbMaterial);
   kit.scene.add(group);
   kit.registerExhibit(binding, group);
   kit.addHitTarget("workstation", [2.2, 1.5, 0.48], [0, 2.35, -3.56]);
-  return { group, chair };
+  kit.addHitTarget("drawer", [1, 0.52, 0.22], [-1.83, 1.12, -2.46]);
+  return { group, chair, drawer };
 }
 
 export function createStudioDeskSurface(
@@ -65,38 +64,18 @@ export function createStudioDeskDrawer(
   wood: THREE.Material,
   metal: THREE.Material,
 ): THREE.Group {
-  const drawer = new THREE.Group();
-  parent.add(drawer);
-  kit.roundedBox(drawer, [1.04, 0.5, 1.46], [-1.83, 1.12, -3.24], wood, 0.055);
-  for (const y of [1.24, 1.02]) {
+  const cabinet = new THREE.Group();
+  parent.add(cabinet);
+  kit.roundedBox(cabinet, [1.04, 0.5, 1.46], [-1.83, 1.12, -3.24], wood, 0.055);
+  let interactiveDrawer: THREE.Group | null = null;
+  for (const [index, y] of [1.24, 1.02].entries()) {
+    const drawer = new THREE.Group();
+    cabinet.add(drawer);
     kit.roundedBox(drawer, [0.86, 0.16, 1.29], [-1.83, y, -3.18], wood, 0.035);
     kit.roundedBox(drawer, [0.25, 0.025, 0.025], [-1.83, y, -2.52], metal, 0.01);
+    if (index === 0) interactiveDrawer = drawer;
   }
-  return drawer;
-}
-
-export function createStudioMug(
-  kit: StudioPropKit,
-  parent: THREE.Object3D,
-  wood: THREE.Material,
-  metal: THREE.Material,
-): THREE.Group {
-  const mug = new THREE.Group();
-  parent.add(mug);
-  const ceramic = kit.physicalMaterial({
-    color: 0xe8e3da,
-    roughness: 0.18,
-    clearcoat: 0.72,
-    clearcoatRoughness: 0.18,
-  });
-  kit.cylinder(mug, 0.18, 0.16, 0.34, [1.93, 1.78, -2.82], ceramic);
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 12, 28, Math.PI * 1.62), ceramic);
-  handle.position.set(2.12, 1.8, -2.82);
-  handle.rotation.y = Math.PI / 2;
-  mug.add(handle);
-  kit.roundedBox(mug, [0.7, 0.025, 0.42], [1.93, 1.64, -2.82], wood, 0.04);
-  kit.roundedBox(mug, [0.22, 0.03, 0.06], [1.93, 1.69, -2.57], metal, 0.015);
-  return mug;
+  return interactiveDrawer!;
 }
 
 export function createStudioChair(
@@ -104,13 +83,14 @@ export function createStudioChair(
   parent: THREE.Object3D,
   fabricTexture: THREE.Texture,
 ): THREE.Group {
-  // 椅子几何仍使用场景坐标建模，外层枢轴把自动回转锁定在气压杆中心。
+  // 上半部围绕气压杆回转，五星脚与脚轮保持固定，避免整把椅子像陀螺一样转动。
   const chairPivot = new THREE.Group();
   chairPivot.position.set(0, 0, -0.75);
-  const chair = new THREE.Group();
-  chair.position.z = 0.75;
-  chairPivot.add(chair);
-  parent.add(chairPivot);
+  const chairUpper = new THREE.Group();
+  chairUpper.position.z = 0.75;
+  chairPivot.add(chairUpper);
+  const chairBase = new THREE.Group();
+  parent.add(chairPivot, chairBase);
   const meshFabric = kit.material({
     color: 0x77736c,
     map: fabricTexture,
@@ -135,14 +115,14 @@ export function createStudioChair(
   const rubber = kit.material({ color: 0x17191a, roughness: 0.86 });
 
   // 坐垫与白色底壳分开，避免原模型从正面看成一整块黑色盒子。
-  kit.roundedBox(chair, [1.46, 0.18, 1.08], [0, 1.02, -0.75], whiteFrame, 0.16);
-  kit.roundedBox(chair, [1.34, 0.22, 0.96], [0, 1.16, -0.72], cushion, 0.17);
-  kit.roundedBox(chair, [0.58, 0.18, 0.52], [0, 0.91, -0.72], rubber, 0.08);
+  kit.roundedBox(chairUpper, [1.46, 0.18, 1.08], [0, 1.02, -0.75], whiteFrame, 0.16);
+  kit.roundedBox(chairUpper, [1.34, 0.22, 0.96], [0, 1.16, -0.72], cushion, 0.17);
+  kit.roundedBox(chairUpper, [0.58, 0.18, 0.52], [0, 0.91, -0.72], rubber, 0.08);
 
   const back = new THREE.Group();
   back.position.set(0, 2.14, -0.31);
   back.rotation.x = -0.08;
-  chair.add(back);
+  chairUpper.add(back);
   createChairMeshFrame(back, 1.36, 1.42, 0.12, 0.14, whiteFrame, meshFabric);
 
   // 中央脊柱和分体腰托是参考椅后视轮廓的视觉锚点。
@@ -154,27 +134,27 @@ export function createStudioChair(
   const headrest = new THREE.Group();
   headrest.position.set(0, 3.24, -0.13);
   headrest.rotation.x = -0.06;
-  chair.add(headrest);
+  chairUpper.add(headrest);
   createChairMeshFrame(headrest, 0.9, 0.42, 0.1, 0.11, whiteFrame, meshFabric);
-  kit.roundedBox(chair, [0.16, 0.5, 0.12], [0, 2.92, -0.12], whiteFrame, 0.055);
+  kit.roundedBox(chairUpper, [0.16, 0.5, 0.12], [0, 2.92, -0.12], whiteFrame, 0.055);
 
   for (const x of [-0.72, 0.72]) {
-    kit.tubeBetween(chair, [x * 0.88, 1.03, -0.68], [x, 1.35, -0.58], 0.06, whiteFrame);
-    kit.tubeBetween(chair, [x, 1.35, -0.58], [x, 1.56, -0.49], 0.06, whiteFrame);
-    kit.roundedBox(chair, [0.3, 0.1, 0.68], [x, 1.58, -0.58], whiteFrame, 0.05);
-    kit.roundedBox(chair, [0.24, 0.06, 0.58], [x, 1.64, -0.57], cushion, 0.035);
+    kit.tubeBetween(chairUpper, [x * 0.88, 1.03, -0.68], [x, 1.35, -0.58], 0.06, whiteFrame);
+    kit.tubeBetween(chairUpper, [x, 1.35, -0.58], [x, 1.56, -0.49], 0.06, whiteFrame);
+    kit.roundedBox(chairUpper, [0.3, 0.1, 0.68], [x, 1.58, -0.58], whiteFrame, 0.05);
+    kit.roundedBox(chairUpper, [0.24, 0.06, 0.58], [x, 1.64, -0.57], cushion, 0.035);
   }
 
-  kit.cylinder(chair, 0.11, 0.11, 0.66, [0, 0.63, -0.75], chrome);
-  kit.cylinder(chair, 0.16, 0.16, 0.5, [0, 0.54, -0.75], whiteFrame);
-  kit.cylinder(chair, 0.23, 0.2, 0.18, [0, 0.32, -0.75], whiteFrame);
+  kit.cylinder(chairBase, 0.11, 0.11, 0.66, [0, 0.63, -0.75], chrome);
+  kit.cylinder(chairBase, 0.16, 0.16, 0.5, [0, 0.54, -0.75], whiteFrame);
+  kit.cylinder(chairBase, 0.23, 0.2, 0.18, [0, 0.32, -0.75], whiteFrame);
   for (let index = 0; index < 5; index += 1) {
     const angle = (index / 5) * Math.PI * 2;
     const endX = Math.sin(angle) * 0.78;
     const endZ = -0.75 + Math.cos(angle) * 0.78;
-    kit.tubeBetween(chair, [0, 0.29, -0.75], [endX, 0.17, endZ], 0.065, whiteFrame);
-    kit.tubeBetween(chair, [endX, 0.17, endZ], [endX, 0.1, endZ], 0.035, chrome);
-    kit.cylinder(chair, 0.095, 0.095, 0.18, [endX, 0.08, endZ], rubber, [Math.PI / 2, 0, 0]);
+    kit.tubeBetween(chairBase, [0, 0.29, -0.75], [endX, 0.17, endZ], 0.065, whiteFrame);
+    kit.tubeBetween(chairBase, [endX, 0.17, endZ], [endX, 0.1, endZ], 0.035, chrome);
+    kit.cylinder(chairBase, 0.095, 0.095, 0.18, [endX, 0.08, endZ], rubber, [Math.PI / 2, 0, 0]);
   }
   return chairPivot;
 }
@@ -226,30 +206,4 @@ function createChairPanelPoints(width: number, height: number): THREE.Vector2[] 
   ];
   const curve = new THREE.CatmullRomCurve3(anchors, true, "catmullrom", 0.18);
   return curve.getSpacedPoints(40).map((point) => new THREE.Vector2(point.x, point.y));
-}
-
-export function createStudioDeskLamp(
-  kit: StudioPropKit,
-  parent: THREE.Object3D,
-  material: THREE.Material,
-  lampBulbMaterial: THREE.Material,
-): THREE.Group {
-  const lamp = new THREE.Group();
-  parent.add(lamp);
-  const joint = kit.material({ color: 0x52585d, roughness: 0.22, metalness: 0.78 });
-  kit.cylinder(lamp, 0.34, 0.38, 0.09, [1.55, 1.62, -3.2], material);
-  kit.tubeBetween(lamp, [1.55, 1.68, -3.2], [1.72, 2.3, -3.2], 0.045, joint);
-  kit.tubeBetween(lamp, [1.72, 2.3, -3.2], [1.24, 2.78, -3.2], 0.045, joint);
-  for (const point of [[1.55, 1.68, -3.2], [1.72, 2.3, -3.2]] as const) {
-    const jointBall = new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 16), joint);
-    jointBall.position.set(point[0], point[1], point[2]);
-    lamp.add(jointBall);
-  }
-  const shade = kit.cylinder(lamp, 0.18, 0.42, 0.52, [1.12, 2.89, -3.2], material, [0, 0, -1.08]);
-  shade.userData.noShadow = true;
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), lampBulbMaterial);
-  bulb.position.set(0.92, 2.98, -3.2);
-  lamp.add(bulb);
-  kit.addHitTarget("lamp", [1.15, 1.9, 0.85], [1.42, 2.2, -3.16]);
-  return lamp;
 }

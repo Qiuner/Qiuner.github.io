@@ -12,7 +12,6 @@ interface StudioOverlayOptions {
   readonly bindings: readonly StudioExhibitBinding[];
   readonly onEnter: () => void;
   readonly onSelect: (id: StudioExhibitId | null) => void;
-  readonly onLampToggle: () => boolean;
   readonly onNightChange: (night: boolean) => void;
 }
 
@@ -30,25 +29,25 @@ const TARGET_LABELS: Record<StudioTargetId, string> = {
   "roadmap-board": "查看 AI 工程演进地图",
   "contribution-frame": "查看 3D 贡献图项目",
   "photo-wall": "翻阅骑行照片",
-  lamp: "开关桌灯",
+  drawer: "打开或关闭桌面抽屉",
+  "bike-pedal": "踩动踏板，观察传动系统",
+  "bike-handlebar": "拖动车把控制前轮转向",
+  "bike-kickstand": "收起或放下自行车脚撑",
   "portal-cosmic": "穿过星门，前往宇宙世界",
   "portal-linework": "推开纸稿门，返回线稿世界",
-  "portal-archipelago": "转动世界罗盘，前往群岛世界",
+  "portal-archipelago": "转动小地球仪，前往群岛世界",
 };
 
 export function createStudioOverlay(options: StudioOverlayOptions) {
   const root = document.createElement("div");
   root.className = "studio-ui-root";
   root.innerHTML = `
-    <div class="studio-toolbar" aria-label="工作室环境控制">
-      <button type="button" data-studio-lamp aria-label="开关桌灯" aria-pressed="false">
-        <span class="studio-toggle-dot"></span><b>LIGHT</b>
-      </button>
+    <div class="studio-toolbar" aria-label="Qiuner’s Room 环境控制">
       <button type="button" data-studio-time aria-label="切换昼夜" aria-pressed="false">
         <span class="studio-toggle-dot"></span><b>DAY / NIGHT</b>
       </button>
     </div>
-    <nav class="studio-index" data-studio-index aria-label="工作室展品"></nav>
+    <nav class="studio-index" data-studio-index aria-label="Qiuner’s Room 展品"></nav>
     <p class="studio-hint" data-studio-hint aria-live="polite"></p>
     <aside class="studio-detail" data-studio-detail role="dialog" aria-modal="false" aria-labelledby="studio-detail-title" hidden inert>
       <button class="studio-close" type="button" data-studio-close aria-label="关闭详情">&#215;</button>
@@ -73,7 +72,6 @@ export function createStudioOverlay(options: StudioOverlayOptions) {
   const tags = root.querySelector<HTMLElement>("[data-studio-tags]")!;
   const links = root.querySelector<HTMLElement>("[data-studio-links]")!;
   const hint = root.querySelector<HTMLElement>("[data-studio-hint]")!;
-  const lampButton = root.querySelector<HTMLButtonElement>("[data-studio-lamp]")!;
   const timeButton = root.querySelector<HTMLButtonElement>("[data-studio-time]")!;
   const indexButtons = new Map<StudioExhibitId, HTMLButtonElement>();
   let currentHint: StudioTargetId | null = null;
@@ -181,9 +179,6 @@ export function createStudioOverlay(options: StudioOverlayOptions) {
   };
 
   closeButton.addEventListener("click", hide);
-  lampButton.addEventListener("click", () => {
-    lampButton.setAttribute("aria-pressed", String(options.onLampToggle()));
-  });
   timeButton.addEventListener("click", () => {
     const night = timeButton.getAttribute("aria-pressed") !== "true";
     timeButton.setAttribute("aria-pressed", String(night));
@@ -204,9 +199,6 @@ export function createStudioOverlay(options: StudioOverlayOptions) {
       currentHint = target;
       hint.textContent = target ? TARGET_LABELS[target] : "";
       hint.classList.toggle("is-visible", Boolean(target));
-    },
-    syncLamp(on: boolean) {
-      lampButton.setAttribute("aria-pressed", String(on));
     },
     setActivity(active: boolean) {
       root.hidden = !active;

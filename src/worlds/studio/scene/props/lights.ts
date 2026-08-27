@@ -1,4 +1,4 @@
-// Studio 灯光资产负责摆放工作室的环境光、太阳光、窗光、反弹光和桌灯光源。
+// Studio 灯光资产负责摆放房间的环境光、太阳光、窗光和反弹光源。
 // 灯光强度和阴影质量仍由 StudioRoom 的状态循环与 QualityBudget 驱动。
 import type * as THREE from "three";
 import type { StudioPropKit } from "./studio-prop-kit";
@@ -8,7 +8,6 @@ export interface StudioLightingRig {
   readonly sun: THREE.DirectionalLight;
   readonly windowFill: THREE.DirectionalLight;
   readonly roomBounce: THREE.PointLight;
-  readonly deskLamp: THREE.PointLight;
 }
 
 export function createStudioLights(kit: StudioPropKit, rig: StudioLightingRig): void {
@@ -26,6 +25,4 @@ export function createStudioLights(kit: StudioPropKit, rig: StudioLightingRig): 
   kit.scene.add(rig.windowFill, rig.windowFill.target);
   rig.roomBounce.position.set(2.2, 2.7, 2.8);
   kit.scene.add(rig.roomBounce);
-  rig.deskLamp.position.set(0.82, 3.05, -2.72);
-  kit.scene.add(rig.deskLamp);
 }
