@@ -28,7 +28,11 @@
 
 ### World Binding（世界映射）
 
-个人资料条目 ID 到某个世界内角色的映射。一个项目在 Archipelago World 中可以是一座岛，在 Cosmic World 中可以是一座空间站。坐标、材质、相机路径与交互角色都放在这里。
+个人资料条目 ID 到某个世界内角色的映射。一个项目或经历在 Archipelago World 中可以是一座岛，在 Cosmic World 中可以是一座空间站，在 Jianghu World 中可以是一名讲述者。坐标、材质、相机路径与交互角色都放在这里。
+
+### Jianghu Behavior Archetype（江湖行为原型）
+
+Jianghu World 根据 Portfolio Entry 的种类、Collection 与 tags 选择的复用行为类别。它负责讲述者的待机节奏、活动范围与江湖口吻，不改变 Content Kernel 的事实。新增 Entry 默认归入既有原型；只有无法由语义分类表达的个性动作才使用 Entry 特例。
 
 ### World Module（世界模块）
 

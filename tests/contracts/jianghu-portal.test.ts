@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { JianghuScene } from "../../src/worlds/jianghu/jianghu-scene";
 import {
-  JIANGHU_AGENTS,
+  JIANGHU_GUIDE,
   JIANGHU_PORTAL_AGENT_ID,
 } from "../../src/worlds/jianghu/jianghu-agents.config";
 
@@ -18,9 +18,7 @@ describe("Jianghu Portal guide", () => {
     const dialogue = scene.root.querySelector<HTMLElement>(
       "[data-jianghu-dialog]",
     );
-    const guideSpec = JIANGHU_AGENTS.find(
-      (agent) => agent.id === JIANGHU_PORTAL_AGENT_ID,
-    );
+    const guideSpec = JIANGHU_GUIDE;
 
     expect(scene.root.ownerDocument.head.textContent).toContain(
       'html[data-world="jianghu"]:not([data-portal-journey]) .portal-layer',
