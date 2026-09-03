@@ -2,6 +2,8 @@
 // 世界坐标、相机路径、视觉角色和布局都必须放在各 World Binding 中。
 import type {
   PortfolioCollection,
+  PortfolioEntry,
+  PortfolioExperience,
   PortfolioPerson,
   PortfolioProject,
 } from "./types";
@@ -107,7 +109,92 @@ export const portfolio = {
       summary: "从福建闽侯骑到湖南长沙韶山。",
       description:
         "爆胎、补胎、露营、沿闽江前进、把车推进酒店，也把一次长途骑行变成屏幕之外的个人注脚。",
+      entryIds: ["ride-to-shaoshan"],
+      media: [],
+    },
+    {
+      id: "projects",
+      title: "Projects in Motion",
+      summary: "开源之外，仍在演化的作品。",
+      description:
+        "课程、比赛、实验与长期项目，在这里保留过程、结果和继续生长的方向。",
       entryIds: [],
+      media: [],
+    },
+  ] satisfies readonly PortfolioCollection[],
+  experiences: [
+    {
+      kind: "experience",
+      id: "ride-to-shaoshan",
+      title: "Ride to Shaoshan",
+      summary: "从福建闽侯骑到湖南长沙韶山。",
+      description:
+        "爆胎、补胎、露营、沿闽江前进、把车推进酒店，也把一次长途骑行变成屏幕之外的个人注脚。",
+      moments: [
+        {
+          id: "ride-04-shuikou-bike",
+          number: "01",
+          eyebrow: "RIDE LOG",
+          title: "水口镇的第一张车照",
+          summary: "把整段骑行的入口，先放在最能代表路感的一张图上。",
+          description:
+            "这张图对应你在水口镇拍车与江湖照片的时刻，也适合当成进入骑行章节后的第一幕。",
+        },
+        {
+          id: "ride-01-flat-tire-tools",
+          number: "02",
+          eyebrow: "DAY 01",
+          title: "第一次自己补胎",
+          summary: "爆胎把旅程按停，也把补胎这件事变成了第一课。",
+          description:
+            "这两张图放在一起看，刚好能把“车坏了”到“自己修好”的过程说完整。",
+        },
+        {
+          id: "ride-02-flat-tire-repair",
+          number: "03",
+          eyebrow: "DAY 01",
+          title: "补胎完成后的确认",
+          summary: "修车不只是修车，还是一次很具体的自救。",
+          description:
+            "第二张补胎照片可以作为上一张的延续，强调你是真的把车重新推回了路上。",
+        },
+        {
+          id: "ride-03-tankou-camp",
+          number: "04",
+          eyebrow: "CAMP",
+          title: "谭口村的露营夜",
+          summary: "骑行不只是往前，也包括在村子里安顿下来。",
+          description:
+            "露营、煮饭、采野果这一幕很适合放在中段，让整段经历有一个慢下来的呼吸。",
+        },
+        {
+          id: "ride-05-shuikou-town",
+          number: "05",
+          eyebrow: "TOWN",
+          title: "水口镇的公路与广场",
+          summary: "一座建在公路上的小镇，像补给点，也像路上的风景。",
+          description:
+            "这张可以放在露营之后，讲你继续沿闽江往前时看到的城镇结构和停靠痕迹。",
+        },
+        {
+          id: "ride-06-nanping-hotel",
+          number: "06",
+          eyebrow: "STAY",
+          title: "把车推进酒店",
+          summary: "路上不是只有风景，也有临时的住处和现实的安排。",
+          description:
+            "这张图很适合放在章节后段，作为“今天先到这里”的落点。",
+        },
+        {
+          id: "ride-07-minjiang-rainbow",
+          number: "07",
+          eyebrow: "RIVER",
+          title: "闽江边遇到彩虹",
+          summary: "最后用一张带天气变化的照片收尾，旅程会更完整。",
+          description:
+            "彩虹和水面很适合放成章节结尾，让这次长途骑行有一个带回声的收束。",
+        },
+      ],
       media: [
         {
           id: "ride-01-flat-tire-tools",
@@ -159,19 +246,12 @@ export const portfolio = {
           caption: "沿闽江继续向前时，路上出现了一道彩虹。",
         },
       ],
+      tags: ["Cycling", "Journey", "Life"],
     },
-    {
-      id: "projects",
-      title: "Projects in Motion",
-      summary: "开源之外，仍在演化的作品。",
-      description:
-        "课程、比赛、实验与长期项目，在这里保留过程、结果和继续生长的方向。",
-      entryIds: [],
-      media: [],
-    },
-  ] satisfies readonly PortfolioCollection[],
+  ] satisfies readonly PortfolioExperience[],
   projects: [
     {
+      kind: "project",
       id: "claude-nexus",
       title: "Claude Nexus",
       summary: "Claude.ai 的一体化增强套件。",
@@ -206,6 +286,7 @@ export const portfolio = {
       tags: ["AI", "Browser", "Open Source"],
     },
     {
+      kind: "project",
       id: "ai-application-roadmap",
       title: "AI Application Roadmap",
       summary: "一张双语的 AI 应用工程演进地图。",
@@ -240,6 +321,7 @@ export const portfolio = {
       tags: ["AI Engineering", "Knowledge", "Open Source"],
     },
     {
+      kind: "project",
       id: "isometric-contributions-plus",
       title: "Isometric Contributions+",
       summary: "把贡献记录变成可观察的三维地形。",
@@ -269,6 +351,7 @@ export const portfolio = {
       tags: ["Three.js", "Git", "Visualization"],
     },
     {
+      kind: "project",
       id: "dsh-desktop-contribution",
       title: "DSH Desktop",
       summary: "参与 DeepSeek Harness Desktop 的桌面端工程协作。",
@@ -303,6 +386,7 @@ export const portfolio = {
       tags: ["Open Source", "Desktop", "Diagnostics", "Cross-platform"],
     },
     {
+      kind: "project",
       id: "dsh-tui-contribution",
       title: "dsh-TUI",
       summary: "参与 DSH 终端 UI 的输入、渲染和发布链路修复。",
@@ -337,6 +421,7 @@ export const portfolio = {
       tags: ["Open Source", "Terminal", "Windows", "Input"],
     },
     {
+      kind: "project",
       id: "dsh-web-ui-contribution",
       title: "dsh-web-ui",
       summary: "参与 DSH Web UI 的状态一致性与插件体验修复。",
@@ -376,23 +461,37 @@ export const portfolio = {
 const projectsById = new Map(
   portfolio.projects.map((project) => [project.id, project]),
 );
-const collectionsById = new Map(
+const experiencesById = new Map(
+  portfolio.experiences.map((experience) => [experience.id, experience]),
+);
+const entries = [
+  ...portfolio.projects,
+  ...portfolio.experiences,
+];
+const entriesById = new Map<string, PortfolioEntry>(
+  entries.map((entry) => [entry.id, entry]),
+);
+const collectionsById = new Map<string, PortfolioCollection>(
   portfolio.collections.map((collection) => [collection.id, collection]),
 );
 
 export type PortfolioProjectId = (typeof portfolio.projects)[number]["id"];
+export type PortfolioExperienceId = (typeof portfolio.experiences)[number]["id"];
+export type PortfolioEntryId = PortfolioProjectId | PortfolioExperienceId;
 export type PortfolioCollectionId =
   (typeof portfolio.collections)[number]["id"];
 export type PortfolioPersonId = (typeof portfolio.person)["id"];
 
 function validatePortfolio(): void {
   const projectIds = new Set<string>();
+  const entryIds = new Set<string>();
 
   for (const project of portfolio.projects) {
     if (projectIds.has(project.id)) {
       throw new Error(`Duplicate Portfolio Project ID: ${project.id}`);
     }
     projectIds.add(project.id);
+    entryIds.add(project.id);
 
     const linkIds = new Set<string>();
     for (const link of project.links) {
@@ -415,15 +514,47 @@ function validatePortfolio(): void {
     }
   }
 
+  for (const experience of portfolio.experiences) {
+    if (entryIds.has(experience.id)) {
+      throw new Error(`Duplicate Portfolio Entry ID: ${experience.id}`);
+    }
+    entryIds.add(experience.id);
+
+    const mediaIds = new Set<string>();
+    for (const media of experience.media) {
+      if (mediaIds.has(media.id)) {
+        throw new Error(
+          `Duplicate media ID in Portfolio Experience ${experience.id}: ${media.id}`,
+        );
+      }
+      mediaIds.add(media.id);
+    }
+
+    const momentIds = new Set<string>();
+    for (const moment of experience.moments) {
+      if (momentIds.has(moment.id)) {
+        throw new Error(
+          `Duplicate moment ID in Portfolio Experience ${experience.id}: ${moment.id}`,
+        );
+      }
+      if (!mediaIds.has(moment.id)) {
+        throw new Error(
+          `Portfolio Experience ${experience.id} moment has no matching media: ${moment.id}`,
+        );
+      }
+      momentIds.add(moment.id);
+    }
+  }
+
   const collectionIds = new Set<string>();
-  for (const collection of portfolio.collections) {
+  for (const collection of portfolio.collections as readonly PortfolioCollection[]) {
     if (collectionIds.has(collection.id)) {
       throw new Error(`Duplicate Portfolio Collection ID: ${collection.id}`);
     }
     collectionIds.add(collection.id);
 
     for (const entryId of collection.entryIds) {
-      if (!projectIds.has(entryId)) {
+      if (!entryIds.has(entryId)) {
         throw new Error(
           `Portfolio Collection ${collection.id} references unknown entry: ${entryId}`,
         );
@@ -450,10 +581,36 @@ export function portfolioProjectById(id: PortfolioProjectId) {
   return project;
 }
 
-export function portfolioCollectionById(id: PortfolioCollectionId) {
+export function portfolioExperienceById(id: PortfolioExperienceId) {
+  const experience = experiencesById.get(id);
+  if (!experience) throw new Error(`Unknown Portfolio Experience: ${id}`);
+  return experience;
+}
+
+export function portfolioEntryById(id: PortfolioEntryId): PortfolioEntry {
+  const entry = entriesById.get(id);
+  if (!entry) throw new Error(`Unknown Portfolio Entry: ${id}`);
+  return entry;
+}
+
+export function portfolioEntries() {
+  return entries;
+}
+
+export function portfolioCollectionById(
+  id: PortfolioCollectionId,
+): PortfolioCollection {
   const collection = collectionsById.get(id);
   if (!collection) throw new Error(`Unknown Portfolio Collection: ${id}`);
   return collection;
+}
+
+export function portfolioCollectionEntries(
+  id: PortfolioCollectionId,
+): readonly PortfolioEntry[] {
+  return portfolioCollectionById(id).entryIds.map((entryId) =>
+    portfolioEntryById(entryId as PortfolioEntryId),
+  );
 }
 
 export function portfolioPersonById(id: PortfolioPersonId) {

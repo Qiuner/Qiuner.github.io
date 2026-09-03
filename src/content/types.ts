@@ -40,6 +40,7 @@ export interface PortfolioPerson {
 }
 
 export interface PortfolioProject {
+  kind: "project";
   id: string;
   title: string;
   summary: string;
@@ -49,6 +50,28 @@ export interface PortfolioProject {
   media: readonly PortfolioMedia[];
   tags: readonly string[];
 }
+
+export interface PortfolioExperienceMoment {
+  id: string;
+  number: string;
+  eyebrow: string;
+  title: string;
+  summary: string;
+  description: string;
+}
+
+export interface PortfolioExperience {
+  kind: "experience";
+  id: string;
+  title: string;
+  summary: string;
+  description: string;
+  moments: readonly PortfolioExperienceMoment[];
+  media: readonly PortfolioMedia[];
+  tags: readonly string[];
+}
+
+export type PortfolioEntry = PortfolioProject | PortfolioExperience;
 
 export interface PortfolioCollection {
   id: string;
