@@ -3,7 +3,7 @@
 // 这里维护展示数据；实时 Three.js 预览生命周期由资产墙脚本负责。
 import "../styles.css";
 import { SITE_CONFIG } from "../site.config";
-import { JIANGHU_AGENTS } from "../worlds/jianghu/jianghu-agents.config";
+import { createJianghuBinding } from "../worlds/jianghu/binding";
 
 const sourceModules = import.meta.glob<string>(
   "../**/*.{ts,astro,css,js,json,md}",
@@ -52,7 +52,7 @@ const jianghuBackgroundAssets = [
   },
 ] as const;
 
-const jianghuAgentSpriteAssets = JIANGHU_AGENTS.flatMap((agent) => {
+const jianghuAgentSpriteAssets = createJianghuBinding().agents.flatMap((agent) => {
   if (agent.asset === "guest") {
     return (["idle", "urge", "walk-a", "walk-b"] as const).map((pose) => ({
       id: `jianghu-agent-${agent.folder}-${pose}`,

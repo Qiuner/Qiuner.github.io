@@ -91,7 +91,7 @@ export class IslandObject {
 
     // 迷雾岛预置"沉底+灰化"静息态：离屏门控可能从未 update 过它，
     // 否则会以满色亮岛、未下沉、还带泡沫环的样子闯入画面（超宽视口下可见）。
-    if (this.def.projects.length === 0) {
+    if (!this.def.published) {
       this.applyMood(1, 0); // lastMoodK=1 → foamRadius 返回 0、颜色转灰、缩小
       this.group.position.y = -3.2;
     }

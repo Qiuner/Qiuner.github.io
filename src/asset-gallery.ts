@@ -210,6 +210,8 @@ function createLandmarkBase(): THREE.Group {
 function createIslandDef(theme: IslandDef["theme"], id: string, name: string): IslandDef {
   return {
     id,
+    kind: "project",
+    published: true,
     name,
     builder: "QIUNER",
     description: "Asset preview",

@@ -2,8 +2,7 @@
 // WebGL 布局、拖拽与光照效果由浏览器验证，不在 jsdom 中模拟。
 import { describe, expect, it } from "vitest";
 import {
-  portfolioCollectionById,
-  portfolioPersonById,
+  portfolioExperienceById,
   portfolioProjectById,
 } from "../../src/content/portfolio";
 import { studioBinding } from "../../src/worlds/studio/binding";
@@ -32,9 +31,8 @@ describe("Qiuner’s Room contract", () => {
         continue;
       }
 
-      expect(portfolioPersonById(exhibit.personId).id).toBe(exhibit.personId);
-      const collection = portfolioCollectionById(exhibit.collectionId);
-      const mediaIds = new Set(collection.media.map((media) => media.id));
+      const experience = portfolioExperienceById(exhibit.entryId);
+      const mediaIds = new Set(experience.media.map((media) => media.id));
       exhibit.mediaIds.forEach((mediaId) => expect(mediaIds.has(mediaId)).toBe(true));
     }
   });

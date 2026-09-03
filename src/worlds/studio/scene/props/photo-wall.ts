@@ -1,7 +1,7 @@
 // Studio 照片墙资产负责左墙三张骑行照片的相框布局。
 // 图片资源查找由调用方传入，避免 prop 层读取 Content Kernel。
 import * as THREE from "three";
-import type { StudioProfileBinding } from "../../binding";
+import type { StudioExperienceBinding } from "../../binding";
 import type { StudioPropKit } from "./studio-prop-kit";
 
 interface StudioPhotoWallMedia {
@@ -11,7 +11,7 @@ interface StudioPhotoWallMedia {
 
 export function createStudioPhotoWall(
   kit: StudioPropKit,
-  binding: StudioProfileBinding,
+  binding: StudioExperienceBinding,
   media: readonly StudioPhotoWallMedia[],
 ): THREE.Group {
   const mediaById = new Map(media.map((item) => [item.id, item]));

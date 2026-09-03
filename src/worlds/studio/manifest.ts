@@ -1,7 +1,21 @@
 // Qiuner’s Room 的资源与性能预算；主体模型由程序化几何生成。
 // Manifest 不保存布局或交互状态，只供 Runtime 预加载和质量决策。
 import { defineWorldManifest } from "../../runtime/world-manifest";
+import { portfolioExperienceById } from "../../content/portfolio";
 import { WORLD_NAMING } from "../worlds.config";
+import { studioBinding } from "./binding";
+
+const rideExperience = portfolioExperienceById("ride-to-shaoshan");
+const rideMediaById = new Map(
+  rideExperience.media.map((media) => [media.id, media]),
+);
+const photoWallBinding = studioBinding.find(
+  (binding) => binding.kind === "experience" && binding.id === "photo-wall",
+);
+const rideAssets = photoWallBinding?.mediaIds.flatMap((id) => {
+  const media = rideMediaById.get(id);
+  return media ? [media.src] : [];
+}) ?? [];
 
 export const studioManifest = defineWorldManifest({
   id: WORLD_NAMING.studio.id,
@@ -17,9 +31,7 @@ export const studioManifest = defineWorldManifest({
       "/assets/studio-earth-normal-1024.webp",
     ],
     deferred: [
-      "/assets/cycling/ride-01-flat-tire-tools.webp",
-      "/assets/cycling/ride-04-shuikou-bike.webp",
-      "/assets/cycling/ride-07-minjiang-rainbow.webp",
+      ...rideAssets,
     ],
     quality: {
       high: ["studio-dynamic-shadows"],

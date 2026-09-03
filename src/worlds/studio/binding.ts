@@ -1,8 +1,7 @@
 // Studio Binding 把 Portfolio 条目映射为 Qiuner’s Room 中的可交互物件。
-// 坐标和镜头焦点属于本世界，人物与项目语义仍由 Content Kernel 持有。
+// 坐标和镜头焦点属于本世界，条目语义仍由 Content Kernel 持有。
 import type {
-  PortfolioCollectionId,
-  PortfolioPersonId,
+  PortfolioExperienceId,
   PortfolioProjectId,
 } from "../../content/portfolio";
 
@@ -23,14 +22,13 @@ export interface StudioProjectBinding extends StudioExhibitBindingBase {
   readonly portfolioId: PortfolioProjectId;
 }
 
-export interface StudioProfileBinding extends StudioExhibitBindingBase {
-  readonly kind: "profile";
-  readonly personId: PortfolioPersonId;
-  readonly collectionId: PortfolioCollectionId;
+export interface StudioExperienceBinding extends StudioExhibitBindingBase {
+  readonly kind: "experience";
+  readonly entryId: PortfolioExperienceId;
   readonly mediaIds: readonly string[];
 }
 
-export type StudioExhibitBinding = StudioProjectBinding | StudioProfileBinding;
+export type StudioExhibitBinding = StudioProjectBinding | StudioExperienceBinding;
 
 export const studioBinding = [
   {
@@ -56,10 +54,9 @@ export const studioBinding = [
   },
   {
     id: "photo-wall",
-    kind: "profile",
+    kind: "experience",
     objectLabel: "RIDE PHOTO WALL",
-    personId: "qiuner",
-    collectionId: "life",
+    entryId: "ride-to-shaoshan",
     mediaIds: [
       "ride-01-flat-tire-tools",
       "ride-04-shuikou-bike",
@@ -68,3 +65,21 @@ export const studioBinding = [
     focus: [-5.72, 3.1, -0.5],
   },
 ] as const satisfies readonly StudioExhibitBinding[];
+
+export const studioOmissions = [
+  {
+    entryId: "dsh-desktop-contribution",
+    reason: "Qiuner’s Room 当前只摆放个人主项目与真实生活物件。",
+  },
+  {
+    entryId: "dsh-tui-contribution",
+    reason: "Qiuner’s Room 当前只摆放个人主项目与真实生活物件。",
+  },
+  {
+    entryId: "dsh-web-ui-contribution",
+    reason: "Qiuner’s Room 当前只摆放个人主项目与真实生活物件。",
+  },
+] as const satisfies readonly {
+  entryId: PortfolioProjectId;
+  reason: string;
+}[];

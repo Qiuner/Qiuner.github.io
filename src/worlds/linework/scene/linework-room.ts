@@ -3,11 +3,11 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { PortalJourneyState } from "../../../runtime/contracts";
-import { portfolioCollectionById } from "../../../content/portfolio";
+import { portfolioExperienceById } from "../../../content/portfolio";
 import type {
   LineworkExhibitBinding,
   LineworkExhibitId,
-  LineworkProfileExhibitBinding,
+  LineworkExperienceExhibitBinding,
 } from "../binding";
 import { createLineworkBookshelf } from "./props/bookshelf";
 import { createLineworkCeilingFan } from "./props/ceiling-fan";
@@ -115,18 +115,18 @@ export class LineworkRoom {
     const wallPrintNode = this.registerExhibit(bindings.find((item) => item.id === "wall-print")!, new THREE.Group());
     this.scene.add(wallPrintNode.group);
     createLineworkWallPrint(kit, wallPrintNode.group, wallPrintNode.binding, wallPrintNode.ink);
-    const profileBinding = bindings.find(
-      (item): item is LineworkProfileExhibitBinding => item.kind === "profile",
+    const experienceBinding = bindings.find(
+      (item): item is LineworkExperienceExhibitBinding => item.kind === "experience",
     )!;
-    const photoWallNode = this.registerExhibit(profileBinding, new THREE.Group());
+    const photoWallNode = this.registerExhibit(experienceBinding, new THREE.Group());
     this.scene.add(photoWallNode.group);
-    const collection = portfolioCollectionById(profileBinding.collectionId);
+    const experience = portfolioExperienceById(experienceBinding.entryId);
     createLineworkPhotoWall(
       kit,
       photoWallNode.group,
-      profileBinding,
+      experienceBinding,
       photoWallNode.ink,
-      collection.media,
+      experience.media,
       this.photoMaterial.bind(this),
     );
     createLineworkSofa(kit);

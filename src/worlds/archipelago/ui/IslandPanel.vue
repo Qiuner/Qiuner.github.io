@@ -253,7 +253,9 @@ function handleDocumentClick(event: MouseEvent) {
 
       <section class="island-details">
         <header class="dossier-header">
-          <p class="builder">{{ island.builder }} 的作品岛</p>
+            <p class="builder">
+              {{ island.builder }} 的{{ island.kind === "experience" ? "经历岛" : "作品岛" }}
+            </p>
           <h2>{{ island.name }}</h2>
           <p v-if="island.description" class="island-description">
             {{ island.description }}
@@ -290,14 +292,16 @@ function handleDocumentClick(event: MouseEvent) {
                 >
               </button>
             </div>
-            <p v-else class="empty-section">作品正在整理中</p>
+            <p v-else class="empty-section">
+              {{ island.kind === "experience" ? "这段经历收录在岛上的照片与故事中" : "作品正在整理中" }}
+            </p>
           </section>
         </div>
 
         <button
           class="back"
           type="button"
-          title="离开当前作品岛，返回海面"
+          title="离开当前岛屿，返回海面"
           @click.stop="back"
         >
           <span aria-hidden="true">←</span>

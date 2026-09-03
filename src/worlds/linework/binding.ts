@@ -1,8 +1,7 @@
-// Linework Binding 把 Portfolio Project 映射为线稿房间中的可交互陈设。
-// 这里拥有房间坐标与镜头焦点，不重复保存项目语义内容。
+// Linework Binding 把 Portfolio Project 与 Experience 映射为线稿房间陈设。
+// 这里拥有房间坐标与镜头焦点，不重复保存条目语义内容。
 import type {
-  PortfolioCollectionId,
-  PortfolioPersonId,
+  PortfolioExperienceId,
   PortfolioProjectId,
 } from "../../content/portfolio";
 
@@ -20,16 +19,15 @@ export interface LineworkProjectExhibitBinding extends LineworkExhibitBindingBas
   readonly portfolioId: PortfolioProjectId;
 }
 
-export interface LineworkProfileExhibitBinding extends LineworkExhibitBindingBase {
-  readonly kind: "profile";
-  readonly personId: PortfolioPersonId;
-  readonly collectionId: PortfolioCollectionId;
+export interface LineworkExperienceExhibitBinding extends LineworkExhibitBindingBase {
+  readonly kind: "experience";
+  readonly entryId: PortfolioExperienceId;
   readonly mediaIds: readonly string[];
 }
 
 export type LineworkExhibitBinding =
   | LineworkProjectExhibitBinding
-  | LineworkProfileExhibitBinding;
+  | LineworkExperienceExhibitBinding;
 
 export const lineworkBinding = [
   {
@@ -58,11 +56,10 @@ export const lineworkBinding = [
   },
   {
     id: "photo-wall",
-    kind: "profile",
+    kind: "experience",
     number: "04",
     objectLabel: "RIDE PHOTO WALL",
-    personId: "qiuner",
-    collectionId: "life",
+    entryId: "ride-to-shaoshan",
     mediaIds: [
       "ride-01-flat-tire-tools",
       "ride-02-flat-tire-repair",
@@ -75,3 +72,21 @@ export const lineworkBinding = [
     focus: [-5.65, 3.05, 0.25],
   },
 ] as const satisfies readonly LineworkExhibitBinding[];
+
+export const lineworkOmissions = [
+  {
+    entryId: "dsh-desktop-contribution",
+    reason: "线稿房间当前只陈列个人主项目与完整骑行经历。",
+  },
+  {
+    entryId: "dsh-tui-contribution",
+    reason: "线稿房间当前只陈列个人主项目与完整骑行经历。",
+  },
+  {
+    entryId: "dsh-web-ui-contribution",
+    reason: "线稿房间当前只陈列个人主项目与完整骑行经历。",
+  },
+] as const satisfies readonly {
+  entryId: PortfolioProjectId;
+  reason: string;
+}[];

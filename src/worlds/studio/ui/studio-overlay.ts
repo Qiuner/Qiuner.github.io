@@ -1,8 +1,7 @@
 // Studio UI 只负责环境控制、物件提示和 Portfolio 详情面板。
 // 进入门槛已移除，World 一挂载就处于可交互状态。
 import {
-  portfolioCollectionById,
-  portfolioPersonById,
+  portfolioExperienceById,
   portfolioProjectById,
 } from "../../../content/portfolio";
 import type { StudioExhibitBinding, StudioExhibitId } from "../binding";
@@ -104,15 +103,14 @@ export function createStudioOverlay(options: StudioOverlayOptions) {
       };
     }
 
-    const person = portfolioPersonById(binding.personId);
-    const collection = portfolioCollectionById(binding.collectionId);
-    const mediaById = new Map(collection.media.map((item) => [item.id, item]));
+    const experience = portfolioExperienceById(binding.entryId);
+    const mediaById = new Map(experience.media.map((item) => [item.id, item]));
     return {
-      title: person.name,
-      summary: `${person.summary} ${collection.summary}`,
-      description: `${person.description}\n\n${collection.description}`,
-      tags: person.interests,
-      links: person.links,
+      title: experience.title,
+      summary: experience.summary,
+      description: experience.description,
+      tags: experience.tags,
+      links: [],
       images: binding.mediaIds
         .map((id) => mediaById.get(id))
         .filter((item) => item !== undefined),

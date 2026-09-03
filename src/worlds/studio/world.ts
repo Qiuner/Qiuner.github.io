@@ -96,7 +96,7 @@ export const studioWorld: WorldModule = {
           binding
             ? binding.kind === "project"
               ? binding.portfolioId
-              : binding.collectionId
+              : binding.entryId
             : null,
         );
       },
@@ -113,7 +113,7 @@ export const studioWorld: WorldModule = {
       const binding = studioBinding.find((item) =>
         item.kind === "project"
           ? item.portfolioId === focusId
-          : item.collectionId === focusId,
+          : item.entryId === focusId,
       );
       if (!binding) return false;
       overlay.enter();

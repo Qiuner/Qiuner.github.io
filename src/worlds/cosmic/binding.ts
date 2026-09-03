@@ -2,6 +2,7 @@
 // 这里可以调整标题、路线和对齐方式，但不能改写内容内核的语义。
 import type {
   PortfolioCollectionId,
+  PortfolioExperienceId,
   PortfolioProjectId,
 } from "../../content/portfolio";
 
@@ -132,6 +133,15 @@ export const cosmicBinding = {
     eyebrow: string;
     titleLines: readonly string[];
     align: "left" | "right";
+  }[],
+  experiences: [
+    {
+      portfolioId: "ride-to-shaoshan",
+      visual: "ride-log",
+    },
+  ] satisfies readonly {
+    portfolioId: PortfolioExperienceId;
+    visual: "ride-log";
   }[],
   contact: {
     number: "06",

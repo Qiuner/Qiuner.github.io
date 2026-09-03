@@ -2,8 +2,7 @@
 // 具体 WebGL 画面交给浏览器截图验证，不在 jsdom 中模拟 renderer。
 import { describe, expect, it } from "vitest";
 import {
-  portfolioCollectionById,
-  portfolioPersonById,
+  portfolioExperienceById,
   portfolioProjectById,
 } from "../../src/content/portfolio";
 import { lineworkBinding } from "../../src/worlds/linework/binding";
@@ -29,10 +28,8 @@ describe("Linework World contract", () => {
         continue;
       }
 
-      expect(portfolioPersonById(exhibit.personId).id).toBe(exhibit.personId);
-      const collection = portfolioCollectionById(exhibit.collectionId);
-      expect(collection.id).toBe(exhibit.collectionId);
-      const mediaIds = new Set(collection.media.map((media) => media.id));
+      const experience = portfolioExperienceById(exhibit.entryId);
+      const mediaIds = new Set(experience.media.map((media) => media.id));
       exhibit.mediaIds.forEach((mediaId) => expect(mediaIds.has(mediaId)).toBe(true));
     }
   });

@@ -3,7 +3,7 @@ import { ref, computed } from "vue";
 import { statusOf, store } from "../store";
 import { getWorld } from "../scene/world/island-world";
 
-// 岛屿名录：按项目名或作者搜索，点一下即可快速前往对应作品岛。
+// 岛屿名录：按条目名称搜索，点一下即可快速前往对应作品岛或经历岛。
 const open = ref(false);
 const q = ref("");
 
@@ -16,7 +16,7 @@ const list = computed(() => {
   const kw = q.value.trim();
   // 雾岛仍留在 3D 海域中承载未来作品，但目录只记录访客此刻真正能够抵达的岛。
   return store.islands
-    .filter((island) => island.projects.length > 0)
+    .filter((island) => island.published)
     .map((island) => ({
       id: island.id,
       name: island.name,
@@ -50,7 +50,7 @@ function go(id: string) {
         <header class="list-heading">
           <div>
             <small>QIUNER'S ARCHIPELAGO</small>
-            <h2>作品岛航海志</h2>
+            <h2>作品与经历航海志</h2>
           </div>
           <button
             class="list-close"
@@ -63,7 +63,7 @@ function go(id: string) {
         </header>
         <label class="list-search-wrap">
           <span>索引</span>
-          <input v-model="q" class="list-search" placeholder="输入作品名" />
+          <input v-model="q" class="list-search" placeholder="输入作品或经历名" />
         </label>
         <div class="list-scroll">
           <button
@@ -76,7 +76,7 @@ function go(id: string) {
             <span class="nm">{{ it.name }}</span>
             <span class="st">{{ STATUS_TXT[it.status] }}</span>
           </button>
-          <div v-if="!list.length" class="empty">没有找到这座作品岛</div>
+          <div v-if="!list.length" class="empty">没有找到这座岛</div>
         </div>
         <footer class="list-footer">
           <span>沿航线选择一座岛</span>

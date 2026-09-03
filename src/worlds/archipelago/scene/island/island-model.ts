@@ -51,7 +51,7 @@ function createIslandDecorations(
   salt: number,
   smokeSrc: SmokeSource[],
 ): PropUpdate | null {
-  if (def.projects.length === 0) return null; // 迷雾岛（未开发）不加装饰
+  if (!def.published) return null; // 未来岛只保留迷雾轮廓，不创建正式地标。
   if (def.theme === "volcano") {
     smokeSrc.push({
       x: 0,

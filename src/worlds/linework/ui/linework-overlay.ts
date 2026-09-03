@@ -1,8 +1,7 @@
 // Linework UI 提供可访问的陈设索引与项目详情，视觉上保持制图批注语言。
 // 3D 命中测试由 World 负责，本模块不接管相机、Portal 或 Runtime 状态。
 import {
-  portfolioCollectionById,
-  portfolioPersonById,
+  portfolioExperienceById,
   portfolioProjectById,
 } from "../../../content/portfolio";
 import type {
@@ -59,7 +58,7 @@ export function createLineworkOverlay(
   for (const binding of bindings) {
     const title = binding.kind === "project"
       ? portfolioProjectById(binding.portfolioId).title
-      : portfolioPersonById(binding.personId).name;
+      : portfolioExperienceById(binding.entryId).title;
     const button = document.createElement("button");
     button.type = "button";
     button.innerHTML = `<span>${binding.number}</span><b>${title}</b><small>${binding.objectLabel}</small>`;
@@ -90,11 +89,10 @@ export function createLineworkOverlay(
           };
         })()
       : (() => {
-          const person = portfolioPersonById(binding.personId);
-          const collection = portfolioCollectionById(binding.collectionId);
-          const mediaById = new Map(collection.media.map((media) => [media.id, media]));
+          const experience = portfolioExperienceById(binding.entryId);
+          const mediaById = new Map(experience.media.map((media) => [media.id, media]));
           const featuredMedia = [
-            person.portrait,
+            mediaById.get(binding.mediaIds[0]),
             mediaById.get(binding.mediaIds[3]),
             mediaById.get(binding.mediaIds[6]),
           ].filter((media) => media !== undefined);
@@ -109,16 +107,15 @@ export function createLineworkOverlay(
           );
           profileMedia.hidden = false;
           return {
-            title: person.name,
-            summary: person.summary,
-            description: `${person.description}\n\n${collection.summary}${collection.description}`,
+            title: experience.title,
+            summary: experience.summary,
+            description: experience.description,
             metrics: [
-              { label: "LOCATION", value: person.location },
-              { label: "PHOTO LOG", value: String(collection.media.length).padStart(2, "0") },
-              { label: "JOURNEY", value: collection.title },
+              { label: "PHOTO LOG", value: String(experience.media.length).padStart(2, "0") },
+              { label: "JOURNEY", value: "MINHOU → SHAOSHAN" },
             ],
-            tags: person.interests,
-            links: person.links,
+            tags: experience.tags,
+            links: [],
           };
         })();
 

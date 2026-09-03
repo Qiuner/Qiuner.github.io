@@ -47,7 +47,7 @@ export const lineworkWorld: WorldModule = {
           binding
             ? binding.kind === "project"
               ? binding.portfolioId
-              : binding.collectionId
+              : binding.entryId
             : null,
         );
       },
@@ -63,7 +63,7 @@ export const lineworkWorld: WorldModule = {
       const binding = lineworkBinding.find((item) =>
         item.kind === "project"
           ? item.portfolioId === focusId
-          : item.collectionId === focusId,
+          : item.entryId === focusId,
       );
       if (!binding) return false;
       selected = binding.id;

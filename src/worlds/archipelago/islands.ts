@@ -16,6 +16,9 @@ export interface IslandPhotoRef {
 
 export interface IslandSource {
   id: string;
+  entryId?: string;
+  kind: "project" | "experience" | "future";
+  published: boolean;
   name: string;
   builder: string;
   description?: string;
@@ -34,6 +37,8 @@ const FUTURE_ISLANDS: IslandSource[] = Array.from(
   { length: FUTURE_ISLAND_COUNT },
   (_, index) => ({
     id: `future-island-${String(index + 1).padStart(2, "0")}`,
+    kind: "future",
+    published: false,
     name: `未命名海域 ${String(index + 1).padStart(2, "0")}`,
     builder: "QIUNER",
     description: "等待下一件作品在这里升起",

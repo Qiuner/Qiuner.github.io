@@ -6,11 +6,11 @@ import type {
   PortalJourneyState,
   QualityBudget,
 } from "../../../runtime/contracts";
-import { portfolioCollectionById } from "../../../content/portfolio";
+import { portfolioExperienceById } from "../../../content/portfolio";
 import type {
   StudioExhibitBinding,
   StudioExhibitId,
-  StudioProfileBinding,
+  StudioExperienceBinding,
 } from "../binding";
 import { createStudioArchitecture } from "./props/architecture";
 import { createStudioBoards } from "./props/boards";
@@ -231,9 +231,11 @@ export class StudioRoom {
       bindings.find((item) => item.id === "roadmap-board")!,
       bindings.find((item) => item.id === "contribution-frame")!,
     );
-    const profileBinding = bindings.find((item): item is StudioProfileBinding => item.id === "photo-wall")!;
-    const collection = portfolioCollectionById(profileBinding.collectionId);
-    createStudioPhotoWall(kit, profileBinding, collection.media);
+    const experienceBinding = bindings.find(
+      (item): item is StudioExperienceBinding => item.id === "photo-wall",
+    )!;
+    const experience = portfolioExperienceById(experienceBinding.entryId);
+    createStudioPhotoWall(kit, experienceBinding, experience.media);
     const shelf = createStudioShelf(kit, this.deskWoodTexture);
     this.choirBooks = shelf.choirBooks;
     this.musicNotes = shelf.musicNotes;

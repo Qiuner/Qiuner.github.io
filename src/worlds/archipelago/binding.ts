@@ -1,15 +1,19 @@
-// Archipelago World Binding：把 Portfolio 项目映射成群岛世界的岛屿呈现。
+// Archipelago World Binding：把 Portfolio Project 与 Experience 映射成岛屿。
 // 主题、排序和视觉角色属于这里，内容语义仍由 Content Kernel 拥有。
 import {
   portfolio,
-  portfolioProjectById,
-  type PortfolioProjectId,
+  portfolioEntryById,
+  portfolioEntries,
+  type PortfolioEntryId,
 } from "../../content/portfolio";
 
 export type ArchipelagoTheme = "forest" | "volcano" | "snow" | "kame";
 
 export interface ArchipelagoIslandSource {
   id: string;
+  entryId: PortfolioEntryId;
+  kind: "project" | "experience";
+  published: true;
   name: string;
   builder: string;
   description: string;
@@ -28,55 +32,72 @@ export interface ArchipelagoIslandSource {
   }[];
 }
 
-export const archipelagoBinding = [
-  {
-    portfolioId: "claude-nexus",
-    theme: "volcano",
-  },
-  {
-    portfolioId: "ai-application-roadmap",
-    theme: "forest",
-  },
-  {
-    portfolioId: "isometric-contributions-plus",
-    theme: "snow",
-  },
-] as const satisfies readonly {
-  portfolioId: PortfolioProjectId;
+interface ArchipelagoBindingEntry {
+  entryId: PortfolioEntryId;
+  name?: string;
   theme: ArchipelagoTheme;
-}[];
+}
+
+const BINDING_OVERRIDES: Partial<
+  Record<PortfolioEntryId, Pick<ArchipelagoBindingEntry, "name" | "theme">>
+> = {
+  "claude-nexus": { theme: "volcano" },
+  "ai-application-roadmap": { theme: "forest" },
+  "isometric-contributions-plus": { theme: "snow" },
+  "ride-to-shaoshan": { name: "韶山远行岛", theme: "kame" },
+};
+
+const THEMES: readonly ArchipelagoTheme[] = ["forest", "volcano", "snow", "kame"];
+
+function defaultTheme(entryId: PortfolioEntryId): ArchipelagoTheme {
+  let hash = 0;
+  for (const char of entryId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return THEMES[hash % THEMES.length];
+}
+
+export const archipelagoBinding: readonly ArchipelagoBindingEntry[] =
+  portfolioEntries().map((entry) => ({
+    entryId: entry.id,
+    name: BINDING_OVERRIDES[entry.id]?.name,
+    theme: BINDING_OVERRIDES[entry.id]?.theme ?? defaultTheme(entry.id),
+  }));
 
 export function createArchipelagoIslandSources(): ArchipelagoIslandSource[] {
   const seen = new Set<string>();
 
   return archipelagoBinding.map((binding) => {
-    if (seen.has(binding.portfolioId)) {
-      throw new Error(`Duplicate Archipelago binding: ${binding.portfolioId}`);
+    if (seen.has(binding.entryId)) {
+      throw new Error(`Duplicate Archipelago binding: ${binding.entryId}`);
     }
-    seen.add(binding.portfolioId);
+    seen.add(binding.entryId);
 
-    const project = portfolioProjectById(binding.portfolioId);
-    const cover = project.media.find((media) => media.role === "cover");
+    const entry = portfolioEntryById(binding.entryId);
+    const cover = entry.media.find((media) => media.role === "cover");
 
-    if (project.links.length === 0) {
+    if (entry.kind === "project" && entry.links.length === 0) {
       throw new Error(
-        `Archipelago project has no navigable link: ${project.id}`,
+        `Archipelago project has no navigable link: ${entry.id}`,
       );
     }
 
     return {
-      id: project.id,
-      name: project.title,
+      id: entry.id,
+      entryId: entry.id,
+      kind: entry.kind,
+      published: true,
+      name: binding.name ?? entry.title,
       builder: portfolio.person.name,
-      description: project.description,
+      description: entry.description,
       theme: binding.theme,
-      projects: project.links.map((link) => ({
-        id: `${project.id}-${link.id}`,
-        name: link.label,
-        url: link.href,
-        cover: cover?.src,
-      })),
-      photos: project.media.map((media) => ({
+      projects: entry.kind === "project"
+        ? entry.links.map((link) => ({
+            id: `${entry.id}-${link.id}`,
+            name: link.label,
+            url: link.href,
+            cover: cover?.src,
+          }))
+        : [],
+      photos: entry.media.map((media) => ({
         id: media.id,
         url: media.src,
         caption: media.caption,

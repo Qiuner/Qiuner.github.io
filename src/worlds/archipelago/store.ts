@@ -2,7 +2,7 @@ import { reactive, computed } from "vue";
 import type { IslandDef } from "./islands";
 
 // 界面与 3D 世界共享的状态。解锁进度存 localStorage（"每个访客自己的"），
-// 岛数据本身不带状态：无作品的是待启航岛，visited 由本地进度派生。
+// 岛的发布状态来自 Binding；visited 只记录当前访客的本地探索进度。
 
 const LS_VISITED = "island-sea:visited";
 const LS_KNOWN = "island-sea:known-projects";
@@ -58,7 +58,7 @@ export function setIslands(islands: IslandDef[]): void {
 }
 
 export function statusOf(def: IslandDef): "foggy" | "locked" | "visited" {
-  if (def.projects.length === 0 || store.pendingGrow.has(def.id))
+  if (!def.published || store.pendingGrow.has(def.id))
     return "foggy";
   return store.visited.has(def.id) ? "visited" : "locked";
 }
@@ -66,13 +66,13 @@ export function statusOf(def: IslandDef): "foggy" | "locked" | "visited" {
 export const discoverableCount = computed(
   () =>
     store.islands.filter(
-      (i) => i.projects.length > 0 && !store.pendingGrow.has(i.id),
+      (i) => i.published && !store.pendingGrow.has(i.id),
     ).length,
 );
 export const foundCount = computed(
   () =>
     store.islands.filter(
-      (i) => i.projects.length > 0 && store.visited.has(i.id),
+      (i) => i.published && store.visited.has(i.id),
     ).length,
 );
 
@@ -107,7 +107,7 @@ export function showToast(msg: string): void {
 }
 
 /**
- * 生长检测：上次来时还是迷雾岛（记录过 projects=0）、这次有项目了 → 排队播生长动画。
+ * 生长检测：上次来时还是迷雾岛、这次已有 Entry 投影时排队播生长动画。
  * 首次访问不播（没有"上次"可对比）。返回要播的岛 id 列表（按数据顺序）。
  */
 export function detectGrowth(): string[] {
@@ -120,11 +120,11 @@ export function detectGrowth(): string[] {
   const firstRun = Object.keys(known).length === 0;
   const grew: string[] = [];
   for (const isl of store.islands) {
-    if (!firstRun && isl.projects.length > 0 && known[isl.id] === 0)
+    if (!firstRun && isl.published && known[isl.id] === 0)
       grew.push(isl.id);
   }
   const next: Record<string, number> = {};
-  for (const isl of store.islands) next[isl.id] = isl.projects.length;
+  for (const isl of store.islands) next[isl.id] = isl.published ? 1 : 0;
   // 演示钩子(?unlock=all 等)只改内存不落盘，避免污染真实进度
   if (!store.ephemeral) localStorage.setItem(LS_KNOWN, JSON.stringify(next));
   return grew;

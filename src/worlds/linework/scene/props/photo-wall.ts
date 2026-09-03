@@ -1,7 +1,7 @@
 // 线稿照片墙资产负责相框布局与照片平面挂载。
 // 照片材质由房间注入，确保纹理加载和释放仍归 World Session 管理。
 import * as THREE from "three";
-import type { LineworkProfileExhibitBinding } from "../../binding";
+import type { LineworkExperienceExhibitBinding } from "../../binding";
 import { createLineworkPhotoFrame, createLineworkPhotoPlane } from "./elements/photo-wall-elements";
 import type { LineworkPropKit } from "./linework-prop-kit";
 
@@ -13,7 +13,7 @@ interface LineworkPhotoWallMedia {
 export function createLineworkPhotoWall(
   kit: LineworkPropKit,
   group: THREE.Group,
-  binding: LineworkProfileExhibitBinding,
+  binding: LineworkExperienceExhibitBinding,
   ink: THREE.LineBasicMaterial,
   media: readonly LineworkPhotoWallMedia[],
   createPhotoMaterial: (src: string) => THREE.ShaderMaterial,

@@ -394,7 +394,7 @@ export class World {
     if (q.get("unlock") === "all") {
       store.ephemeral = true;
       for (const isl of this.islandDefs)
-        if (isl.projects.length > 0) store.visited.add(isl.id);
+        if (isl.published) store.visited.add(isl.id);
     }
     const shipQ = q.get("ship");
     if (shipQ) {

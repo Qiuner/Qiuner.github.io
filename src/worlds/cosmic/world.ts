@@ -9,7 +9,11 @@ import type {
   QualityBudget,
   WorldModule,
 } from "../../runtime/contracts";
-import { portfolio, portfolioProjectById } from "../../content/portfolio";
+import {
+  portfolio,
+  portfolioExperienceById,
+  portfolioProjectById,
+} from "../../content/portfolio";
 import { cosmicManifest } from "./manifest";
 import { WORLD_NAMING, type KnownWorldId } from "../worlds.config";
 import { WORLD_PORTALS } from "../portals.config";
@@ -80,6 +84,15 @@ const metricValue = (
 ): string =>
   portfolioProjectById(projectId).metrics.find((metric) => metric.label === label)
     ?.value ?? fallback;
+const rideExperience = portfolioExperienceById("ride-to-shaoshan");
+const rideMediaById = new Map(
+  rideExperience.media.map((media) => [media.id, media]),
+);
+const rideMediaPath = (id: (typeof rideExperience.media)[number]["id"]): string => {
+  const media = rideMediaById.get(id);
+  if (!media) throw new Error(`Cosmic ride media not found: ${id}`);
+  return media.src;
+};
 
 const materialsOf = (object: THREE.Object3D): OpacityMaterial[] => {
   const material = (object as MaterialObject).material;
@@ -309,7 +322,6 @@ export const cosmicWorld: WorldModule = {
     world.add(origin);
 
     const cosmicAsset = (path: string): string => `${WORLD_NAMING.cosmic.assetBasePath}/${path}`;
-    const cyclingAsset = (path: string): string => cosmicAsset(`cycling/${path}`);
 
     const avatarTexture = textureLoader.load(cosmicAsset("avatar.webp"));
     avatarTexture.colorSpace = THREE.SRGBColorSpace;
@@ -573,7 +585,7 @@ export const cosmicWorld: WorldModule = {
 
     const rideLogPanels = [
       {
-        path: cyclingAsset("ride-01-flat-tire-tools.webp"),
+        path: rideMediaPath("ride-01-flat-tire-tools"),
         width: 1.78,
         height: 1.34,
         accent: 0xff654b,
@@ -581,7 +593,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [-0.04, 0.24, -0.04],
       },
       {
-        path: cyclingAsset("ride-02-flat-tire-repair.webp"),
+        path: rideMediaPath("ride-02-flat-tire-repair"),
         width: 1.48,
         height: 1.12,
         accent: 0xc8ff36,
@@ -589,7 +601,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [0.04, 0.18, 0.05],
       },
       {
-        path: cyclingAsset("ride-03-tankou-camp.webp"),
+        path: rideMediaPath("ride-03-tankou-camp"),
         width: 1.64,
         height: 1.23,
         accent: 0x59e6ff,
@@ -597,7 +609,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [-0.02, -0.08, 0.02],
       },
       {
-        path: cyclingAsset("ride-04-shuikou-bike.webp"),
+        path: rideMediaPath("ride-04-shuikou-bike"),
         width: 2.05,
         height: 1.16,
         accent: 0xc8ff36,
@@ -605,7 +617,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [-0.025, -0.26, 0.035],
       },
       {
-        path: cyclingAsset("ride-05-shuikou-town.webp"),
+        path: rideMediaPath("ride-05-shuikou-town"),
         width: 1.36,
         height: 1.02,
         accent: 0xffffff,
@@ -613,7 +625,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [0.04, -0.32, -0.03],
       },
       {
-        path: cyclingAsset("ride-06-nanping-hotel.webp"),
+        path: rideMediaPath("ride-06-nanping-hotel"),
         width: 1.34,
         height: 1.0,
         accent: 0x3976ff,
@@ -621,7 +633,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [0.03, 0.3, 0.025],
       },
       {
-        path: cyclingAsset("ride-07-minjiang-rainbow.webp"),
+        path: rideMediaPath("ride-07-minjiang-rainbow"),
         width: 1.58,
         height: 1.18,
         accent: 0xff654b,
@@ -773,7 +785,7 @@ export const cosmicWorld: WorldModule = {
     // 概览层把骑行经历压成一张主图和几张节点图，先给右侧留出“可展开”的入口感。
     const rideOverviewPanels = [
       {
-        path: cyclingAsset("ride-04-shuikou-bike.webp"),
+        path: rideMediaPath("ride-04-shuikou-bike"),
         width: 4.45,
         height: 2.54,
         accent: 0xc8ff36,
@@ -781,7 +793,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [-0.04, -0.18, 0.025],
       },
       {
-        path: cyclingAsset("ride-03-tankou-camp.webp"),
+        path: rideMediaPath("ride-03-tankou-camp"),
         width: 1.5,
         height: 1.12,
         accent: 0x59e6ff,
@@ -789,7 +801,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [-0.02, 0.28, -0.035],
       },
       {
-        path: cyclingAsset("ride-02-flat-tire-repair.webp"),
+        path: rideMediaPath("ride-02-flat-tire-repair"),
         width: 1.42,
         height: 1.08,
         accent: 0xffffff,
@@ -797,7 +809,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [0.045, 0.16, 0.04],
       },
       {
-        path: cyclingAsset("ride-01-flat-tire-tools.webp"),
+        path: rideMediaPath("ride-01-flat-tire-tools"),
         width: 1.34,
         height: 1.02,
         accent: 0x3976ff,
@@ -805,7 +817,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [-0.03, -0.04, 0.025],
       },
       {
-        path: cyclingAsset("ride-07-minjiang-rainbow.webp"),
+        path: rideMediaPath("ride-07-minjiang-rainbow"),
         width: 1.8,
         height: 1.34,
         accent: 0xff654b,
@@ -813,7 +825,7 @@ export const cosmicWorld: WorldModule = {
         rotation: [0.05, -0.34, -0.045],
       },
       {
-        path: cyclingAsset("ride-05-shuikou-town.webp"),
+        path: rideMediaPath("ride-05-shuikou-town"),
         width: 1.36,
         height: 1.02,
         accent: 0xc8ff36,

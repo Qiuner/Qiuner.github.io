@@ -40,7 +40,7 @@ function skipTime() {
           <i>/ {{ String(discoverableCount).padStart(2, "0") }}</i>
         </div>
       </div>
-      <div class="wordmark">作品群岛<span>每件作品都有自己的海岸线</span></div>
+      <div class="wordmark">作品群岛<span>每件作品与经历都有自己的海岸线</span></div>
       <div class="hud-actions">
         <button
           class="timeofday-control"
