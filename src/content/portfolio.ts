@@ -21,10 +21,10 @@ export const portfolio = {
     name: "QIUNER",
     shortName: "Q",
     location: "FUZHOU, CN",
-    summary: "我是 Qiu，一名来自福州、专注 AI 产品与开源工具的开发者。",
+    summary: "你好！我是 Qiuner/觉悟空性，喜欢 AI、编程、游戏，也喜欢探索新鲜事物。",
     description:
-      "持续构建浏览器工具、AI 工程知识与沉浸式 Web 体验，也参与跨项目、跨平台的开源协作。",
-    interests: ["AI 产品", "开源工程", "交互体验"],
+      "平时会把自己遇到的想法做成小工具、开源项目和可玩的 Web 体验，也持续参与社区项目，把学习和实践留下来。",
+    interests: ["AI", "编程", "游戏", "探索新鲜事物"],
     portrait: {
       id: "qiuner-avatar",
       role: "portrait",
@@ -254,9 +254,9 @@ export const portfolio = {
       kind: "project",
       id: "claude-nexus",
       title: "Claude Nexus",
-      summary: "Claude.ai 的一体化增强套件。",
+      summary: "在日常使用 Claude 的过程中，发现并实现体验提升的浏览器工具。",
       description:
-        "文件夹、对话时间轴、提示词库与聊天导出，被重新组织成一个更顺手的浏览器工作空间。",
+        "把文件夹、对话时间轴、提示词库与聊天导出放进 Claude.ai，让高频使用时遇到的不顺手变成真正能改善工作流的功能。",
       metrics: [
         { label: "STARS", value: "693", capturedAt: "2026-08-22" },
         { label: "FORKS", value: "14", capturedAt: "2026-08-22" },
@@ -289,9 +289,9 @@ export const portfolio = {
       kind: "project",
       id: "ai-application-roadmap",
       title: "AI Application Roadmap",
-      summary: "一张双语的 AI 应用工程演进地图。",
+      summary: "记录我对 AI 时代百家争鸣、你方唱罢我登场现象的观察与思考。",
       description:
-        "从 Function Calling、MCP 到 Skills 与 Multi-agent，记录真正改变工程实践的关键节点。",
+        "用双语路线图梳理 AI 应用工程的演进，从 Function Calling、MCP 到 Skills 与 Multi-agent，留下技术变化背后的判断。",
       metrics: [
         { label: "STARS", value: "278", capturedAt: "2026-08-22" },
         { label: "FORKS", value: "3", capturedAt: "2026-08-22" },
@@ -324,9 +324,9 @@ export const portfolio = {
       kind: "project",
       id: "isometric-contributions-plus",
       title: "Isometric Contributions+",
-      summary: "把贡献记录变成可观察的三维地形。",
+      summary: "把 GitHub 贡献记录变成可以观察的等距三维地形。",
       description:
-        "用等距 3D 视图重新解释开发者贡献图，让时间、密度与持续积累从二维格子中长出来。",
+        "从个人 GitHub 装饰页出发，用 3D 视图重新解释开发者贡献图，让时间、密度与持续积累从二维格子中长出来。",
       metrics: [
         { label: "STARS", value: "8", capturedAt: "2026-08-22" },
         { label: "FORKS", value: "2", capturedAt: "2026-08-22" },
@@ -354,9 +354,9 @@ export const portfolio = {
       kind: "project",
       id: "dsh-desktop-contribution",
       title: "DSH Desktop",
-      summary: "参与 DeepSeek Harness Desktop 的桌面端工程协作。",
+      summary: "参与 DSH Desktop，在桌面端架构、插件生态与工程稳定性上持续贡献。",
       description:
-        "围绕桌面生命周期、插件市场、跨平台构建、诊断证据和 Windows 兼容性持续提交修复、测试与架构文档，让桌面端问题能被复现、定位和回归。",
+        "围绕桌面生命周期、插件市场、跨平台构建、诊断证据和 Windows 兼容性提交修复、测试与架构文档，让桌面端问题能被复现、定位和回归。",
       metrics: [
         { label: "MERGED PRS", value: "40", capturedAt: "2026-08-22" },
         { label: "STARS", value: "17.5K", capturedAt: "2026-08-22" },
@@ -389,9 +389,9 @@ export const portfolio = {
       kind: "project",
       id: "dsh-tui-contribution",
       title: "dsh-TUI",
-      summary: "参与 DSH 终端 UI 的输入、渲染和发布链路修复。",
+      summary: "参与 DSH 生态下的 dsh-TUI，补齐终端输入、渲染和发布链路。",
       description:
-        "集中处理 Windows TTY 输入、会话恢复、Ctrl 键行为、流式渲染、发布安装和异常退出等问题，把终端交互从“能跑”推进到更稳定、更可解释。",
+        "集中处理 Windows TTY 输入、会话恢复、Ctrl 键行为、流式渲染、发布安装和异常退出等问题，把终端交互推进到更稳定、更可解释。",
       metrics: [
         { label: "MERGED PRS", value: "30", capturedAt: "2026-08-22" },
         { label: "STARS", value: "2.3K", capturedAt: "2026-08-22" },
@@ -424,7 +424,7 @@ export const portfolio = {
       kind: "project",
       id: "dsh-web-ui-contribution",
       title: "dsh-web-ui",
-      summary: "参与 DSH Web UI 的状态一致性与插件体验修复。",
+      summary: "参与 DSH 生态下的 dsh-web-ui，优化 Web UI 的状态一致性与插件体验。",
       description:
         "围绕任务面板、皮肤中心、远程移动端 UI、消息行识别和内容模糊等交互细节提交修复，让 Web UI 在复杂插件生态里保持状态清晰。",
       metrics: [
