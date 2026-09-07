@@ -12,6 +12,8 @@ import { LineworkPipeline } from "./scene/linework-pipeline";
 import { LineworkRoom } from "./scene/linework-room";
 import { createLineworkOverlay } from "./ui/linework-overlay";
 import "./ui/style.css";
+import { createQiunerComputer } from "../computer/qiuner-os";
+import "../computer/style.css";
 import { WORLD_PORTALS } from "../portals.config";
 
 export const lineworkWorld: WorldModule = {
@@ -27,6 +29,7 @@ export const lineworkWorld: WorldModule = {
     let selected: LineworkExhibitId | null = null;
     const room = new LineworkRoom(lineworkBinding);
     const pipeline = new LineworkPipeline(renderer, room.scene, room.camera, quality);
+    const computer = createQiunerComputer();
     const portal = scope.portals.register({
       ...WORLD_PORTALS.lineworkToStudio,
       getTransitionOrigin: () => ({
@@ -54,7 +57,9 @@ export const lineworkWorld: WorldModule = {
       () => portal.request(),
     );
     document.body.append(overlay.root);
+    document.body.append(computer.root);
     overlay.setActivity(activity === "active");
+    computer.setActivity(activity === "active");
     const focusRegistration = scope.focus.register((focusId) => {
       if (!focusId) {
         if (selected) overlay.hide();
@@ -79,6 +84,10 @@ export const lineworkWorld: WorldModule = {
         portal.request();
         return;
       }
+      if (target === "monitor") {
+        computer.open("linework");
+        return;
+      }
       if (!target || room.activateControl(target)) return;
       const exhibit = lineworkBinding.find((item) => item.id === target);
       if (!exhibit) return;
@@ -87,7 +96,12 @@ export const lineworkWorld: WorldModule = {
       overlay.show(exhibit.id);
     };
     const handleKeydown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || !selected) return;
+      if (event.key !== "Escape") return;
+      if (computer.isOpen()) {
+        computer.close();
+        return;
+      }
+      if (!selected) return;
       overlay.hide();
     };
     renderer.domElement.addEventListener("pointerup", handlePointerUp);
@@ -97,6 +111,7 @@ export const lineworkWorld: WorldModule = {
       activity = level;
       const active = level === "active";
       overlay.setActivity(active);
+      computer.setActivity(active);
       portal.setProximity(active ? 1 : 0);
       if (!active) renderer.domElement.style.cursor = "";
     });
@@ -125,6 +140,7 @@ export const lineworkWorld: WorldModule = {
       qualityRegistration.dispose();
       focusRegistration.dispose();
       portal.dispose();
+      computer.dispose();
       overlay.dispose();
       pipeline.dispose();
       room.dispose();

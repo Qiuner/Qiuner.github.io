@@ -187,6 +187,7 @@ function createLaptopDisplay(
   kit.roundedBox(lid, [1.71, 0.97, 0.022], [0, 0.5, 0.04], shellEdge, 0.025);
   const screenMaterial = kit.basicMaterial({ color: 0x101720 });
   kit.roundedBox(lid, [1.66, 0.91, 0.008], [0, 0.49, 0.054], screenMaterial, 0.018);
+  kit.addHitTarget("computer", [1.7, 0.95, 0.16], [-0.92, 2.28, -3.5], [-0.13, 0, 0]);
   createLaptopScreenArtwork(kit, lid);
 
   kit.roundedBox(lid, [0.24, 0.045, 0.075], [0, 1.035, 0], shell, 0.014);

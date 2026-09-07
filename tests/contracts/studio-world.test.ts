@@ -52,6 +52,7 @@ describe("Qiuner’s Room contract", () => {
   it("keeps room controls separate from Portfolio exhibit IDs", () => {
     const exhibitIds = new Set<string>(studioBinding.map((exhibit) => exhibit.id));
     expect(new Set(STUDIO_CONTROL_IDS).size).toBe(STUDIO_CONTROL_IDS.length);
+    expect(STUDIO_CONTROL_IDS).toContain("computer");
     STUDIO_CONTROL_IDS.forEach((controlId) => expect(exhibitIds.has(controlId)).toBe(false));
   });
 });

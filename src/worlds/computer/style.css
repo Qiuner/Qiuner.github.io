@@ -1,0 +1,718 @@
+/* Qiuner OS 是 3D 电脑屏幕后的共享交互层。 */
+/* 具体 World 只负责打开入口，本样式不改动各世界原有面板。 */
+.qiuner-os-root {
+  --os-text: #202124;
+  --os-muted: rgba(32, 33, 36, 0.66);
+  --os-glass: rgba(246, 248, 252, 0.78);
+  --os-glass-solid: #f7f8fb;
+  --os-rule: rgba(24, 32, 42, 0.12);
+  --os-blue: #2563eb;
+  --os-deep-blue: #174ea6;
+  position: fixed;
+  inset: 0;
+  z-index: 118;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  color: var(--os-text);
+  font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  letter-spacing: 0;
+  background: rgba(3, 8, 16, 0.7);
+  backdrop-filter: blur(18px);
+}
+
+.qiuner-os-root[hidden],
+.qiuner-os-start-menu[hidden] {
+  display: none;
+}
+
+.qiuner-os-monitor {
+  width: min(1160px, 100%);
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #20252a, #080b0f);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 34px 90px rgba(0, 0, 0, 0.52);
+}
+
+.qiuner-os-desktop {
+  position: relative;
+  height: min(710px, calc(100vh - 78px));
+  min-height: 500px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0f3d7a;
+}
+
+.qiuner-os-wallpaper {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 18% 18%, rgba(112, 204, 255, 0.95) 0, rgba(112, 204, 255, 0.36) 22%, transparent 42%),
+    radial-gradient(ellipse at 82% 18%, rgba(133, 112, 255, 0.6) 0, transparent 36%),
+    radial-gradient(ellipse at 54% 78%, rgba(38, 191, 228, 0.7) 0, transparent 42%),
+    linear-gradient(135deg, #0b65c8 0%, #1649ad 42%, #351f7c 100%);
+}
+
+.qiuner-os-wallpaper::before {
+  position: absolute;
+  inset: -18% 18% auto auto;
+  width: 58%;
+  height: 78%;
+  border-radius: 45%;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.1));
+  filter: blur(1px);
+  transform: rotate(-28deg);
+  opacity: 0.46;
+  content: "";
+}
+
+.qiuner-os-wallpaper::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.08), transparent 34%, rgba(0, 0, 0, 0.16));
+  content: "";
+}
+
+.qiuner-os-desktop-head {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  left: 118px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.qiuner-os-desktop-head p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.34);
+}
+
+.qiuner-os-close {
+  width: 46px;
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 140ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.qiuner-os-close:active {
+  transform: scale(0.97);
+}
+
+.qiuner-os-close:hover,
+.qiuner-os-close:focus-visible {
+  background: #c42b1c;
+  outline: none;
+}
+
+.qiuner-os-icons {
+  position: absolute;
+  top: 18px;
+  bottom: 72px;
+  left: 18px;
+  z-index: 2;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  width: 82px;
+}
+
+.qiuner-os-icons button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 80px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  text-align: center;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.58);
+}
+
+.qiuner-os-icons button span,
+.qiuner-os-taskbar span,
+.qiuner-os-start-grid span,
+.qiuner-os-window-app {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #63d7ff, #2563eb 58%, #173c9f);
+  color: #fff;
+  font-weight: 800;
+}
+
+.qiuner-os-icons button span {
+  width: 42px;
+  height: 42px;
+  box-shadow: 0 8px 18px rgba(20, 52, 108, 0.34);
+  font-size: 17px;
+}
+
+.qiuner-os-icons button span[data-app="opensource"] {
+  background: linear-gradient(145deg, #9be7c9, #0e9f6e 62%, #0b6f50);
+}
+
+.qiuner-os-icons button span[data-app="worlds"] {
+  background: linear-gradient(145deg, #ffd38a, #e48a1b 58%, #9a4f0c);
+}
+
+.qiuner-os-icons button span[data-app="terminal"] {
+  background: linear-gradient(145deg, #4b5563, #111827);
+}
+
+.qiuner-os-icons button b {
+  max-width: 76px;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.qiuner-os-icons button:hover,
+.qiuner-os-icons button:focus-visible,
+.qiuner-os-icons button[aria-pressed="true"] {
+  border-color: rgba(255, 255, 255, 0.46);
+  background: rgba(255, 255, 255, 0.16);
+  outline: none;
+}
+
+.qiuner-os-window {
+  position: absolute;
+  top: 78px;
+  right: 86px;
+  bottom: 88px;
+  left: 138px;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  border: 1px solid rgba(255, 255, 255, 0.52);
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.82);
+  box-shadow:
+    0 22px 62px rgba(15, 23, 42, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.86);
+  overflow: hidden;
+  backdrop-filter: blur(28px) saturate(1.28);
+}
+
+.qiuner-os-window-head {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 54px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--os-rule);
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.qiuner-os-window-app {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+
+.qiuner-os-window-head span,
+.qiuner-os-window-head small {
+  display: block;
+  min-width: 0;
+}
+
+.qiuner-os-window-head > div > span {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qiuner-os-window-head small {
+  margin-top: 1px;
+  color: var(--os-muted);
+  font-size: 11px;
+}
+
+.qiuner-os-window-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.qiuner-os-window-actions span {
+  width: 36px;
+  height: 28px;
+  border-radius: 5px;
+}
+
+.qiuner-os-window-actions span::before {
+  display: block;
+  color: rgba(32, 33, 36, 0.72);
+  font-size: 14px;
+  line-height: 28px;
+  text-align: center;
+}
+
+.qiuner-os-window-actions span:nth-child(1)::before {
+  content: "−";
+}
+
+.qiuner-os-window-actions span:nth-child(2)::before {
+  content: "□";
+}
+
+.qiuner-os-window-actions span:nth-child(3)::before {
+  content: "×";
+}
+
+.qiuner-os-window-body {
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+}
+
+.qiuner-os-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.qiuner-os-card {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--os-rule);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.qiuner-os-card img {
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  border: 1px solid rgba(24, 32, 42, 0.1);
+  border-radius: 8px;
+  background: #dfe5ee;
+  object-fit: cover;
+}
+
+.qiuner-os-card h3 {
+  margin: 10px 0 5px;
+  font-size: 15px;
+}
+
+.qiuner-os-card p {
+  margin: 0;
+  color: var(--os-muted);
+  font-size: 12px;
+  line-height: 1.58;
+}
+
+.qiuner-os-tags,
+.qiuner-os-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.qiuner-os-tags span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.09);
+  color: rgba(32, 33, 36, 0.72);
+  font-size: 10px;
+}
+
+.qiuner-os-links a,
+.qiuner-os-worlds a {
+  color: var(--os-text);
+  text-decoration: none;
+}
+
+.qiuner-os-links a {
+  padding: 7px 10px;
+  border: 1px solid var(--os-rule);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.66);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.qiuner-os-worlds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.qiuner-os-worlds a {
+  display: grid;
+  min-height: 104px;
+  padding: 13px;
+  border: 1px solid var(--os-rule);
+  border-radius: 10px;
+  background:
+    linear-gradient(145deg, rgba(37, 99, 235, 0.16), transparent 58%),
+    rgba(255, 255, 255, 0.7);
+  align-content: end;
+}
+
+.qiuner-os-worlds a:hover,
+.qiuner-os-worlds a:focus-visible,
+.qiuner-os-links a:hover,
+.qiuner-os-links a:focus-visible {
+  outline: 2px solid rgba(37, 99, 235, 0.32);
+  outline-offset: 2px;
+}
+
+.qiuner-os-worlds b {
+  font-size: 16px;
+}
+
+.qiuner-os-worlds span {
+  margin-top: 4px;
+  color: var(--os-muted);
+  font-size: 11px;
+}
+
+.qiuner-os-terminal {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 342px;
+  border-radius: 8px;
+  background: #0c0c0c;
+  color: #cccccc;
+  overflow: hidden;
+}
+
+.qiuner-os-terminal output {
+  min-height: 0;
+  padding: 14px;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.qiuner-os-terminal label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 9px 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: #4ee483;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+
+.qiuner-os-terminal input {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: #f2f2f2;
+  font: inherit;
+  outline: none;
+}
+
+.qiuner-os-start-menu {
+  position: absolute;
+  right: 50%;
+  bottom: 66px;
+  z-index: 5;
+  width: min(520px, calc(100vw - 56px));
+  padding: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 16px;
+  background: rgba(244, 247, 252, 0.82);
+  box-shadow: 0 22px 62px rgba(15, 23, 42, 0.32);
+  transform: translateX(50%);
+  backdrop-filter: blur(30px) saturate(1.32);
+}
+
+.qiuner-os-start-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qiuner-os-start-head b {
+  font-size: 18px;
+}
+
+.qiuner-os-start-head span {
+  color: var(--os-muted);
+  font-size: 12px;
+}
+
+.qiuner-os-start-search {
+  margin: 14px 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: rgba(32, 33, 36, 0.48);
+  font-size: 12px;
+}
+
+.qiuner-os-start-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.qiuner-os-start-grid button {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: center;
+  min-height: 60px;
+  padding: 9px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--os-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.qiuner-os-start-grid span {
+  grid-row: 1 / 3;
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+
+.qiuner-os-start-grid b {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qiuner-os-start-grid small {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--os-muted);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qiuner-os-start-grid button:hover,
+.qiuner-os-start-grid button:focus-visible {
+  background: rgba(255, 255, 255, 0.82);
+  outline: none;
+}
+
+.qiuner-os-start-menu > button {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(37, 99, 235, 0.12);
+  color: var(--os-deep-blue);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.qiuner-os-taskbar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  height: 54px;
+  padding: 0 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(236, 242, 250, 0.76);
+  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(26px) saturate(1.28);
+}
+
+.qiuner-os-taskbar-center {
+  display: flex;
+  justify-self: center;
+  min-width: 0;
+  gap: 7px;
+}
+
+.qiuner-os-taskbar button {
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--os-text);
+  cursor: pointer;
+}
+
+.qiuner-os-start-button {
+  width: 42px;
+}
+
+.qiuner-os-start-button span {
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  background:
+    linear-gradient(90deg, #00a4ef 0 48%, transparent 48% 52%, #7fba00 52%),
+    linear-gradient(#f25022 0 48%, transparent 48% 52%, #ffb900 52%);
+  background-blend-mode: normal;
+  border-radius: 3px;
+}
+
+.qiuner-os-taskbar [data-os-tasks] {
+  display: flex;
+  min-width: 0;
+  gap: 7px;
+}
+
+.qiuner-os-taskbar [data-os-tasks] button {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  width: 118px;
+  padding: 0 9px;
+}
+
+.qiuner-os-taskbar [data-os-tasks] span {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.qiuner-os-taskbar [data-os-tasks] b {
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qiuner-os-taskbar button:hover,
+.qiuner-os-taskbar button:focus-visible,
+.qiuner-os-taskbar button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.58);
+  outline: none;
+}
+
+.qiuner-os-taskbar time {
+  justify-self: end;
+  min-width: 74px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  color: rgba(32, 33, 36, 0.82);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .qiuner-os-root {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  .qiuner-os-monitor {
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .qiuner-os-desktop {
+    height: calc(100vh - 36px);
+    min-height: 0;
+  }
+
+  .qiuner-os-desktop-head {
+    left: 96px;
+  }
+
+  .qiuner-os-icons {
+    top: 12px;
+    left: 10px;
+    width: 72px;
+    gap: 6px;
+  }
+
+  .qiuner-os-icons button {
+    min-height: 66px;
+  }
+
+  .qiuner-os-icons button span {
+    width: 36px;
+    height: 36px;
+  }
+
+  .qiuner-os-icons button b {
+    max-width: 68px;
+    font-size: 9px;
+  }
+
+  .qiuner-os-window {
+    top: 72px;
+    right: 10px;
+    bottom: 64px;
+    left: 90px;
+  }
+
+  .qiuner-os-window-body {
+    padding: 10px;
+  }
+
+  .qiuner-os-card-grid,
+  .qiuner-os-worlds,
+  .qiuner-os-start-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .qiuner-os-taskbar [data-os-tasks] button {
+    width: 40px;
+    grid-template-columns: 1fr;
+    padding: 0;
+    justify-items: center;
+  }
+
+  .qiuner-os-taskbar [data-os-tasks] b {
+    display: none;
+  }
+
+  .qiuner-os-taskbar time {
+    min-width: 58px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qiuner-os-close {
+    transition: none;
+  }
+}

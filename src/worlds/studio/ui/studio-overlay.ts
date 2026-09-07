@@ -32,6 +32,7 @@ const TARGET_LABELS: Record<StudioTargetId, string> = {
   "bike-pedal": "踩动踏板，观察传动系统",
   "bike-handlebar": "拖动车把控制前轮转向",
   "bike-kickstand": "收起或放下自行车脚撑",
+  computer: "打开电脑，进入 Qiuner OS",
   "portal-cosmic": "穿过星门，前往宇宙世界",
   "portal-linework": "推开纸稿门，返回线稿世界",
   "portal-archipelago": "转动小地球仪，前往群岛世界",

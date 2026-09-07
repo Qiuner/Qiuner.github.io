@@ -42,6 +42,7 @@ export const STUDIO_CONTROL_IDS = [
   "bike-pedal",
   "bike-handlebar",
   "bike-kickstand",
+  "computer",
 ] as const;
 export type StudioControlId = (typeof STUDIO_CONTROL_IDS)[number];
 export const STUDIO_PORTAL_TARGETS = {

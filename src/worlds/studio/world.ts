@@ -20,6 +20,8 @@ import {
 } from "./scene/studio-room";
 import { createStudioOverlay } from "./ui/studio-overlay";
 import "./ui/style.css";
+import { createQiunerComputer } from "../computer/qiuner-os";
+import "../computer/style.css";
 
 const STUDIO_PORTALS = {
   "portal-cosmic": WORLD_PORTALS.studioToCosmic,
@@ -38,7 +40,8 @@ export const studioWorld: WorldModule = {
     let activity: ActivityLevel = scope.lifecycle.activity;
     let quality: QualityBudget = scope.lifecycle.quality;
     let selected: StudioExhibitId | null = null;
-    const escapeLock = installFullscreenEscapeLock(() => selected !== null);
+    let computerOpen = false;
+    const escapeLock = installFullscreenEscapeLock(() => selected !== null || computerOpen);
     let dragMoved = false;
     let pinchDistance = 0;
     let bikeSteeringPointer: number | null = null;
@@ -81,6 +84,12 @@ export const studioWorld: WorldModule = {
       return portal;
     };
     setPortal("portal-cosmic");
+    const computer = createQiunerComputer({
+      onOpenChange(open) {
+        computerOpen = open;
+        escapeLock.sync();
+      },
+    });
 
     const overlay = createStudioOverlay({
       bindings: studioBinding,
@@ -103,7 +112,9 @@ export const studioWorld: WorldModule = {
       onNightChange: (night) => room.setNight(night),
     });
     document.body.append(overlay.root);
+    document.body.append(computer.root);
     overlay.setActivity(activity === "active");
+    computer.setActivity(activity === "active");
     overlay.focusEntry();
     const focusRegistration = scope.focus.register((focusId) => {
       if (!focusId) {
@@ -125,6 +136,10 @@ export const studioWorld: WorldModule = {
       const target = room.hitTest(scope.input.pointer);
       if (isStudioPortalTarget(target)) {
         setPortal(target).request();
+        return;
+      }
+      if (target === "computer") {
+        computer.open("studio");
         return;
       }
       if (!target || room.activateControl(target)) return;
@@ -197,7 +212,14 @@ export const studioWorld: WorldModule = {
       room.zoom(event.deltaY);
     };
     const handleKeydown = (event: KeyboardEvent): void => {
-      if (event.key !== "Escape" || !selected) return;
+      if (event.key !== "Escape") return;
+      if (computer.isOpen()) {
+        event.preventDefault();
+        event.stopPropagation();
+        computer.close();
+        return;
+      }
+      if (!selected) return;
       event.preventDefault();
       event.stopPropagation();
       overlay.hide();
@@ -226,6 +248,8 @@ export const studioWorld: WorldModule = {
       activity = level;
       const active = level === "active";
       overlay.setActivity(active);
+      computer.setActivity(active);
+      computerOpen = active && computer.isOpen();
       portal?.setProximity(active ? 1 : 0);
       if (!active) {
         pointers.clear();
@@ -272,6 +296,7 @@ export const studioWorld: WorldModule = {
       focusRegistration.dispose();
       escapeLock.dispose();
       portal?.dispose();
+      computer.dispose();
       overlay.dispose();
       room.dispose();
     });
