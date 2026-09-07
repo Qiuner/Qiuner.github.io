@@ -1,4 +1,4 @@
-// 浏览器入口：安装站点级增强，并按 URL 参数或随机策略选择初始 World。
+// 浏览器入口：安装站点级增强，并按 URL 参数选择 Quick Profile 或 World。
 // 具体 World 行为由 Runtime 和 registry 接管，本文件不持有渲染生命周期。
 import { installImmersiveMode } from "./runtime/immersive-mode";
 import type { WorldRegistry, WorldRegistryEntry } from "./runtime/contracts";
@@ -17,15 +17,20 @@ document.querySelector<HTMLElement>("[data-year]")!.textContent = String(
   new Date().getFullYear(),
 );
 
-if (canvas) {
+const requestedWorldId = new URLSearchParams(window.location.search).get(WORLD_QUERY_PARAM);
+if (!requestedWorldId) {
+  document.documentElement.dataset.experience = "quick";
+  document.querySelector<HTMLElement>("[data-loader]")?.classList.add("is-hidden");
+}
+
+if (canvas && requestedWorldId) {
   void Promise.all([
     import("./runtime/experience-runtime"),
     import("./worlds/registry"),
   ])
     .then(async ([runtime, registry]) => {
-      const requestedWorldId = new URLSearchParams(window.location.search).get(WORLD_QUERY_PARAM);
       const worldRegistry: WorldRegistry = registry.worldRegistry;
-      const requestedEntry = requestedWorldId
+      const requestedEntry = requestedWorldId && requestedWorldId !== "random"
         ? worldRegistry[requestedWorldId]
         : undefined;
       const worldEntries = Object.values(worldRegistry);

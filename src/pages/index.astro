@@ -37,6 +37,16 @@ const collaborationMergedPrTotal = collaborationProjects.reduce(
     ),
   0,
 );
+const totalTrackedStars = person.githubStarSources.reduce(
+  (total, source) => total + source.stars,
+  0,
+);
+const quickStats = [
+  { label: "Tracked Stars", value: `${totalTrackedStars}+` },
+  { label: "Merged PRs", value: `${collaborationMergedPrTotal}+` },
+  { label: "Open Source", value: "DSH / AI / Browser" },
+  { label: "Worlds", value: String(Object.values(WORLD_NAMING).length).padStart(2, "0") },
+];
 
 // 世界入口只读取命名索引；新增 World 并配置 entryPoster 后会自动加入液态拼贴。
 const selectableWorlds = Object.values(WORLD_NAMING).filter(
@@ -62,6 +72,11 @@ const worldChoices = selectableWorlds.map((world, index) => {
     ].join(";"),
   };
 });
+const quickWorldChoices = Object.values(WORLD_NAMING).map((world) => ({
+  id: world.id,
+  label: world.chineseTitle,
+  poster: `/${world.entryPoster}`,
+}));
 const rideExperience = portfolioExperienceById("ride-to-shaoshan");
 const rideMediaById = new Map(
   rideExperience.media.map((media) => [media.id, media]),
@@ -103,9 +118,14 @@ const routes = [
     <title>{metadata.title}</title>
     <link rel="icon" href={SITE_CONFIG.iconPath} />
     <link rel="manifest" href={SITE_CONFIG.manifestPath} />
+    <script is:inline>
+      document.documentElement.dataset.experience =
+        new URLSearchParams(location.search).has("world") ? "world" : "quick";
+    </script>
   </head>
   <body>
-    <a class="skip-link" href="#story">跳到主要内容</a>
+    <a class="skip-link quick-skip-link" href="#quick-profile">跳到主要内容</a>
+    <a class="skip-link world-skip-link" href="#story">跳到主要内容</a>
 
     <!-- Runtime-owned WebGL surface and loading state. -->
     <div class="experience" aria-hidden="true">
@@ -118,6 +138,132 @@ const routes = [
       <p>INITIALIZING WORLD</p>
     </div>
 
+    <section class="quick-profile" id="quick-profile" aria-label="Qiuner 快速了解">
+      <section class="quick-hero">
+        <div class="quick-hero-copy">
+          <h1>Qiuner/觉悟空性</h1>
+          <p class="quick-lead">{person.summary}</p>
+          <p class="quick-body">{person.description}</p>
+          <div class="quick-contact-links">
+            {person.links.map((link) => (
+              <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+            ))}
+            <a href="?world=random">进入 3D 世界</a>
+          </div>
+        </div>
+        <img class="quick-avatar" src={person.portrait.src} alt={person.portrait.alt} />
+      </section>
+
+      <dl class="quick-snapshot" aria-label="关键数据">
+        {quickStats.map((stat) => (
+          <div>
+            <dt>{stat.label}</dt>
+            <dd>{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section class="quick-section" id="quick-worlds" aria-labelledby="quick-worlds-title">
+        <h2 id="quick-worlds-title">Interactive Worlds</h2>
+        <p class="quick-section-note">想慢下来玩一会，可以直接进入任意一个世界。</p>
+        <div class="quick-world-showcase">
+          <a class="quick-random-window" href="?world=random" aria-label="随机进入一个世界">
+            <span class="quick-random-window-bar" aria-hidden="true">
+              <i></i><i></i><i></i>
+            </span>
+            <span class="quick-random-window-stack" aria-hidden="true">
+              {quickWorldChoices.slice(0, 4).map((world) => (
+                <img src={world.poster} alt="" loading="lazy" />
+              ))}
+            </span>
+            <span class="quick-random-window-copy">
+              <b>随机进入</b>
+              <small>Random World</small>
+            </span>
+          </a>
+          {quickWorldChoices.map((world) => (
+            <a class="quick-world-card" href={`?world=${world.id}`} aria-label={`进入${world.label}`}>
+              <img src={world.poster} alt="" loading="lazy" />
+              <span>{world.label}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section class="quick-section" id="quick-projects" aria-labelledby="quick-projects-title">
+        <h2 id="quick-projects-title">Projects</h2>
+        <div class="quick-entry-list">
+          {openSourceProjects.slice(0, 3).map((project) => {
+            const cover = project.media.find((media) => media.role === "cover");
+            return (
+              <article class="quick-entry">
+                {cover && <img src={cover.src} alt={cover.alt} loading="lazy" />}
+                <div>
+                  <h3>{project.title}</h3>
+                  <p>{project.summary}</p>
+                  <p class="quick-entry-meta">
+                    {project.metrics.slice(0, 2).map((metric) => (
+                      <span>{metric.label}: {metric.value}</span>
+                    ))}
+                  </p>
+                  <div class="quick-entry-links">
+                    {project.links.slice(0, 2).map((link) => (
+                      <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="quick-section" id="quick-open-source" aria-labelledby="quick-open-source-title">
+        <h2 id="quick-open-source-title">Open Source</h2>
+        <p class="quick-section-note">不只介绍自己的项目，也记录在社区项目里的 PR、诊断、测试和跨平台修复。</p>
+        <div class="quick-entry-list">
+          {collaborationProjects.map((project) => {
+            const cover = project.media.find((media) => media.role === "cover");
+            return (
+              <article class="quick-entry">
+                {cover && <img src={cover.src} alt={cover.alt} loading="lazy" />}
+                <div>
+                  <h3>{project.title}</h3>
+                  <p>{project.summary}</p>
+                  <p class="quick-entry-meta">
+                    {project.metrics.slice(0, 3).map((metric) => (
+                      <span>{metric.label}: {metric.value}</span>
+                    ))}
+                  </p>
+                  <div class="quick-entry-links">
+                    {project.links.slice(0, 2).map((link) => (
+                      <a href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section class="quick-section" aria-labelledby="quick-life-title">
+        <h2 id="quick-life-title">Life</h2>
+        <article class="quick-entry quick-life-entry">
+          <img src={cyclingSlides[0].src} alt={cyclingSlides[0].alt} loading="lazy" />
+          <div>
+            <h3>{rideExperience.title}</h3>
+            <p>{rideExperience.summary}</p>
+            <p class="quick-entry-meta">
+              <span>Route: 闽侯 → 韶山</span>
+              <span>Mode: Ride</span>
+            </p>
+          </div>
+        </article>
+      </section>
+
+    </section>
+
     <!-- Persistent navigation remains usable independently of the 3D World. -->
     <header class="site-header">
       <a class="brand" href="#origin" aria-label="Qiuner 首页">
@@ -125,7 +271,14 @@ const routes = [
         <span class="brand-name">{person.name}</span>
       </a>
       <nav aria-label="主要导航">
-        {navigation.map((item) => <a href={`#${item.id}`}>{item.label}</a>)}
+        <span class="story-nav-links">
+          {navigation.map((item) => <a href={`#${item.id}`}>{item.label}</a>)}
+        </span>
+        <span class="quick-nav-links">
+          <a href="#quick-projects">PROJECTS</a>
+          <a href="#quick-open-source">OPEN SOURCE</a>
+          <a href="#quick-worlds">WORLDS</a>
+        </span>
         <a href={SITE_CONFIG.assetGalleryPath}>3D资产</a>
       </nav>
       <a
