@@ -23,13 +23,13 @@
 
 <table>
   <tr>
-    <td align="center" width="33%"><a href="https://qiuner.github.io/?world=cosmic"><img src="public/assets/avatar.webp" alt="宇宙世界预览" /><br /><strong>宇宙世界</strong></a></td>
-    <td align="center" width="33%"><a href="https://qiuner.github.io/?world=archipelago"><img src="public/assets/isometric-preview.webp" alt="群岛世界预览" /><br /><strong>群岛世界</strong></a></td>
-    <td align="center" width="33%"><a href="https://qiuner.github.io/?world=jianghu"><img src="public/jianghu-world/backgrounds/yuelai-inn-night.webp" alt="江湖世界预览" /><br /><strong>江湖世界</strong></a></td>
+    <td align="center" width="33%"><a href="https://qiuner.github.io/?world=cosmic"><img src="public/world-previews/cosmic.webp" alt="宇宙世界预览" /><br /><strong>宇宙世界</strong></a></td>
+    <td align="center" width="33%"><a href="https://qiuner.github.io/?world=archipelago"><img src="public/world-previews/archipelago.webp" alt="群岛世界预览" /><br /><strong>群岛世界</strong></a></td>
+    <td align="center" width="33%"><a href="https://qiuner.github.io/?world=jianghu"><img src="public/world-previews/jianghu.webp" alt="江湖世界预览" /><br /><strong>江湖世界</strong></a></td>
   </tr>
   <tr>
-    <td align="center"><a href="https://qiuner.github.io/?world=linework"><img src="public/linework-world/entry-poster.webp" alt="线稿世界预览" /><br /><strong>线稿世界</strong></a></td>
-    <td align="center"><a href="https://qiuner.github.io/?world=studio"><img src="public/studio-world/entry-poster.webp" alt="Qiuner’s Room 预览" /><br /><strong>Qiuner’s Room</strong></a></td>
+    <td align="center"><a href="https://qiuner.github.io/?world=linework"><img src="public/world-previews/linework.webp" alt="线稿世界预览" /><br /><strong>线稿世界</strong></a></td>
+    <td align="center"><a href="https://qiuner.github.io/?world=studio"><img src="public/world-previews/studio.webp" alt="Qiuner’s Room 预览" /><br /><strong>Qiuner’s Room</strong></a></td>
   </tr>
 </table>
 
