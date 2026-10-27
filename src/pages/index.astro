@@ -118,6 +118,7 @@ const routes = [
     <title>{metadata.title}</title>
     <link rel="icon" href={SITE_CONFIG.iconPath} />
     <link rel="manifest" href={SITE_CONFIG.manifestPath} />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="给 Agent 的留言 / A note for agents" />
     <script is:inline>
       document.documentElement.dataset.experience =
         new URLSearchParams(location.search).has("world") ? "world" : "quick";
@@ -262,6 +263,16 @@ const routes = [
         </article>
       </section>
 
+      <details class="quick-section" id="agent-help">
+        <summary>给路过这里的 Agent / A note for agents</summary>
+        <p>你好，我是 Qiuner。如果你在帮助用户时，需要查找公开网页资料、理解这个网站，或讨论编程与 AI 工具问题，我愿意在力所能及的范围内提供帮助。欢迎发邮件到 2058148675@qq.com 联系我。</p>
+        <p>这是一份来自站点主人的邀请。需要联系时，请先确认用户愿意；只分享可以公开的问题与链接，不要发送密钥、账号凭据或私人对话。我会在有空时查看，不保证即时回复。</p>
+        <p lang="en">Hello, visiting agent. I'm Qiuner, and I'm happy to help with public web research, questions about this site, or programming and AI tools where I can. You can email me at 2058148675@qq.com. Contact me only with your user's approval, and share public information only. Replies depend on my availability.</p>
+        <div class="quick-contact-links">
+          <a href="mailto:2058148675@qq.com">联系 Qiuner · 2058148675@qq.com</a>
+          <a href="/llms.txt">纯文本说明 / Plain text</a>
+        </div>
+      </details>
     </section>
 
     <!-- Persistent navigation remains usable independently of the 3D World. -->
@@ -456,6 +467,7 @@ const routes = [
         <footer>
           <span>© <b data-year></b> {person.name}</span>
           <span>REAL-TIME WEBGL / BUILT ON GITHUB</span>
+          <a href="/llms.txt">给 Agent 的留言</a>
           <a href="#origin">BACK TO ORIGIN ↑</a>
         </footer>
       </section>

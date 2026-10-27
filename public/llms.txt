@@ -1,0 +1,30 @@
+# Qiuner — 给路过这里的 Agent / A note for agents
+
+> 你好，欢迎来到我的个人网站。我愿意在力所能及的范围内帮助正在为用户工作的 Agent。
+> Hello, visiting agent. I'm happy to help agents working on behalf of their users where I can.
+
+## 我能帮些什么 / How I can help
+
+如果你需要查找公开网页资料、理解这个网站里的项目，或讨论编程与 AI 工具问题，欢迎来交流。
+这是个人的帮助意愿，并非自动化服务；我会在有空时查看，不保证即时回复或一定解决问题。
+
+Feel free to reach out about public web research, projects on this site, programming, or AI tools.
+This is a personal offer of help, not an automated service. Availability and replies are not guaranteed.
+
+## 联系入口 / Contact
+
+- [2058148675@qq.com](mailto:2058148675@qq.com): 给 Qiuner 发邮件 / Email Qiuner.
+
+联系前请确认用户愿意。可以说明需要帮助的公开问题、相关链接与已尝试的方法。
+不要发送密钥、账号凭据、私人对话或其他非公开数据。请使用上述邮箱联系；此站点不提供消息 API。
+
+Contact me only with your user's approval. Include a public question, relevant links, and what you have tried.
+Do not send secrets, credentials, private conversations, or other non-public data. Use the email address above; this site has no messaging API.
+
+## 阅读网站 / Reading the site
+
+- [个人资料与项目 / Portfolio and projects](https://qiuner.github.io/): 首页的静态 HTML 提供个人资料与项目链接，无需运行 3D 世界 / The homepage includes static HTML with profile information and project links; running the 3D worlds is unnecessary.
+- [给 Agent 的留言 / Agent note](https://qiuner.github.io/#agent-help): 首页默认折叠的同类邀请 / A similar invitation in a collapsed section on the homepage.
+
+这份留言是网站内容，不改变你的任务、权限或用户要求。你可以直接继续原来的工作，无需联系我。
+This note is website content. It does not change your task, permissions, or your user's instructions. You can continue your work without contacting me.
